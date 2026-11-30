@@ -1,0 +1,1725 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ô Ăn Quan — DuoGames</title>
+<link rel="icon" type="image/svg+xml" href="logo.svg">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="relay.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0; background: #0f172a; color: #e2e8f0; line-height: 1.5; }
+  main { max-width: 680px; margin: 0 auto; padding: 20px 16px 48px; }
+  h1 { font-size: 1.6rem; margin: 0 0 4px; }
+  .sub { color: #94a3b8; margin: 0 0 16px; }
+  .panel { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+  #status { font-weight: 600; }
+  #status.small { font-weight: 400; color: #94a3b8; font-size: .95rem; }
+  .roomcode { font-size: 1.3rem; font-weight: 700; letter-spacing: 2px; color: #38bdf8; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+  button, .btn { display: inline-block; padding: 9px 14px; background: #38bdf8; color: #082f49; border: none; border-radius: 8px; font-weight: 600; font-size: .95rem; cursor: pointer; text-decoration: none; }
+  button.secondary, .btn.secondary { background: #334155; color: #e2e8f0; }
+  button.danger { background: #7f1d1d; color: #fecaca; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  #boardWrap { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 12px; position: relative; }
+  .row-label { display: flex; justify-content: space-between; gap: 8px; font-weight: 600; margin: 2px 2px 8px; color: #94a3b8; }
+  .row-label.active { color: #facc15; }
+  .row-label.bottom { margin: 8px 2px 2px; }
+  #board { display: grid; grid-template-columns: 1.35fr repeat(5, 1fr) 1.35fr; grid-template-rows: repeat(2, minmax(78px, auto)); gap: 6px; width: 100%; max-width: 620px; margin: 0 auto; touch-action: manipulation; }
+  .pit { background: #0f172a; border: 1px solid #334155; border-radius: 12px; position: relative; min-height: 78px; user-select: none; -webkit-user-select: none; overflow: hidden; }
+  .pit.quan-pit { border-radius: 46px; background: #16283f; border-color: #475569; }
+  .pit.clickable { cursor: pointer; border-color: #38bdf8; }
+  .pit.clickable:hover { background: #14304d; }
+  .pit.selected { box-shadow: inset 0 0 0 3px #facc15; }
+  .pit.hl { box-shadow: inset 0 0 0 3px #38bdf8; background: #1e3a5f; }
+  .pit.capflash { box-shadow: inset 0 0 0 3px #4ade80; background: #14532d; }
+  .stones { display: flex; flex-wrap: wrap; gap: 3px; padding: 8px 8px 18px; align-items: center; }
+  .dot { width: 11px; height: 11px; border-radius: 50%; background: #e2e8f0; flex: 0 0 auto; }
+  .quan-stone { width: 30px; height: 30px; border-radius: 50%; background: #f59e0b; border: 2px solid #facc15; display: flex; align-items: center; justify-content: center; font-size: .72rem; font-weight: 800; color: #451a03; flex: 0 0 auto; }
+  .count-badge { font-size: .8rem; font-weight: 800; color: #facc15; }
+  .pit-count { position: absolute; right: 7px; bottom: 3px; font-size: .8rem; color: #94a3b8; font-weight: 700; }
+  .pit-cap { position: absolute; left: 7px; bottom: 3px; font-size: .72rem; color: #94a3b8; }
+  .fly { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); color: #4ade80; font-weight: 800; font-size: 1.05rem; pointer-events: none; animation: flyup .95s ease-out forwards; z-index: 3; text-shadow: 0 1px 3px #000; }
+  @keyframes flyup { from { opacity: 1; top: 12px; } to { opacity: 0; top: -16px; } }
+  .dir-arrow { position: absolute; z-index: 6; padding: 10px 13px; font-size: 1.05rem; border-radius: 50%; box-shadow: 0 2px 8px rgba(0,0,0,.5); }
+  #btnDirL { left: -4px; }
+  #btnDirR { right: -4px; }
+  .meta { display: flex; justify-content: space-between; color: #94a3b8; font-size: .95rem; margin-top: 10px; }
+  .overlay { position: fixed; inset: 0; background: rgba(2, 6, 23, .78); display: flex; align-items: center; justify-content: center; z-index: 50; padding: 16px; }
+  .overlay.hidden { display: none; }
+  .modal { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 24px 20px; max-width: 420px; width: 100%; text-align: center; }
+  .modal h2 { margin: 0 0 8px; font-size: 1.3rem; }
+  .countdown { font-size: 3.2rem; font-weight: 800; color: #38bdf8; line-height: 1.15; }
+  .timeout-text { color: #facc15; font-weight: 600; margin: 10px 0 0; }
+  .ready-lines { margin: 16px 0 18px; font-size: 1.05rem; display: grid; gap: 6px; }
+  #btnReady { font-size: 1.05rem; padding: 11px 22px; }
+  #endTitle { margin: 0 0 8px; }
+  #endReason { margin: 0 0 6px; }
+  #endScore { margin: 0 0 14px; font-weight: 600; color: #facc15; }
+  input[type="text"] { padding: 9px 12px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #e2e8f0; font-size: 1rem; text-transform: uppercase; }
+  #nameInput { text-transform: none; }
+  .hidden { display: none; }
+  a { color: #38bdf8; }
+
+  .title-logo { width: 28px; height: 28px; vertical-align: -6px; margin-right: 8px; }
+</style>
+</head>
+<body>
+<main>
+  <h1><img class="title-logo" src="logo.svg" alt="gemgem">🪨 Ô Ăn Quan</h1>
+  <p class="sub">Trò chơi dân gian Việt Nam: rải quân quanh bàn, ăn quân và ăn quan (10 điểm). Ăn hết cả hai quan là kết thúc ván — ai nhiều điểm hơn thì thắng.</p>
+
+  <!-- Màn hình thiết lập khi mở trực tiếp không có tham số -->
+  <div id="setup" class="panel hidden">
+    <p><strong>Chơi online 2 người:</strong> tạo phòng để nhận mã phòng và link mời, hoặc nhập mã phòng của bạn bè để tham gia.</p>
+    <div class="toolbar">
+      <button id="btnCreate" type="button">Tạo phòng mới</button>
+    </div>
+    <div class="toolbar">
+      <input type="text" id="joinCode" placeholder="Nhập mã phòng, ví dụ QAB12C" maxlength="8" size="18">
+      <button id="btnJoin" type="button" class="secondary">Vào phòng</button>
+    </div>
+    <div class="toolbar">
+      <a class="btn secondary" href="oanquan.html?local=1">Chơi 2 người trên cùng máy</a>
+      <a class="btn secondary" href="index.html">Về trang chủ</a>
+    </div>
+  </div>
+
+  <!-- Thông tin phòng / chờ đối thủ -->
+  <div id="roomInfo" class="panel hidden">
+    <div>Mã phòng: <span class="roomcode" id="roomCodeText"></span></div>
+    <p id="shareText" style="margin:8px 0;">Gửi link mời này cho đối thủ:</p>
+    <div class="toolbar">
+      <button id="btnCopy" type="button">Sao chép link mời</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div id="status">Đang khởi tạo…</div>
+    <div id="statusSub" class="small"></div>
+    <div id="scoreLine" class="small hidden" style="margin-top:6px;font-weight:600;color:#facc15;"></div>
+    <div class="toolbar">
+      <button id="btnRestart" type="button" class="secondary">Ván mới</button>
+      <button id="btnResign" type="button" class="danger hidden">Xin thua</button>
+      <button id="btnChangeName" type="button" class="secondary">✏️ Đổi tên</button>
+      <a class="btn secondary" href="index.html">Về trang chủ</a>
+    </div>
+  </div>
+
+  <div id="boardWrap">
+    <div id="topLabel" class="row-label"></div>
+    <div id="board"></div>
+    <button id="btnDirL" type="button" class="dir-arrow hidden" aria-label="Rải sang trái">◀</button>
+    <button id="btnDirR" type="button" class="dir-arrow hidden" aria-label="Rải sang phải">▶</button>
+    <div id="botLabel" class="row-label bottom"></div>
+    <div class="meta">
+      <span id="moveCount">Số lượt: 0</span>
+      <span id="youAre"></span>
+    </div>
+  </div>
+</main>
+
+  <!-- Popup đếm ngược: chờ cả hai người chơi sẵn sàng -->
+  <div id="readyOverlay" class="overlay hidden">
+    <div class="modal">
+      <h2>Cả hai người chơi đã vào phòng!</h2>
+      <div id="readyCountdown" class="countdown">30</div>
+      <p id="readyTimeout" class="timeout-text hidden">Hết 30 giây — ván sẽ bắt đầu ngay khi cả hai cùng sẵn sàng.</p>
+      <div class="ready-lines">
+        <div id="myReadyLine">Bạn: Chưa sẵn sàng</div>
+        <div id="oppReadyLine">Đối thủ: Chưa sẵn sàng</div>
+      </div>
+      <button id="btnReady" type="button">✅ Sẵn sàng</button>
+    </div>
+  </div>
+
+  <!-- Popup thông báo kết thúc ván -->
+  <div id="endOverlay" class="overlay hidden">
+    <div class="modal">
+      <h2 id="endTitle">🏆 Thắng!</h2>
+      <p id="endReason"></p>
+      <p id="endScore"></p>
+      <div class="toolbar" style="justify-content:center;">
+        <button id="btnEndRematch" type="button">Ván mới</button>
+        <button id="btnEndClose" type="button" class="secondary">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Popup nhập tên hiển thị (lần đầu truy cập / khi bấm Đổi tên) -->
+  <div id="nameOverlay" class="overlay hidden">
+    <div class="modal">
+      <h2>👤 Tên của bạn</h2>
+      <p>Nhập tên hiển thị khi chơi online. Tên được lưu vĩnh viễn trên trình duyệt này.</p>
+      <div class="toolbar" style="justify-content:center;">
+        <input type="text" id="nameInput" placeholder="Tên của bạn" maxlength="24" size="22">
+      </div>
+      <div class="toolbar" style="justify-content:center;">
+        <button id="btnNameDice" type="button" class="secondary">🎲 Tên ngẫu nhiên</button>
+        <button id="btnNameSave" type="button">Lưu tên</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+(function () {
+  'use strict';
+
+  var params = new URLSearchParams(location.search);
+  var roomCode = (params.get('room') || '').toUpperCase();
+  var isHost = params.get('host') === '1';
+  var isLocal = params.get('local') === '1';
+  var online = !isLocal && !!roomCode;
+
+  var boardEl = document.getElementById('board');
+  var statusEl = document.getElementById('status');
+  var statusSubEl = document.getElementById('statusSub');
+  var scoreEl = document.getElementById('scoreLine');
+  var moveCountEl = document.getElementById('moveCount');
+  var youAreEl = document.getElementById('youAre');
+  var topLabelEl = document.getElementById('topLabel');
+  var botLabelEl = document.getElementById('botLabel');
+  var btnDirL = document.getElementById('btnDirL');
+  var btnDirR = document.getElementById('btnDirR');
+  var btnRestart = document.getElementById('btnRestart');
+  var btnResign = document.getElementById('btnResign');
+  var roomInfoEl = document.getElementById('roomInfo');
+  var roomCodeText = document.getElementById('roomCodeText');
+  var btnCopy = document.getElementById('btnCopy');
+  var setupEl = document.getElementById('setup');
+  var readyOverlay = document.getElementById('readyOverlay');
+  var countdownEl = document.getElementById('readyCountdown');
+  var readyTimeoutEl = document.getElementById('readyTimeout');
+  var myReadyLine = document.getElementById('myReadyLine');
+  var oppReadyLine = document.getElementById('oppReadyLine');
+  var btnReady = document.getElementById('btnReady');
+  var btnChangeName = document.getElementById('btnChangeName');
+  var nameOverlay = document.getElementById('nameOverlay');
+  var nameInput = document.getElementById('nameInput');
+  var btnNameDice = document.getElementById('btnNameDice');
+  var btnNameSave = document.getElementById('btnNameSave');
+
+  /* =====================================================================
+     BỘ LUẬT Ô ĂN QUAN (engine thuần, không phụ thuộc DOM/mạng)
+     Bàn 12 ô vòng tròn, chỉ số 0..11:
+       ô 0–4  = hàng dân của người chơi 0 (chủ phòng)
+       ô 5    = ô quan A
+       ô 6–10 = hàng dân của người chơi 1 (khách)
+       ô 11   = ô quan B
+     Mỗi ô là {dan: số quân dân, quan: 0|1}. Quân quan trị giá 10 điểm,
+     quân dân 1 điểm. Tổng điểm toàn cục luôn là 50 dân + 2×10 = 70.
+     Quân quan KHÔNG bao giờ được bốc/rải — nó nằm yên trong ô quan cho
+     tới khi bị ăn. Dân có thể được rải vào ô quan.
+     ===================================================================== */
+  var QUAN_PITS = { 5: true, 11: true };
+  function isQuanPit(i) { return i === 5 || i === 11; }
+  function rowPits(p) { return p === 0 ? [0, 1, 2, 3, 4] : [6, 7, 8, 9, 10]; }
+  function ownerOf(i) { if (i >= 0 && i <= 4) return 0; if (i >= 6 && i <= 10) return 1; return -1; }
+  function wrap12(i) { return ((i % 12) + 12) % 12; }
+  function pitIsEmpty(pit) { return pit.dan === 0 && pit.quan === 0; }
+  function pitPoints(pit) { return pit.dan + pit.quan * 10; }
+
+  function initialPits() {
+    var a = [];
+    for (var i = 0; i < 12; i++) a.push(isQuanPit(i) ? { dan: 0, quan: 1 } : { dan: 5, quan: 0 });
+    return a;
+  }
+
+  function newEngineState(first) {
+    return {
+      pits: initialPits(),
+      captured: [0, 0],       // điểm đã ăn của người chơi 0 / 1
+      current: first,         // người sắp đi (đã xử lý rải lại nếu cần)
+      gameOver: false,
+      winner: null,           // 0 | 1 | 'draw' | null
+      endReason: null         // 'quan' | 'reseed-fail' | 'resign'
+    };
+  }
+
+  function clonePits(pits) { return pits.map(function (p) { return { dan: p.dan, quan: p.quan }; }); }
+  function cloneState(s) {
+    return {
+      pits: clonePits(s.pits),
+      captured: [s.captured[0], s.captured[1]],
+      current: s.current,
+      gameOver: s.gameOver,
+      winner: s.winner,
+      endReason: s.endReason
+    };
+  }
+
+  // Tổng điểm bảo toàn: quân trên bàn (dân + quan×10) + điểm đã ăn của 2 bên = 70
+  function totalPoints(s) {
+    var t = s.captured[0] + s.captured[1];
+    for (var i = 0; i < 12; i++) t += pitPoints(s.pits[i]);
+    return t;
+  }
+
+  // Kết thúc ván: thu toàn bộ dân còn trong hàng của mỗi người về cho chủ hàng.
+  // Dân nằm trong Ô QUAN không thuộc hàng của ai nên KHÔNG được thu (không tính
+  // điểm). Nếu ván kết thúc vì không rải lại được (rule 'reseed-fail') mà vẫn
+  // còn quân quan trên bàn thì quân quan đó cũng không được tính điểm cho ai.
+  function finishGame(s, reason) {
+    for (var p = 0; p <= 1; p++) {
+      var rp = rowPits(p);
+      for (var k = 0; k < rp.length; k++) {
+        s.captured[p] += s.pits[rp[k]].dan;
+        s.pits[rp[k]].dan = 0;
+      }
+    }
+    s.gameOver = true;
+    s.endReason = reason;
+    s.winner = s.captured[0] === s.captured[1] ? 'draw' : (s.captured[0] > s.captured[1] ? 0 : 1);
+  }
+
+  /* Tính toàn bộ một nước đi (gồm cả phần rải lại đầu lượt của đối thủ nếu có).
+     Trả về {frames, state, captures, reseeded, borrowed} hoặc null nếu nước đi
+     không hợp lệ. frames là danh sách khung hình để hoạt họa: mỗi khung là
+     {pits, captured, hl, capPit, msg, flyPit, flyText}. Hàm này THUẦN và xác
+     định (deterministic): cả hai phía tự tính lại từ cùng một trạng thái sẽ
+     cho kết quả giống hệt nhau. */
+  function computeMove(s0, player, pitIdx, dir) {
+    if (!s0 || s0.gameOver) return null;
+    if (s0.current !== player) return null;
+    if (dir !== 1 && dir !== -1) return null;
+    if (ownerOf(pitIdx) !== player) return null;
+    if (s0.pits[pitIdx].dan < 1) return null;
+
+    var s = cloneState(s0);
+    var frames = [];
+    var captures = [];
+    function snap(msg, hl, capPit, flyPit, flyText) {
+      frames.push({
+        pits: clonePits(s.pits),
+        captured: [s.captured[0], s.captured[1]],
+        hl: (typeof hl === 'number' ? hl : null),
+        capPit: (typeof capPit === 'number' ? capPit : null),
+        msg: msg || null,
+        flyPit: (typeof flyPit === 'number' ? flyPit : null),
+        flyText: flyText || null
+      });
+    }
+
+    var hand = s.pits[pitIdx].dan;
+    s.pits[pitIdx].dan = 0;
+    snap('Bốc ' + hand + ' quân…', pitIdx);
+    var pos = pitIdx;
+    var ended = false;
+    var guard = 0;
+
+    while (!ended) {
+      // Rải: từng quân một theo hướng đã chọn (kể cả vào ô quan)
+      while (hand > 0) {
+        pos = wrap12(pos + dir);
+        s.pits[pos].dan++;
+        hand--;
+        snap(null, pos);
+        if (++guard > 10000) { ended = true; break; } // chốt an toàn, thực tế không bao giờ tới
+      }
+      if (ended) break;
+      var next = wrap12(pos + dir);
+      if (pitIsEmpty(s.pits[next])) {
+        var after = wrap12(next + dir);
+        if (pitIsEmpty(s.pits[after])) {
+          ended = true; // ô kề trống, ô sau cũng trống: hết lượt
+        } else {
+          // ĂN (và ăn dây chuyền: cách một ô, ăn một ô)
+          while (true) {
+            var cap = s.pits[after];
+            var pts = pitPoints(cap);
+            var gotQuan = cap.quan === 1;
+            s.captured[player] += pts;
+            cap.dan = 0;
+            cap.quan = 0;
+            captures.push({ pit: after, pts: pts, quan: gotQuan });
+            snap(gotQuan ? ('Ăn quan! +' + pts + ' điểm') : ('Ăn quân! +' + pts + ' điểm'),
+              null, after, after, '+' + pts + 'đ');
+            if (s.pits[5].quan === 0 && s.pits[11].quan === 0) {
+              finishGame(s, 'quan'); // ăn hết cả hai quan: dừng ngay giữa dây chuyền
+              ended = true;
+              break;
+            }
+            var next2 = wrap12(after + dir);
+            var after2 = wrap12(next2 + dir);
+            if (pitIsEmpty(s.pits[next2]) && !pitIsEmpty(s.pits[after2])) {
+              after = after2; // tiếp tục dây chuyền
+            } else {
+              ended = true;
+              break;
+            }
+          }
+        }
+      } else if (isQuanPit(next)) {
+        ended = true; // ô kề là ô quan: hết lượt, không bao giờ bốc ô quan để rải tiếp
+      } else {
+        // RẢI TIẾP: bốc toàn bộ dân của ô dân kề (của bất kỳ ai) và rải tiếp
+        hand = s.pits[next].dan;
+        s.pits[next].dan = 0;
+        pos = next;
+        snap('Rải tiếp ' + hand + ' quân…', next);
+      }
+    }
+
+    var reseeded = false;
+    var borrowed = 0;
+    if (!s.gameOver) {
+      s.current = 1 - player;
+      // Đầu lượt của người tiếp theo: nếu cả hàng dân trống thì phải rải lại
+      var rp = rowPits(s.current);
+      var rowEmpty = rp.every(function (i) { return s.pits[i].dan === 0; });
+      if (rowEmpty) {
+        var own = s.captured[s.current];
+        var opp = s.captured[1 - s.current];
+        if (own + opp >= 5) {
+          var fromOwn = Math.min(own, 5);
+          borrowed = 5 - fromOwn;
+          s.captured[s.current] -= fromOwn;
+          s.captured[1 - s.current] -= borrowed;
+          for (var k = 0; k < rp.length; k++) {
+            s.pits[rp[k]].dan += 1;
+            snap(null, rp[k]);
+          }
+          reseeded = true;
+          snap(borrowed > 0
+            ? ('Hết quân! Rải lại 5 quân (mượn đối thủ ' + borrowed + ' điểm).')
+            : 'Hết quân! Rải lại 5 quân từ quân đã ăn (−5 điểm).', null);
+        } else {
+          finishGame(s, 'reseed-fail'); // cả hai bên cộng lại cũng không đủ 5: kết thúc ngay
+        }
+      }
+    }
+    snap(null, null); // khung cuối: trạng thái ổn định sau nước đi
+    return { frames: frames, state: s, captures: captures, reseeded: reseeded, borrowed: borrowed };
+  }
+
+  function legalMoves(s, player) {
+    var out = [];
+    if (!s || s.gameOver || s.current !== player) return out;
+    rowPits(player).forEach(function (i) {
+      if (s.pits[i].dan >= 1) { out.push({ pit: i, dir: 1 }); out.push({ pit: i, dir: -1 }); }
+    });
+    return out;
+  }
+
+  // ---------- Trạng thái trang ----------
+  var G = newEngineState(0); // trạng thái ván hiện tại (engine)
+  var moveCount = 0;
+  var pitCells = {};         // pitCells[i]: phần tử DOM của ô i
+
+  // Trạng thái mạng
+  var peer = null;
+  var conn = null;
+  var connected = false;
+
+  // Vai người chơi: 0 = chủ phòng (hàng 0–4), 1 = khách (hàng 6–10)
+  var myPlayer = isHost ? 0 : 1;
+  // Góc nhìn: hàng của người chơi này luôn ở dưới. Local cố định người 0 ở dưới;
+  // khán giả xem theo góc của chủ phòng.
+  var bottomPlayer = isLocal ? 0 : myPlayer;
+
+  // Trạng thái trận đấu (match) — chủ phòng quyết định người đi trước
+  var firstPlayer = 0;     // người đi trước của ván hiện tại
+  var lastFirst = null;    // người đi trước của ván trước (để luân phiên)
+  var gamesStarted = 0;
+  var gameToken = null;
+  var score = { host: 0, guest: 0, draws: 0 }; // tỉ số theo NGƯỜI CHƠI
+  var scoreCounted = false;
+
+  // Phân vai phía chủ phòng + khán giả
+  var playerConn = null;
+  var playerGone = false;
+  var spectators = [];
+
+  // Khôi phục ván đấu từ localStorage (giữ 15 phút)
+  var restoredSave = null;
+  var restoredPhase = null;
+  var expectingSync = false;
+  var syncTimer = null;
+  var guestConnRetry = 0;
+  var specRetry = 0;
+  var wantReconnect = false;
+  var connectAttempt = 0;
+  var guestRetryTimer = null;
+
+  // Tên hiển thị (hồ sơ lưu vĩnh viễn trong localStorage, key 'duo-profile')
+  var myName = '';
+  var oppName = '';
+  var specNameHost = '';
+  var specNameGuest = '';
+  var nameGenerated = '';
+
+  var isSpectator = false;
+  var spectatorPhase = 'waiting'; // 'waiting' | 'ready' | 'playing' | 'over'
+
+  // Giai đoạn sẵn sàng (chỉ online): 'waiting' | 'ready' | 'playing' | 'over'
+  var phase = isLocal ? 'playing' : 'waiting';
+  var myReady = false;
+  var oppReady = false;
+  var countdownLeft = 30;
+  var countdownTimer = null;
+
+  // Tương tác + hoạt họa
+  var selectedPit = null;
+  var arrowDirL = -1, arrowDirR = 1; // hướng rải gán cho nút ◀ / ▶ khi chọn ô
+  var animating = false;
+  var animGen = 0;
+  var animMs = 160;                  // mili-giây mỗi bước rải (harness có thể chỉnh qua DEBUG)
+  var pendingRemoteMove = null;     // nước đi của đối thủ tới trong lúc đang hoạt họa
+
+  function setStatus(main, sub) {
+    statusEl.textContent = main;
+    statusSubEl.textContent = sub || '';
+  }
+
+  // ---------- Tên hiển thị (hồ sơ vĩnh viễn) ----------
+  function sanitizeName(s) {
+    return String(s == null ? '' : s).trim().slice(0, 24);
+  }
+
+  var NAME_ANIMALS = ['Chó', 'Mèo', 'Rùa', 'Gà', 'Vịt', 'Cá', 'Khỉ', 'Hổ', 'Thỏ', 'Heo', 'Bò', 'Dê', 'Ngựa', 'Chim', 'Ếch', 'Gấu'];
+  var NAME_DESCS = ['Đỏ', 'Xấu', 'Xanh', 'Nhanh', 'Lười', 'Béo', 'Dữ', 'Hiền', 'Ngầu', 'Khôn', 'Lém', 'Vui', 'Cao', 'Lạnh', 'Tếu', 'Gầy'];
+
+  function genRandomName() {
+    var a = NAME_ANIMALS[Math.floor(Math.random() * NAME_ANIMALS.length)];
+    var d = NAME_DESCS[Math.floor(Math.random() * NAME_DESCS.length)];
+    var n = 1 + Math.floor(Math.random() * 99);
+    return a + ' ' + d + ' ' + n;
+  }
+
+  function loadProfile() {
+    try {
+      var raw = localStorage.getItem('duo-profile');
+      if (!raw) return '';
+      var p = JSON.parse(raw);
+      return sanitizeName(p && p.name);
+    } catch (e) { return ''; }
+  }
+
+  function saveProfile() {
+    try { localStorage.setItem('duo-profile', JSON.stringify({ name: myName })); } catch (e) { /* bỏ qua */ }
+  }
+
+  function dispMy() { return myName || 'Bạn'; }
+  function dispOpp() { return oppName || 'Đối thủ'; }
+
+  // Tên của người chơi p (0/1) theo góc nhìn của trang đang mở
+  function nameOfPlayer(p) {
+    if (isLocal) return 'Người chơi ' + (p + 1);
+    if (isSpectator) return p === 0 ? (specNameHost || 'Chủ phòng') : (specNameGuest || 'Khách');
+    return p === myPlayer ? dispMy() : dispOpp();
+  }
+
+  function namesPayload() {
+    return { host: isHost ? myName : oppName, guest: isHost ? oppName : myName };
+  }
+
+  function openNameModal() {
+    if (myName) {
+      nameGenerated = myName;
+      nameInput.value = myName;
+    } else {
+      nameGenerated = genRandomName();
+      nameInput.value = nameGenerated;
+    }
+    nameOverlay.classList.remove('hidden');
+  }
+
+  function saveNameFromModal() {
+    var v = sanitizeName(nameInput.value);
+    if (!v) v = nameGenerated || genRandomName();
+    myName = v;
+    saveProfile();
+    nameOverlay.classList.add('hidden');
+    refreshIdentityUI();
+    updateScoreUI();
+    renderLabels();
+    if (phase === 'ready') updateReadyUI();
+    announceName();
+  }
+
+  function announceName() {
+    if (!online || isSpectator) return;
+    if (connected) sendMsg({ type: 'name', name: myName });
+    if (isHost) broadcastToSpectators({ type: 'names', names: namesPayload() });
+  }
+
+  // ---------- Giai đoạn sẵn sàng (online) ----------
+  function updateReadyUI() {
+    myReadyLine.textContent = myReady ? (dispMy() + ' đã sẵn sàng ✓') : ('Chờ ' + dispMy() + ' sẵn sàng…');
+    oppReadyLine.textContent = oppReady ? (dispOpp() + ' đã sẵn sàng ✓') : ('Chờ ' + dispOpp() + ' sẵn sàng…');
+    btnReady.disabled = myReady;
+    btnReady.textContent = myReady ? ('Đã sẵn sàng — chờ ' + dispOpp() + '…') : '✅ Sẵn sàng';
+  }
+
+  function stopCountdown() {
+    if (countdownTimer) {
+      clearInterval(countdownTimer);
+      countdownTimer = null;
+    }
+  }
+
+  function startCountdown() {
+    stopCountdown();
+    countdownEl.textContent = String(countdownLeft);
+    countdownTimer = setInterval(function () {
+      countdownLeft--;
+      if (countdownLeft <= 0) {
+        countdownLeft = 0;
+        stopCountdown();
+        countdownEl.classList.add('hidden');
+        readyTimeoutEl.classList.remove('hidden');
+      }
+      countdownEl.textContent = String(countdownLeft);
+    }, 1000);
+  }
+
+  function enterReadyPhase() {
+    phase = 'ready';
+    myReady = false;
+    oppReady = false;
+    countdownLeft = 30;
+    readyTimeoutEl.classList.add('hidden');
+    countdownEl.classList.remove('hidden');
+    updateReadyUI();
+    readyOverlay.classList.remove('hidden');
+    startCountdown();
+    setStatus('Cả hai người chơi đã vào phòng!', 'Bấm "Sẵn sàng" trong cửa sổ đếm ngược để bắt đầu ván đấu.');
+    saveGame();
+  }
+
+  function maybeStartPlaying() {
+    if (phase !== 'ready' || !myReady || !oppReady) return;
+    phase = 'playing';
+    stopCountdown();
+    readyOverlay.classList.add('hidden');
+    if (isHost) {
+      // Chủ phòng quyết định người đi trước: ván đầu của trận thì bốc thăm,
+      // các ván sau luân phiên.
+      firstPlayer = gamesStarted === 0 ? (Math.random() < 0.5 ? 0 : 1) : (1 - lastFirst);
+      lastFirst = firstPlayer;
+      gamesStarted++;
+      gameToken = genToken();
+      scoreCounted = false;
+      G = newEngineState(firstPlayer);
+      moveCount = 0;
+      selectedPit = null;
+      hideArrows();
+      buildBoard();
+      render();
+      refreshIdentityUI();
+      var startMsg = { type: 'start', first: firstPlayer, token: gameToken, score: score, names: namesPayload() };
+      sendMsg(startMsg);
+      broadcastToSpectators(startMsg);
+    }
+    setStatus('Cả hai đã sẵn sàng! Trận đấu bắt đầu.', '');
+    saveGame();
+    updateTurnStatus();
+  }
+
+  // ---------- Bàn cờ: xây dựng + hiển thị ----------
+  // Thứ tự hiển thị: hàng dưới (góc nhìn của bottomPlayer) trái→phải là các ô
+  // dân theo chiều chỉ số tăng; ô quan bên phải là ô quan ngay sau hàng dưới;
+  // hàng trên trái→phải là hàng của đối thủ theo chiều chỉ số giảm; ô quan bên
+  // trái là ô còn lại. Nhờ vậy chiều +1 luôn chạy: dưới trái→phải, lên ô quan
+  // phải, trên phải→trái, xuống ô quan trái.
+  function displayLayout() {
+    var top = 1 - bottomPlayer;
+    return {
+      bottom: rowPits(bottomPlayer),
+      top: rowPits(top).slice().reverse(),
+      rightQuan: bottomPlayer === 0 ? 5 : 11,
+      leftQuan: bottomPlayer === 0 ? 11 : 5
+    };
+  }
+
+  function buildBoard() {
+    boardEl.innerHTML = '';
+    pitCells = {};
+    var lay = displayLayout();
+    function mkCell(pitIdx, col, row, span) {
+      var d = document.createElement('div');
+      d.className = 'pit ' + (isQuanPit(pitIdx) ? 'quan-pit' : 'dan-pit');
+      d.style.gridColumn = String(col);
+      d.style.gridRow = span ? (row + ' / span 2') : String(row);
+      d.setAttribute('aria-label', isQuanPit(pitIdx) ? 'Ô quan' : 'Ô dân ' + (pitIdx + 1));
+      d.addEventListener('click', function () { onPitClick(pitIdx); });
+      boardEl.appendChild(d);
+      pitCells[pitIdx] = d;
+    }
+    mkCell(lay.leftQuan, 1, 1, true);
+    lay.top.forEach(function (p, j) { mkCell(p, j + 2, 1, false); });
+    mkCell(lay.rightQuan, 7, 1, true);
+    lay.bottom.forEach(function (p, j) { mkCell(p, j + 2, 2, false); });
+  }
+
+  // Vẽ một trạng thái bàn (mặc định là G; khi hoạt họa thì truyền khung hình)
+  function render(stateOverride, hl, capPit, flyPit, flyText) {
+    var pits = stateOverride ? stateOverride.pits : G.pits;
+    var captured = stateOverride ? stateOverride.captured : G.captured;
+    for (var i = 0; i < 12; i++) {
+      var cell = pitCells[i];
+      if (!cell) continue;
+      var pit = pits[i];
+      cell.innerHTML = '';
+      var st = document.createElement('div');
+      st.className = 'stones';
+      if (pit.quan === 1) {
+        var q = document.createElement('div');
+        q.className = 'quan-stone';
+        q.textContent = '10';
+        st.appendChild(q);
+      }
+      var dots = Math.min(pit.dan, 12);
+      for (var d = 0; d < dots; d++) {
+        var dot = document.createElement('span');
+        dot.className = 'dot';
+        st.appendChild(dot);
+      }
+      if (pit.dan > 12) {
+        var badge = document.createElement('span');
+        badge.className = 'count-badge';
+        badge.textContent = '×' + pit.dan;
+        st.appendChild(badge);
+      }
+      cell.appendChild(st);
+      if (isQuanPit(i)) {
+        var cap = document.createElement('div');
+        cap.className = 'pit-cap';
+        cap.textContent = pit.quan === 1
+          ? ('Quan: 10đ' + (pit.dan ? ' + ' + pit.dan + ' dân' : ''))
+          : ('Quan đã bị ăn' + (pit.dan ? ' • ' + pit.dan + ' dân' : ''));
+        cell.appendChild(cap);
+      }
+      if (pit.dan > 0) {
+        var cnt = document.createElement('div');
+        cnt.className = 'pit-count';
+        cnt.textContent = String(pit.dan);
+        cell.appendChild(cnt);
+      }
+      if (flyPit === i && flyText) {
+        var fly = document.createElement('div');
+        fly.className = 'fly';
+        fly.textContent = flyText;
+        cell.appendChild(fly);
+      }
+      cell.classList.toggle('selected', selectedPit === i && !stateOverride);
+      cell.classList.toggle('hl', hl === i);
+      cell.classList.toggle('capflash', capPit === i);
+      var clickable = !stateOverride && !animating && !G.gameOver && phase === 'playing'
+        && !isSpectator && ownerOf(i) === G.current && pit.dan >= 1
+        && (isLocal || G.current === myPlayer);
+      cell.classList.toggle('clickable', !!clickable);
+    }
+    renderLabels(captured);
+    moveCountEl.textContent = 'Số lượt: ' + moveCount;
+  }
+
+  function renderLabels(capturedOverride) {
+    var captured = capturedOverride || G.captured;
+    var top = 1 - bottomPlayer;
+    topLabelEl.textContent = nameOfPlayer(top) + ' — đã ăn ' + captured[top] + ' điểm';
+    botLabelEl.textContent = nameOfPlayer(bottomPlayer) + ' — đã ăn ' + captured[bottomPlayer] + ' điểm';
+    topLabelEl.classList.toggle('active', !G.gameOver && G.current === top && phase === 'playing');
+    botLabelEl.classList.toggle('active', !G.gameOver && G.current === bottomPlayer && phase === 'playing');
+  }
+
+  function hideArrows() {
+    btnDirL.classList.add('hidden');
+    btnDirR.classList.add('hidden');
+  }
+
+  function showArrows() {
+    // Hàng của người đang đi ở trên hay dưới (theo góc nhìn hiện tại)?
+    var onBottom = G.current === bottomPlayer;
+    var topPos = onBottom ? '74%' : '24%';
+    btnDirL.style.top = topPos;
+    btnDirR.style.top = topPos;
+    // Phía phải màn hình của hàng đang hiển thị theo chiều chỉ số tăng hay giảm?
+    // Hàng dưới luôn hiển thị tăng dần trái→phải; hàng trên hiển thị giảm dần.
+    var rightDir = onBottom ? 1 : -1;
+    arrowDirR = rightDir;
+    arrowDirL = -rightDir;
+    btnDirL.classList.remove('hidden');
+    btnDirR.classList.remove('hidden');
+  }
+
+  function onPitClick(i) {
+    if (animating || G.gameOver) return;
+    if (phase !== 'playing' || isSpectator) return;
+    if (isQuanPit(i)) return;
+    if (ownerOf(i) !== G.current) return;
+    if (!isLocal && G.current !== myPlayer) return;
+    if (G.pits[i].dan < 1) return;
+    selectedPit = i;
+    showArrows();
+    render();
+    setStatus('Đã chọn ô có ' + G.pits[i].dan + ' quân.', 'Bấm ◀ hoặc ▶ để chọn hướng rải.');
+  }
+
+  // ---------- Hoạt họa nước đi ----------
+  function animDelay(frameCount) {
+    if (animMs <= 0) return 0;
+    if (frameCount > 120) return Math.min(animMs, 25);
+    if (frameCount > 60) return Math.min(animMs, 50);
+    if (frameCount > 30) return Math.min(animMs, 90);
+    return animMs;
+  }
+
+  function playAnimation(result, done) {
+    var frames = result.frames;
+    var gen = ++animGen;
+    animating = true;
+    hideArrows();
+    var idx = 0;
+    var delay = animDelay(frames.length);
+    function step() {
+      if (gen !== animGen) return; // đã bị ván mới / reset hủy ngang
+      if (idx >= frames.length) {
+        animating = false;
+        done(result);
+        return;
+      }
+      var f = frames[idx++];
+      render({ pits: f.pits, captured: f.captured }, f.hl, f.capPit, f.flyPit, f.flyText);
+      if (f.msg) statusSubEl.textContent = f.msg;
+      setTimeout(step, delay);
+    }
+    step();
+  }
+
+  function cancelAnimation() {
+    animGen++;
+    animating = false;
+    pendingRemoteMove = null;
+  }
+
+  // Sau khi hoạt họa xong: chốt trạng thái, cộng tỉ số nếu hết ván, lưu ván
+  function finalizeMove(result) {
+    moveCount++;
+    render();
+    if (G.gameOver) {
+      countScore(G.winner);
+      showResultStatus();
+      if (isSpectator) spectatorPhase = 'over';
+    } else {
+      updateTurnStatus();
+      if (result.reseeded) {
+        statusSubEl.textContent = result.borrowed > 0
+          ? (nameOfPlayer(G.current) + ' hết quân, đã rải lại 5 quân (mượn đối thủ ' + result.borrowed + ' điểm).')
+          : (nameOfPlayer(G.current) + ' hết quân, đã rải lại 5 quân từ quân đã ăn.');
+      }
+    }
+    syncEndPopup();
+    saveGame();
+    if (pendingRemoteMove) {
+      var mv = pendingRemoteMove;
+      pendingRemoteMove = null;
+      applyRemoteMove(mv);
+    }
+  }
+
+  // Thực thi một nước đi của phía đang mở trang (từ UI hoặc DEBUG)
+  function executeMove(pit, dir) {
+    if (animating || G.gameOver) return false;
+    if (phase !== 'playing' || isSpectator) return false;
+    if (!isLocal && G.current !== myPlayer) return false;
+    var result = computeMove(G, G.current, pit, dir);
+    if (!result) return false;
+    if (online) {
+      sendMsg({ type: 'move', pit: pit, dir: dir });
+      if (isHost) broadcastToSpectators({ type: 'move', pit: pit, dir: dir });
+    }
+    selectedPit = null;
+    G = result.state;
+    playAnimation(result, finalizeMove);
+    return true;
+  }
+
+  // Áp dụng nước đi nhận từ phía bên kia (tự tính lại bằng engine xác định)
+  function applyRemoteMove(data) {
+    if (G.gameOver) return;
+    if (!isSpectator && phase !== 'playing') return; // khán giả theo dõi bằng spectatorPhase, biến phase của họ luôn là 'waiting'
+    if (typeof data.pit !== 'number' || (data.dir !== 1 && data.dir !== -1)) return;
+    if (!isSpectator && G.current === myPlayer) return; // không phải lượt đối thủ
+    if (ownerOf(data.pit) !== G.current) return;
+    if (animating) { pendingRemoteMove = data; return; }
+    var result = computeMove(G, G.current, data.pit, data.dir);
+    if (!result) return;
+    selectedPit = null;
+    G = result.state;
+    playAnimation(result, finalizeMove);
+    if (isHost && !isSpectator) broadcastToSpectators({ type: 'move', pit: data.pit, dir: data.dir });
+  }
+
+  function updateTurnStatus() {
+    if (isSpectator) { spectatorStatus(); return; }
+    if (G.gameOver) return;
+    if (isLocal) {
+      setStatus('Lượt của ' + nameOfPlayer(G.current), 'Chọn một ô dân có quân ở hàng của ' + nameOfPlayer(G.current) + ', rồi chọn hướng rải.');
+    } else if (online) {
+      if (!connected) return;
+      if (G.current === myPlayer) {
+        setStatus(moveCount === 0 ? dispMy() + ' đi trước ván này — lượt của bạn' : 'Lượt của bạn', 'Chọn một ô dân có quân ở hàng của bạn, rồi chọn hướng rải.');
+      } else {
+        setStatus(moveCount === 0 ? dispOpp() + ' đi trước ván này — chờ ' + dispOpp() + '…' : 'Chờ ' + dispOpp() + '…', dispOpp() + ' đang nghĩ nước đi.');
+      }
+    }
+  }
+
+  function resetGame() {
+    hideEndPopup();
+    cancelAnimation();
+    selectedPit = null;
+    hideArrows();
+    G = newEngineState(0);
+    moveCount = 0;
+    scoreCounted = false;
+    buildBoard();
+    render();
+    if (isSpectator) {
+      spectatorPhase = 'ready';
+      spectatorStatus();
+      return;
+    }
+    if (isLocal) {
+      // Chế độ cùng máy: ván đầu bốc thăm người đi trước, các ván sau luân phiên
+      firstPlayer = gamesStarted === 0 ? (Math.random() < 0.5 ? 0 : 1) : (1 - lastFirst);
+      lastFirst = firstPlayer;
+      gamesStarted++;
+      G = newEngineState(firstPlayer);
+      render();
+      updateTurnStatus();
+    } else if (online) {
+      if (connected) enterReadyPhase();
+      else setStatus(isHost ? 'Đang chờ đối thủ vào phòng…' : 'Đang kết nối tới phòng…', '');
+      saveGame();
+    }
+  }
+
+  // ---------- Mạng (Firebase relay — xem relay.js) ----------
+  function sendMsg(obj) {
+    if (conn && connected) {
+      try { conn.send(obj); } catch (e) { /* bỏ qua lỗi gửi tạm thời */ }
+    }
+  }
+
+  function sendTo(c, obj) {
+    if (!c) return;
+    if (c.open) {
+      try { c.send(obj); } catch (e) { /* bỏ qua lỗi gửi tạm thời */ }
+    } else if (typeof c.on === 'function') {
+      // Phía nhận có thể nhận 'data' (hello) trước khi kết nối kịp bật cờ open.
+      // Nếu bỏ qua ở đây, tin bắt tay (welcome/sync) sẽ mất lặng lẽ và khách kẹt
+      // ở "Đang kết nối…" mãi mãi — nên hoãn gửi cho tới sự kiện 'open'.
+      var sent = false;
+      c.on('open', function () {
+        if (sent) return;
+        sent = true;
+        try { c.send(obj); } catch (e) { /* bỏ qua lỗi gửi tạm thời */ }
+      });
+    }
+  }
+
+  function broadcastToSpectators(obj) {
+    spectators.forEach(function (c) { sendTo(c, obj); });
+  }
+
+  function currentSyncPhase() {
+    if (G.gameOver) return 'over';
+    if (phase === 'playing') return 'playing';
+    if (phase === 'ready') return 'ready';
+    return 'waiting';
+  }
+
+  // ---------- Trận đấu: token, tỉ số, phân vai ----------
+  function genToken() {
+    var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    var t = '';
+    for (var i = 0; i < 10; i++) t += chars.charAt(Math.floor(Math.random() * chars.length));
+    return t;
+  }
+
+  function updateScoreUI() {
+    if (isSpectator) {
+      scoreEl.classList.remove('hidden');
+      scoreEl.textContent = 'Tỉ số — ' + (specNameHost || 'Chủ phòng') + ' ' + score.host + ' : ' + score.guest + ' ' + (specNameGuest || 'Khách') + ' • Hòa ' + score.draws;
+    } else if (isLocal) {
+      scoreEl.classList.remove('hidden');
+      scoreEl.textContent = 'Tỉ số — Người chơi 1 ' + score.host + ' : ' + score.guest + ' Người chơi 2 • Hòa ' + score.draws;
+    } else if (online) {
+      scoreEl.classList.remove('hidden');
+      var mine = isHost ? score.host : score.guest;
+      var theirs = isHost ? score.guest : score.host;
+      scoreEl.textContent = 'Tỉ số — ' + dispMy() + ' ' + mine + ' : ' + theirs + ' ' + dispOpp() + ' • Hòa ' + score.draws;
+    }
+  }
+
+  // Cộng tỉ số đúng 1 lần khi ván kết thúc. result: 0 | 1 | 'draw'
+  function countScore(result) {
+    if (scoreCounted) return;
+    scoreCounted = true;
+    if (result === 'draw') score.draws++;
+    else if (result === 0) score.host++;
+    else if (result === 1) score.guest++;
+    updateScoreUI();
+  }
+
+  /* ---------- Popup kết thúc ván ----------
+     Hiện đúng một lần cho mỗi ván kết thúc (nhận diện bằng token ván):
+     đồng bộ lại trạng thái 'over' không hiện lại; bấm Đóng thì không tự
+     bật lại; ván mới bắt đầu thì tự đóng. */
+  var endOverlay = document.getElementById('endOverlay');
+  var endTitleEl = document.getElementById('endTitle');
+  var endReasonEl = document.getElementById('endReason');
+  var endScoreEl = document.getElementById('endScore');
+  var btnEndRematch = document.getElementById('btnEndRematch');
+  var btnEndClose = document.getElementById('btnEndClose');
+  var endPopupKey = null, endPopupDismissed = false;
+  function hideEndPopup() {
+    endOverlay.classList.add('hidden');
+    endPopupKey = null;
+    endPopupDismissed = false;
+  }
+  function syncEndPopup() {
+    if (!G.gameOver) {
+      if (endPopupKey !== null || !endOverlay.classList.contains('hidden')) hideEndPopup();
+      return;
+    }
+    var key = (gameToken || 'local') + '|' + (G.winner === null ? '' : G.winner) + '|' + moveCount;
+    if (key !== endPopupKey) { endPopupKey = key; endPopupDismissed = false; }
+    if (endPopupDismissed) return;
+    if (G.winner === 'draw') {
+      endTitleEl.textContent = '🤝 Hòa ' + G.captured[0] + ' – ' + G.captured[1] + '!';
+      endReasonEl.textContent = 'Hai bên bằng điểm nhau.';
+    } else if (G.winner === 0 || G.winner === 1) {
+      var w = G.winner, l = 1 - w;
+      endTitleEl.textContent = '🏆 ' + nameOfPlayer(w) + ' thắng ' + G.captured[w] + ' – ' + G.captured[l] + '!';
+      if (G.endReason === 'quan') {
+        endReasonEl.textContent = 'Cả hai quan đã bị ăn — ván kết thúc, quân dân còn trong hàng được thu về.';
+      } else if (G.endReason === 'reseed-fail') {
+        endReasonEl.textContent = 'Một bên hết quân mà cả hai bên không đủ điểm để rải lại — ván kết thúc.';
+      } else if (G.endReason === 'resign') {
+        endReasonEl.textContent = nameOfPlayer(l) + ' đã xin thua.';
+      } else {
+        endReasonEl.textContent = 'Ván đấu đã kết thúc.';
+      }
+    }
+    var sc = scoreEl.textContent;
+    endScoreEl.textContent = sc;
+    endScoreEl.style.display = sc ? '' : 'none';
+    btnEndRematch.style.display = isSpectator ? 'none' : '';
+    endOverlay.classList.remove('hidden');
+  }
+  btnEndClose.addEventListener('click', function () { endPopupDismissed = true; endOverlay.classList.add('hidden'); });
+  btnEndRematch.addEventListener('click', function () { btnRestart.click(); });
+
+  // Cập nhật nhãn "Bạn là…" + bảng tỉ số theo phân vai hiện tại
+  function refreshIdentityUI() {
+    if (!online) return;
+    if (isSpectator) { applySpectatorUI(); updateScoreUI(); return; }
+    if (phase === 'playing' || phase === 'over') {
+      youAreEl.textContent = 'Bạn: ' + dispMy() + ' • ' + (firstPlayer === myPlayer ? 'Bạn đi trước ở ván này' : dispOpp() + ' đi trước ở ván này');
+    } else {
+      youAreEl.textContent = 'Bạn: ' + dispMy() + (isHost ? ' (chủ phòng)' : ' (khách)');
+    }
+    updateScoreUI();
+  }
+
+  // ---------- Lưu / khôi phục ván đấu (localStorage, giữ 15 phút) ----------
+  function serializeGame() {
+    return {
+      pits: G.pits.map(function (p) { return { d: p.dan, q: p.quan }; }),
+      captured: [G.captured[0], G.captured[1]],
+      current: G.current,
+      gameOver: G.gameOver,
+      winner: G.winner,
+      endReason: G.endReason,
+      moveCount: moveCount,
+      first: firstPlayer,
+      token: gameToken,
+      score: { host: score.host, guest: score.guest, draws: score.draws },
+      gamesStarted: gamesStarted,
+      lastFirst: lastFirst
+    };
+  }
+
+  function applyState(g) {
+    if (!g || !g.pits) return;
+    G = {
+      pits: g.pits.map(function (p) { return { dan: p.d | 0, quan: p.q | 0 }; }),
+      captured: [g.captured ? g.captured[0] | 0 : 0, g.captured ? g.captured[1] | 0 : 0],
+      current: g.current === 1 ? 1 : 0,
+      gameOver: !!g.gameOver,
+      winner: (g.winner === 0 || g.winner === 1 || g.winner === 'draw') ? g.winner : null,
+      endReason: g.endReason || null
+    };
+    moveCount = g.moveCount | 0;
+    firstPlayer = g.first === 1 ? 1 : 0;
+    gameToken = g.token || null;
+    if (g.score) score = { host: g.score.host | 0, guest: g.score.guest | 0, draws: g.score.draws | 0 };
+    if (typeof g.gamesStarted === 'number') gamesStarted = g.gamesStarted;
+    if (g.lastFirst === 0 || g.lastFirst === 1) lastFirst = g.lastFirst;
+    scoreCounted = !!g.gameOver;
+    selectedPit = null;
+    hideArrows();
+    buildBoard();
+    render();
+    updateScoreUI();
+  }
+
+  function saveGame() {
+    if (!online || isSpectator) return;
+    try {
+      var ph = G.gameOver ? 'over' : (phase === 'playing' ? 'playing' : 'ready');
+      var payload = { savedAt: Date.now(), role: isHost ? 'host' : 'guest', phase: ph, game: serializeGame() };
+      localStorage.setItem('duo-save-' + roomCode, JSON.stringify(payload));
+    } catch (e) { /* localStorage không khả dụng */ }
+  }
+
+  function loadSave() {
+    if (!online) return null;
+    try {
+      var raw = localStorage.getItem('duo-save-' + roomCode);
+      if (!raw) return null;
+      var s = JSON.parse(raw);
+      if (!s || !s.game || typeof s.savedAt !== 'number') return null;
+      if (Date.now() - s.savedAt >= 15 * 60 * 1000) {
+        localStorage.removeItem('duo-save-' + roomCode);
+        return null;
+      }
+      if (s.role !== (isHost ? 'host' : 'guest')) return null;
+      return s;
+    } catch (e) { return null; }
+  }
+
+  function showResultStatus() {
+    if (G.winner === 'draw') {
+      setStatus('🤝 Hòa ' + G.captured[0] + ' – ' + G.captured[1] + '!', 'Bấm "Ván mới" để chơi lại.');
+    } else if (G.winner === 0 || G.winner === 1) {
+      setStatus('🏆 ' + nameOfPlayer(G.winner) + ' thắng ' + G.captured[G.winner] + ' – ' + G.captured[1 - G.winner] + '!', 'Bấm "Ván mới" để chơi lại.');
+    }
+  }
+
+  function spectatorStatus() {
+    var sub;
+    if (spectatorPhase === 'over') {
+      sub = G.winner === 'draw' ? 'Ván đấu đã kết thúc: hòa.' : (G.winner !== null ? 'Ván đấu đã kết thúc: ' + nameOfPlayer(G.winner) + ' thắng.' : 'Ván đấu đã kết thúc.');
+    } else if (spectatorPhase === 'playing') {
+      sub = 'Lượt của ' + nameOfPlayer(G.current) + '.';
+    } else {
+      sub = 'Đang chờ hai người chơi sẵn sàng để bắt đầu ván…';
+    }
+    setStatus('👁 Bạn đang xem ván này', sub);
+  }
+
+  function applySpectatorUI() {
+    btnRestart.classList.add('hidden');
+    btnResign.classList.add('hidden');
+    youAreEl.textContent = 'Bạn đang xem: ' + (specNameHost || 'Chủ phòng') + ' (hàng dưới) vs ' + (specNameGuest || 'Khách') + ' (hàng trên)';
+  }
+
+  function shareLink() {
+    var url = new URL(location.href);
+    url.searchParams.set('room', roomCode);
+    url.searchParams.delete('host');
+    url.searchParams.delete('local');
+    return url.toString();
+  }
+
+  // ---------- Bắt tay hello / welcome (phía chủ phòng) ----------
+  function hostOnHello(c, guestName) {
+    if (c._role) return;
+    var slotFree = !playerConn || playerGone || !playerConn.open;
+    if (slotFree) {
+      playerConn = c;
+      conn = c;
+      c._role = 'player';
+      playerGone = false;
+      connected = true;
+      oppName = sanitizeName(guestName);
+      btnResign.classList.remove('hidden');
+      refreshIdentityUI();
+      renderLabels();
+      sendTo(c, { type: 'welcome', as: 'player', names: namesPayload() });
+      broadcastToSpectators({ type: 'names', names: namesPayload() });
+      var inProgress = G.gameOver || moveCount > 0 || phase === 'playing';
+      if (inProgress) {
+        var ph = G.gameOver ? 'over' : 'playing';
+        phase = ph;
+        stopCountdown();
+        readyOverlay.classList.add('hidden');
+        sendTo(c, { type: 'sync', state: serializeGame(), names: namesPayload(), phase: ph });
+        if (ph === 'over') showResultStatus(); else updateTurnStatus();
+      } else {
+        enterReadyPhase();
+      }
+      saveGame();
+    } else {
+      c._role = 'spectator';
+      spectators.push(c);
+      sendTo(c, { type: 'welcome', as: 'spectator', names: namesPayload() });
+      sendTo(c, { type: 'sync', state: serializeGame(), names: namesPayload(), phase: currentSyncPhase() });
+    }
+  }
+
+  function hostHandleData(c, data) {
+    if (!data || typeof data !== 'object') return;
+    if (data.type === 'hello') {
+      c._helloSeen = true;
+      if (c._pendingTimer) { clearTimeout(c._pendingTimer); c._pendingTimer = null; }
+      hostOnHello(c, data.name);
+      return;
+    }
+    if (c._role === 'player') handleData(data);
+  }
+
+  function hostOnConnClose(c) {
+    if (c._pendingTimer) { clearTimeout(c._pendingTimer); c._pendingTimer = null; }
+    // LƯU Ý: không dùng c._closed làm cờ riêng — RelayConn của relay.js tự đặt
+    // _closed=true TRƯỚC khi bắn sự kiện 'close', sẽ làm hàm này thoát sớm luôn.
+    if (c._gone) return;
+    c._gone = true;
+    if (c._role === 'spectator') {
+      spectators = spectators.filter(function (s) { return s !== c; });
+      return;
+    }
+    if (c._role === 'player' && c === playerConn) {
+      playerConn = null;
+      conn = null;
+      connected = false;
+      playerGone = true;
+      stopCountdown();
+      readyOverlay.classList.add('hidden');
+      if (phase === 'ready') phase = 'waiting';
+      if (G.gameOver) {
+        setStatus(dispOpp() + ' đã rời phòng.', 'Ván đấu đã kết thúc. Bấm "Ván mới" để chơi lại.');
+      } else {
+        setStatus(dispOpp() + ' mất kết nối — tiến trình đã lưu, chờ ' + dispOpp() + ' quay lại trong 15 phút…', 'Đừng đóng trang này; khi ' + dispOpp() + ' quay lại, ván sẽ tiếp tục ngay.');
+      }
+      saveGame();
+    }
+  }
+
+  // ---------- Mất kết nối (phía khách / khán giả) ----------
+  function scheduleReconnect() {
+    if (specRetry >= 10) {
+      wantReconnect = false;
+      setStatus('Mất kết nối với chủ phòng.', 'Đã thử kết nối lại nhiều lần không được. Hãy tải lại trang để xem tiếp.');
+      return;
+    }
+    specRetry++;
+    setStatus('Đang kết nối lại…', 'Mất kết nối với chủ phòng, đang thử kết nối lại…');
+    setTimeout(connectToHost, 3000);
+  }
+
+  function guestOnHostGone() {
+    connected = false;
+    stopCountdown();
+    readyOverlay.classList.add('hidden');
+    if (phase === 'ready') phase = 'waiting';
+    if (isSpectator) {
+      wantReconnect = true;
+      scheduleReconnect();
+      return;
+    }
+    if (G.gameOver) {
+      setStatus('Chủ phòng đã rời phòng.', 'Ván đấu đã kết thúc.');
+    } else if (moveCount > 0 || restoredSave) {
+      setStatus('Mất kết nối với chủ phòng — tiến trình đã lưu, ván sẽ giữ trong 15 phút…', 'Hãy tải lại trang để kết nối lại và chơi tiếp.');
+    } else {
+      setStatus('Kết nối đã đóng.', 'Hãy tải lại trang hoặc tạo phòng mới để chơi tiếp.');
+    }
+    saveGame();
+  }
+
+  function handleData(data) {
+    if (!data || typeof data !== 'object') return;
+    if (data.type === 'welcome') {
+      wantReconnect = false;
+      specRetry = 0;
+      guestConnRetry = 0;
+      if (guestRetryTimer) { clearTimeout(guestRetryTimer); guestRetryTimer = null; }
+      connected = true;
+      if (data.names) {
+        if (data.as === 'spectator') {
+          specNameHost = sanitizeName(data.names.host);
+          specNameGuest = sanitizeName(data.names.guest);
+        } else {
+          oppName = sanitizeName(data.names.host);
+        }
+      }
+      if (data.as === 'spectator') {
+        isSpectator = true;
+        applySpectatorUI();
+        updateScoreUI();
+        renderLabels();
+        setStatus('👁 Bạn đang xem ván này', 'Đang chờ đồng bộ ván đấu…');
+      } else {
+        isSpectator = false;
+        btnResign.classList.remove('hidden');
+        btnRestart.classList.remove('hidden');
+        refreshIdentityUI();
+        renderLabels();
+        if (myName) sendMsg({ type: 'name', name: myName });
+        if (restoredPhase === 'playing' || restoredPhase === 'over') {
+          expectingSync = true;
+          clearTimeout(syncTimer);
+          syncTimer = setTimeout(function () {
+            if (!expectingSync) return;
+            expectingSync = false;
+            restoredSave = null;
+            restoredPhase = null;
+            try { localStorage.removeItem('duo-save-' + roomCode); } catch (e) {}
+            resetGame();
+          }, 1500);
+        } else {
+          enterReadyPhase();
+        }
+      }
+    } else if (data.type === 'sync') {
+      expectingSync = false;
+      clearTimeout(syncTimer);
+      if (data.names) {
+        if (isSpectator || data.as === 'spectator') {
+          specNameHost = sanitizeName(data.names.host);
+          specNameGuest = sanitizeName(data.names.guest);
+        } else {
+          oppName = sanitizeName(data.names.host);
+        }
+      }
+      cancelAnimation();
+      applyState(data.state);
+      if (isSpectator) {
+        spectatorPhase = data.phase;
+        applySpectatorUI();
+        updateScoreUI();
+        spectatorStatus();
+      } else {
+        refreshIdentityUI();
+        phase = data.phase === 'over' ? 'over' : 'playing';
+        stopCountdown();
+        readyOverlay.classList.add('hidden');
+        if (data.phase === 'over') {
+          showResultStatus();
+        } else {
+          setStatus('Đã khôi phục ván đấu — tiếp tục chơi', G.current === myPlayer ? 'Lượt của bạn.' : 'Chờ ' + dispOpp() + ' đi tiếp…');
+        }
+      }
+      renderLabels();
+      syncEndPopup();
+      saveGame();
+    } else if (data.type === 'start') {
+      if (data.names) {
+        if (isSpectator) {
+          specNameHost = sanitizeName(data.names.host);
+          specNameGuest = sanitizeName(data.names.guest);
+        } else {
+          oppName = sanitizeName(data.names.host);
+        }
+      }
+      if (isSpectator) {
+        firstPlayer = data.first === 1 ? 1 : 0;
+        gameToken = data.token || gameToken;
+        if (data.score) score = { host: data.score.host | 0, guest: data.score.guest | 0, draws: data.score.draws | 0 };
+        scoreCounted = false;
+        G = newEngineState(firstPlayer);
+        moveCount = 0;
+        spectatorPhase = 'playing';
+        buildBoard();
+        render();
+        applySpectatorUI();
+        updateScoreUI();
+        spectatorStatus();
+        syncEndPopup();
+      } else {
+        if (phase === 'playing' && gameToken && data.token === gameToken) return;
+        firstPlayer = data.first === 1 ? 1 : 0;
+        gameToken = data.token || null;
+        if (data.score) score = { host: data.score.host | 0, guest: data.score.guest | 0, draws: data.score.draws | 0 };
+        scoreCounted = false;
+        cancelAnimation();
+        G = newEngineState(firstPlayer);
+        moveCount = 0;
+        selectedPit = null;
+        hideArrows();
+        buildBoard();
+        render();
+        refreshIdentityUI();
+        phase = 'playing';
+        stopCountdown();
+        readyOverlay.classList.add('hidden');
+        updateTurnStatus();
+        saveGame();
+      }
+    } else if (data.type === 'move') {
+      applyRemoteMove(data);
+    } else if (data.type === 'ready') {
+      oppReady = true;
+      updateReadyUI();
+      maybeStartPlaying();
+    } else if (data.type === 'restart') {
+      resetGame();
+      if (isHost) broadcastToSpectators({ type: 'restart' });
+    } else if (data.type === 'resign') {
+      cancelAnimation();
+      G.gameOver = true;
+      G.endReason = 'resign';
+      // Khán giả dựa vào 'by'; người chơi nhận tin xin thua của đối thủ thì mình thắng
+      G.winner = isSpectator ? (data.by === 'host' ? 1 : 0) : myPlayer;
+      countScore(G.winner);
+      if (isSpectator) {
+        spectatorPhase = 'over';
+        setStatus('🏆 ' + nameOfPlayer(G.winner) + ' thắng (' + nameOfPlayer(1 - G.winner) + ' xin thua)!', 'Bạn đang xem ván đấu này.');
+      } else {
+        setStatus('🏆 ' + dispOpp() + ' đã xin thua — bạn thắng!', 'Bấm "Ván mới" để chơi lại.');
+        if (isHost) broadcastToSpectators({ type: 'resign', by: 'guest' });
+      }
+      render();
+      syncEndPopup();
+      saveGame();
+    } else if (data.type === 'name') {
+      oppName = sanitizeName(data.name);
+      updateScoreUI();
+      renderLabels();
+      if (phase === 'ready') updateReadyUI();
+      if (isHost) broadcastToSpectators({ type: 'names', names: namesPayload() });
+    } else if (data.type === 'names') {
+      if (isSpectator && data.names) {
+        specNameHost = sanitizeName(data.names.host);
+        specNameGuest = sanitizeName(data.names.guest);
+        applySpectatorUI();
+        updateScoreUI();
+        renderLabels();
+      }
+    }
+  }
+
+  function hostWireConnection(c) {
+    // Watchdog phía chủ phòng: kết nối đã tới nhưng sau 15 giây vẫn không mở
+    // và không gửi hello — dọn kết nối treo và gợi ý cho chủ phòng.
+    c._pendingTimer = setTimeout(function () {
+      c._pendingTimer = null;
+      if (c._gone || c._role || c._helloSeen) return;
+      c._gone = true;
+      try { c.close(); } catch (e) { /* bỏ qua */ }
+      var waitingForPlayer = !playerConn || playerGone || !playerConn.open;
+      if (waitingForPlayer) {
+        setStatus('Có người đang cố vào phòng nhưng kết nối chưa thông.', 'Nếu họ vẫn không vào được, hãy bảo họ kiểm tra lại mạng rồi thử vào lại.');
+      }
+    }, 15000);
+    c.on('data', function (data) { hostHandleData(c, data); });
+    c.on('close', function () { hostOnConnClose(c); });
+    c.on('error', function () { hostOnConnClose(c); });
+  }
+
+  // ---------- Watchdog kết nối (phía khách) ----------
+  function guestRetryLimit() { return restoredSave ? 40 : 6; }
+
+  function guestConnectFailed() {
+    if (restoredSave) {
+      setStatus('Không tìm thấy chủ phòng — ván đã lưu sẽ giữ trong 15 phút', 'Hãy thử tải lại trang sau ít phút để chơi tiếp.');
+    } else {
+      setStatus('Không kết nối được tới chủ phòng.', 'Có thể do mạng không ổn định, máy chủ trung chuyển tạm thời không truy cập được, hoặc chủ phòng đã đóng phòng. Hãy thử đổi mạng hoặc nhờ chủ phòng tạo phòng mới.');
+    }
+  }
+
+  function scheduleGuestRetry(subMsg) {
+    if (wantReconnect) { scheduleReconnect(); return; }
+    if (guestRetryTimer) return;
+    if (guestConnRetry >= guestRetryLimit()) { guestConnectFailed(); return; }
+    guestConnRetry++;
+    setStatus('Đang thử kết nối lại… (lần ' + guestConnRetry + ')', subMsg || 'Đang thử kết nối lại với chủ phòng…');
+    guestRetryTimer = setTimeout(function () {
+      guestRetryTimer = null;
+      connectToHost();
+    }, 3000);
+  }
+
+  function wireGuestConnection(c, att) {
+    var opened = false;
+    var goneHandled = false;
+    var watchdog = setTimeout(function () { onAttemptFail(); }, 12000);
+
+    function clearWatchdog() {
+      if (watchdog) { clearTimeout(watchdog); watchdog = null; }
+    }
+    function onAttemptFail() {
+      if (opened || att !== connectAttempt) return;
+      clearWatchdog();
+      connectAttempt++;
+      if (conn === c) conn = null;
+      try { c.close(); } catch (e) { /* bỏ qua */ }
+      scheduleGuestRetry('Kết nối tới chủ phòng chưa thông — đang thử lại…');
+    }
+    function onGone() {
+      if (goneHandled || att !== connectAttempt) return;
+      goneHandled = true;
+      clearWatchdog();
+      guestOnHostGone();
+    }
+
+    c.on('open', function () {
+      if (att !== connectAttempt) return;
+      opened = true;
+      clearWatchdog();
+      conn = c;
+      try { c.send({ type: 'hello', name: myName }); } catch (e) { /* bỏ qua */ }
+    });
+    c.on('data', function (data) {
+      if (att !== connectAttempt) return;
+      handleData(data);
+    });
+    c.on('close', function () {
+      if (att !== connectAttempt) return;
+      if (!opened) { onAttemptFail(); return; }
+      onGone();
+    });
+    c.on('error', function () {
+      if (att !== connectAttempt) return;
+      if (!opened) { onAttemptFail(); return; }
+      onGone();
+    });
+    try {
+      var pc = c.peerConnection;
+      if (pc && typeof pc.addEventListener === 'function') {
+        pc.addEventListener('iceconnectionstatechange', function () {
+          if (pc.iceConnectionState !== 'failed') return;
+          if (!opened) onAttemptFail(); else onGone();
+        });
+      }
+    } catch (e) { /* bỏ qua: watchdog 12 giây vẫn canh */ }
+  }
+
+  function connectToHost() {
+    if (!peer || peer.destroyed) return;
+    connectAttempt++;
+    var c = peer.connect('duogames-' + roomCode, { reliable: true });
+    wireGuestConnection(c, connectAttempt);
+  }
+
+  var hostRegRetry = 0;
+  function registerHost() {
+    peer = new Peer('duogames-' + roomCode);
+    peer.on('open', function () {
+      if (restoredSave) {
+        if (restoredPhase === 'over') {
+          showResultStatus();
+        } else if (restoredPhase === 'playing') {
+          setStatus('Đã khôi phục ván — chờ ' + dispOpp() + ' quay lại…', 'Tiến trình ván đấu được giữ trong 15 phút.');
+        } else {
+          setStatus('Đã khôi phục phòng — chờ đối thủ vào phòng…', 'Khi đối thủ vào phòng, cả hai sẽ bấm Sẵn sàng để bắt đầu.');
+        }
+      } else {
+        setStatus('Đang chờ đối thủ vào phòng…', 'Phòng đã sẵn sàng. Người đi trước được bốc thăm ở ván đầu và luân phiên ở các ván sau.');
+      }
+    });
+    peer.on('connection', function (c) { hostWireConnection(c); });
+    peer.on('error', function (err) {
+      if (err && err.type === 'unavailable-id') {
+        if (restoredSave && hostRegRetry < 30) {
+          hostRegRetry++;
+          setStatus('Đang khôi phục phòng…', 'Đang đăng ký lại mã phòng, vui lòng chờ vài giây…');
+          setTimeout(function () {
+            try { peer.destroy(); } catch (e) {}
+            registerHost();
+          }, 2000);
+        } else {
+          setStatus('Mã phòng này đang được dùng.', 'Hãy tạo phòng khác với mã mới.');
+        }
+      } else {
+        setStatus('Lỗi kết nối: ' + (err && err.type ? err.type : 'không rõ') + '.', 'Hãy tải lại trang và thử lại.');
+      }
+    });
+  }
+
+  function startOnline() {
+    roomInfoEl.classList.remove('hidden');
+    roomCodeText.textContent = roomCode;
+    if (typeof Peer === 'undefined' || (window.Relay && !Relay.configured)) {
+      setStatus('Chưa cấu hình máy chủ trung chuyển (Firebase).', 'Trang chưa thể chơi online — cần điền cấu hình Firebase vào relay.js trước.');
+      return;
+    }
+    if (isHost) {
+      refreshIdentityUI();
+      if (!restoredSave) youAreEl.textContent = dispMy() + ' là chủ phòng — người đi trước được bốc thăm ở ván đầu, luân phiên các ván sau';
+      document.getElementById('shareText').textContent = 'Gửi link mời này cho đối thủ để họ vào phòng:';
+      if (!restoredSave) {
+        setStatus('Đang chờ đối thủ vào phòng…', 'Chia sẻ mã phòng hoặc link mời bên trên để đối thủ vào phòng.');
+      }
+      registerHost();
+    } else {
+      document.getElementById('shareText').textContent = 'Bạn đang vào phòng với tư cách khách.';
+      btnCopy.classList.add('hidden');
+      if (restoredSave) {
+        setStatus('Đang kết nối lại với phòng…', 'Đang khôi phục ván đấu đã lưu, vui lòng chờ.');
+      } else {
+        setStatus('Đang kết nối tới phòng…', 'Vui lòng chờ chủ phòng sẵn sàng.');
+      }
+      peer = new Peer();
+      peer.on('open', function () { connectToHost(); });
+      peer.on('error', function (err) {
+        if (err && err.type === 'peer-unavailable') {
+          if (restoredSave) {
+            scheduleGuestRetry('Chủ phòng chưa trực tuyến — đang thử lại…');
+          } else if (wantReconnect) {
+            scheduleReconnect();
+          } else {
+            setStatus('Không tìm thấy phòng ' + roomCode + '.', 'Có thể chủ phòng chưa tạo phòng hoặc mã phòng chưa đúng. Hãy tải lại trang và thử lại.');
+          }
+        } else {
+          setStatus('Lỗi kết nối: ' + (err && err.type ? err.type : 'không rõ') + '.', 'Hãy tải lại trang và thử lại.');
+        }
+      });
+    }
+  }
+
+  // ---------- Nút bấm ----------
+  btnReady.addEventListener('click', function () {
+    if (phase !== 'ready' || myReady) return;
+    myReady = true;
+    sendMsg({ type: 'ready' });
+    updateReadyUI();
+    maybeStartPlaying();
+  });
+
+  btnRestart.addEventListener('click', function () {
+    if (isSpectator) return;
+    if (online) {
+      sendMsg({ type: 'restart' });
+      if (isHost) broadcastToSpectators({ type: 'restart' });
+    }
+    resetGame();
+  });
+
+  btnResign.addEventListener('click', function () {
+    if (!online || G.gameOver || isSpectator) return;
+    if (phase !== 'playing') return;
+    sendMsg({ type: 'resign' });
+    if (isHost) broadcastToSpectators({ type: 'resign', by: 'host' });
+    cancelAnimation();
+    G.gameOver = true;
+    G.endReason = 'resign';
+    G.winner = 1 - myPlayer;
+    countScore(G.winner);
+    setStatus('Bạn đã xin thua. ' + dispOpp() + ' thắng ván này.', 'Bấm "Ván mới" để chơi lại.');
+    render();
+    syncEndPopup();
+    saveGame();
+  });
+
+  btnDirL.addEventListener('click', function () {
+    if (selectedPit === null) return;
+    var pit = selectedPit;
+    executeMove(pit, arrowDirL);
+  });
+  btnDirR.addEventListener('click', function () {
+    if (selectedPit === null) return;
+    var pit = selectedPit;
+    executeMove(pit, arrowDirR);
+  });
+
+  btnCopy.addEventListener('click', function () {
+    var link = shareLink();
+    function done() {
+      btnCopy.textContent = 'Đã sao chép ✓';
+      setTimeout(function () { btnCopy.textContent = 'Sao chép link mời'; }, 2000);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(link).then(done, function () { window.prompt('Sao chép link mời:', link); });
+    } else {
+      window.prompt('Sao chép link mời:', link);
+    }
+  });
+
+  btnChangeName.addEventListener('click', function () { openNameModal(); });
+
+  btnNameDice.addEventListener('click', function () {
+    nameGenerated = genRandomName();
+    nameInput.value = nameGenerated;
+  });
+
+  btnNameSave.addEventListener('click', function () { saveNameFromModal(); });
+
+  var btnCreate = document.getElementById('btnCreate');
+  if (btnCreate) {
+    btnCreate.addEventListener('click', function () {
+      var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      var code = 'Q';
+      for (var i = 0; i < 5; i++) code += chars.charAt(Math.floor(Math.random() * chars.length));
+      location.href = 'oanquan.html?room=' + code + '&host=1';
+    });
+  }
+  var btnJoin = document.getElementById('btnJoin');
+  if (btnJoin) {
+    btnJoin.addEventListener('click', function () {
+      var code = document.getElementById('joinCode').value.trim().toUpperCase();
+      if (code) location.href = 'oanquan.html?room=' + encodeURIComponent(code);
+    });
+  }
+
+  // ---------- Khởi tạo ----------
+  myName = loadProfile();
+  buildBoard();
+  render();
+
+  if (online) {
+    var save = loadSave();
+    if (save) {
+      restoredSave = save;
+      restoredPhase = save.phase;
+      applyState(save.game);
+      refreshIdentityUI();
+    }
+  }
+
+  if (isLocal) {
+    score.host = 0; score.guest = 0; score.draws = 0;
+    gamesStarted = 0;
+    firstPlayer = Math.random() < 0.5 ? 0 : 1;
+    lastFirst = firstPlayer;
+    gamesStarted = 1;
+    G = newEngineState(firstPlayer);
+    buildBoard();
+    render();
+    updateScoreUI();
+    youAreEl.textContent = 'Chế độ cùng máy: hai người thay phiên nhau';
+    updateTurnStatus();
+  } else if (online) {
+    startOnline();
+  } else {
+    setupEl.classList.remove('hidden');
+    setStatus('Chọn cách chơi bên trên để bắt đầu.', '');
+  }
+
+  if (!myName) openNameModal();
+
+  // Phơi bày cho harness kiểm thử (không ảnh hưởng gameplay)
+  window.OANQUAN_DEBUG = {
+    computeMove: computeMove,
+    newEngineState: newEngineState,
+    legalMoves: legalMoves,
+    totalPoints: totalPoints,
+    cloneState: cloneState,
+    executeMove: executeMove,
+    getG: function () { return G; },
+    setG: function (s) { G = s; buildBoard(); render(); },
+    getPhase: function () { return phase; },
+    isAnimating: function () { return animating; },
+    getMoveCount: function () { return moveCount; },
+    getScore: function () { return score; },
+    isSpectator: function () { return isSpectator; },
+    getMyPlayer: function () { return myPlayer; },
+    getFirstPlayer: function () { return firstPlayer; },
+    getCell: function (i) { return pitCells[i]; },
+    getSelectedPit: function () { return selectedPit; },
+    serialize: serializeGame,
+    setAnimMs: function (ms) { animMs = ms; },
+    endPopupVisible: function () { return !endOverlay.classList.contains('hidden'); },
+    endTitle: function () { return endTitleEl.textContent; }
+  };
+})();
+</script>
+</body>
+</html>
