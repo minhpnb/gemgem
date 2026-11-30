@@ -127,8 +127,17 @@
   </div>
 
   <div class="card">
+    <h2>🃏 Phỏm (Tá lả)</h2>
+    <p>Chơi 2–4 người: ăn bài, hạ phỏm, gửi bài và ù — ít điểm rác nhất là thắng, không có phỏm nào là móm.</p>
+    <div class="row">
+      <button class="btn-primary" onclick="createRoom('P','phom.html')">Tạo phòng</button>
+      <a class="btn btn-ghost" href="phom.html?local=1">Chơi 2–4 người cùng máy</a>
+    </div>
+  </div>
+
+  <div class="card">
     <h2>🔑 Vào phòng bằng mã</h2>
-    <p>Nhận được mã phòng từ bạn bè? Nhập vào đây (mã bắt đầu bằng V = cờ vua, T = cờ tướng, C = cờ caro, N = cờ cá ngựa, B = bắn tàu, X = xì dách, W = nối chữ, Q = ô ăn quan).</p>
+    <p>Nhận được mã phòng từ bạn bè? Nhập vào đây (mã bắt đầu bằng V = cờ vua, T = cờ tướng, C = cờ caro, N = cờ cá ngựa, B = bắn tàu, X = xì dách, W = nối chữ, Q = ô ăn quan, P = phỏm).</p>
     <div class="row">
       <input id="code" maxlength="6" placeholder="Ví dụ: VAB12C" autocomplete="off">
       <button class="btn-primary" onclick="joinRoom()">Vào phòng</button>
@@ -140,7 +149,7 @@
 </main>
 <script>
   var ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-  var PAGES = { V: 'chess.html', T: 'xiangqi.html', C: 'caro.html', N: 'ngua.html', B: 'battleship.html', X: 'xidach.html', W: 'wordchain.html', Q: 'oanquan.html' };
+  var PAGES = { V: 'chess.html', T: 'xiangqi.html', C: 'caro.html', N: 'ngua.html', B: 'battleship.html', X: 'xidach.html', W: 'wordchain.html', Q: 'oanquan.html', P: 'phom.html' };
   function randomCode(prefix) {
     var s = prefix;
     for (var i = 0; i < 5; i++) s += ALPHABET[Math.floor(Math.random() * ALPHABET.length)];
@@ -154,7 +163,7 @@
     var err = document.getElementById('err');
     var page = PAGES[code.charAt(0)];
     if (!page || code.length !== 6) {
-      err.textContent = 'Mã phòng chưa đúng — mã gồm 6 ký tự, bắt đầu bằng V, T, C, N, B, X, W hoặc Q.';
+      err.textContent = 'Mã phòng chưa đúng — mã gồm 6 ký tự, bắt đầu bằng V, T, C, N, B, X, W, Q hoặc P.';
       return;
     }
     err.textContent = '';
