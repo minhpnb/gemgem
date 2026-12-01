@@ -65,6 +65,7 @@
   .hround { width: 52px; flex: 0 0 52px; color: #94a3b8; font-size: .82rem; }
   .dcell { width: 34px; height: 42px; display: flex; align-items: center; justify-content: center; border: 1px solid #334155; border-radius: 6px; background: #1e293b; font-weight: 700; font-size: 1.15rem; color: #64748b; }
   .dcell.hit { background: #2563eb; border-color: #60a5fa; color: #fff; font-weight: 800; }
+  .dcell.mis { background: #f59e0b; border-color: #fbbf24; color: #1c1917; font-weight: 800; }
   .hempty { color: #64748b; font-size: .92rem; }
   #turnLine { font-weight: 700; color: #facc15; margin-bottom: 10px; }
   #myCodePlayLine { letter-spacing: 2px; }
@@ -73,7 +74,7 @@
 <body>
 <main>
   <h1><img class="title-logo" src="logo.svg" alt="gemgem">🔢 Đoán Mã Số</h1>
-  <p class="sub">Mỗi người bí mật đặt một mã 6 số, rồi thay nhau đoán mã của đối thủ. Số đoán đúng vị trí sẽ hiện màu xanh dương — ai mở đủ 6 số trước là thắng, nhưng người đi sau vẫn còn lượt gỡ hòa trong cùng vòng!</p>
+  <p class="sub">Mỗi người bí mật đặt một mã 6 số, rồi thay nhau đoán mã của đối thủ. Trong lịch sử đoán: xanh dương = đúng số đúng vị trí, vàng = có số này nhưng sai vị trí, mờ = không có số này. Ai mở đủ 6 số trước là thắng, nhưng người đi sau vẫn còn lượt gỡ hòa trong cùng vòng!</p>
 
   <!-- Màn hình thiết lập khi mở trực tiếp không có tham số -->
   <div id="setup" class="panel hidden">
@@ -297,14 +298,27 @@
 
   // ---------- Logic thuần: mã số & phán quyết ----------
   function isValidCode(s) { return typeof s === 'string' && /^[0-9]{6}$/.test(s); }
-  // Phán quyết theo từng vị trí: '1' = đúng số đúng vị trí, '0' = sai.
+  // Phán quyết theo từng vị trí: '1' = đúng số đúng vị trí, '2' = có số này nhưng sai vị trí, '0' = không có số này.
+  // Thuật toán hai lượt (chuẩn): lượt 1 đánh dấu các vị trí khớp đúng và "tiêu thụ" chúng trong mã bí mật;
+  // lượt 2 xét các vị trí còn lại từ trái sang phải — chỉ cho '2' khi số đó còn một lượt xuất hiện
+  // chưa bị tiêu thụ trong mã bí mật (mỗi '2' tiêu thụ một lượt xuất hiện).
   // Mã bí mật KHÔNG bao giờ rời máy của chủ mã — chỉ chuỗi phán quyết này là công khai.
   function computeMatch(secret, guess) {
-    var out = '';
-    for (var i = 0; i < CODE_LEN; i++) out += (secret.charAt(i) === guess.charAt(i)) ? '1' : '0';
-    return out;
+    var res = ['0', '0', '0', '0', '0', '0'];
+    var rest = {}; // số -> số lần còn chưa tiêu thụ ở các vị trí không khớp đúng
+    var i, d;
+    for (i = 0; i < CODE_LEN; i++) {
+      if (secret.charAt(i) === guess.charAt(i)) res[i] = '1';
+      else { d = secret.charAt(i); rest[d] = (rest[d] || 0) + 1; }
+    }
+    for (i = 0; i < CODE_LEN; i++) {
+      if (res[i] === '1') continue;
+      d = guess.charAt(i);
+      if (rest[d] > 0) { res[i] = '2'; rest[d]--; }
+    }
+    return res.join('');
   }
-  function isValidMatch(m) { return typeof m === 'string' && /^[01]{6}$/.test(m); }
+  function isValidMatch(m) { return typeof m === 'string' && /^[012]{6}$/.test(m); }
   // Dải tiến độ: từ lịch sử đoán của một người, suy ra các số của đối thủ đã mở được.
   function deriveProgress(entries) {
     var res = [null, null, null, null, null, null];
@@ -491,7 +505,7 @@
       row.appendChild(lab);
       for (var i = 0; i < CODE_LEN; i++) {
         var c = document.createElement('div');
-        c.className = 'dcell' + (en.m.charAt(i) === '1' ? ' hit' : '');
+        c.className = 'dcell' + (en.m.charAt(i) === '1' ? ' hit' : (en.m.charAt(i) === '2' ? ' mis' : ''));
         c.textContent = en.g.charAt(i);
         row.appendChild(c);
       }
@@ -630,7 +644,7 @@
         if (pub.turn === myRole()) setStatus('⚠️ ' + dispOpp() + ' đã đoán trúng mã của bạn!', 'Đây là lượt gỡ hòa của bạn ở vòng ' + pub.round + ' — đoán trúng thì hòa, đoán trượt là thua ván này.');
         else setStatus('🎉 Bạn đã đoán trúng mã của ' + dispOpp() + '!', 'Chờ ' + dispOpp() + ' đoán lượt gỡ hòa ở vòng ' + pub.round + '…');
       } else if (pub.turn === myRole()) {
-        setStatus('🔍 Lượt của bạn — đoán mã của ' + dispOpp(), 'Nhập 6 chữ số rồi bấm Đoán. Số đúng vị trí sẽ hiện màu xanh dương. Vòng ' + pub.round + '.');
+        setStatus('🔍 Lượt của bạn — đoán mã của ' + dispOpp(), 'Nhập 6 chữ số rồi bấm Đoán. Xanh dương = đúng số đúng vị trí, vàng = có số này nhưng sai vị trí. Vòng ' + pub.round + '.');
       } else {
         setStatus('Chờ ' + dispOpp() + ' đoán…', dispOpp() + ' đang đoán mã của bạn. Vòng ' + pub.round + '.');
       }
