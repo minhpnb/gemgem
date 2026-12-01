@@ -1,0 +1,621 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Máy bay giấy · GemGem</title>
+<link rel="icon" type="image/svg+xml" href="logo.svg">
+<style>
+  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0; background: #0f172a; color: #e2e8f0; line-height: 1.6; }
+  main { max-width: 560px; margin: 0 auto; padding: 20px 14px 40px; }
+  h1 { font-size: 1.55rem; margin: 0 0 4px; }
+  .title-logo { width: 28px; height: 28px; vertical-align: -6px; margin-right: 8px; }
+  .back { margin: 0 0 10px; }
+  a { color: #38bdf8; }
+  .hud { display: flex; gap: 10px; flex-wrap: wrap; margin: 10px 0; }
+  .hud .stat { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 6px 14px; font-weight: 700; font-size: 1.05rem; min-width: 96px; text-align: center; }
+  .hud .stat span { color: #94a3b8; font-weight: 500; font-size: .8rem; display: block; line-height: 1.2; }
+  .stage { position: relative; border-radius: 14px; overflow: hidden; border: 1px solid #334155; background: #1e293b; }
+  canvas { display: block; width: 100%; height: 70vh; touch-action: none; cursor: pointer; }
+  .overlay { position: absolute; inset: 0; background: rgba(2, 6, 23, .78); display: flex; align-items: center; justify-content: center; z-index: 5; padding: 18px; }
+  .overlay.hidden { display: none; }
+  .dialog { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 22px; max-width: 400px; width: 100%; text-align: center; }
+  .dialog h2 { margin: 0 0 8px; font-size: 1.3rem; }
+  .dialog p { margin: 0 0 12px; color: #cbd5e1; }
+  .dialog .big { font-size: 1.6rem; font-weight: 800; color: #7dd3fc; margin: 4px 0 10px; }
+  button { display: inline-block; padding: 11px 20px; border-radius: 8px; border: 0; font-weight: 700; font-size: 1.05rem; cursor: pointer; }
+  .btn-primary { background: #38bdf8; color: #082f49; }
+  .hint { color: #94a3b8; font-size: .92rem; margin-top: 12px; text-align: center; }
+</style>
+</head>
+<body>
+<main>
+  <p class="back"><a href="index.html">← Tất cả game</a></p>
+  <h1><img class="title-logo" src="logo.svg" alt="gemgem">✈️ Máy bay giấy</h1>
+
+  <div class="hud">
+    <div class="stat"><span>Quãng đường</span><b id="hudDist">0 m</b></div>
+    <div class="stat"><span>Ngọc 💠</span><b id="hudGems">0</b></div>
+    <div class="stat"><span>Điểm</span><b id="hudScore">0</b></div>
+  </div>
+
+  <div class="stage">
+    <canvas id="game"></canvas>
+
+    <div class="overlay" id="startOverlay">
+      <div class="dialog">
+        <h2>✈️ Máy bay giấy</h2>
+        <p>Chiếc máy bay giấy lượn xuống khe núi hoàng hôn. Giữ <b>nửa trái</b> màn hình để liệng trái, giữ <b>nửa phải</b> để liệng phải — trên máy tính dùng phím <b>← →</b> hoặc <b>A / D</b>. Đừng chạm vào vách đá, nhặt 💠 trên đường bay và bay càng xa càng tốt!</p>
+        <p id="bestLine" style="color:#94a3b8"></p>
+        <button class="btn-primary" id="startBtn" type="button">Bắt đầu bay</button>
+      </div>
+    </div>
+
+    <div class="overlay hidden" id="pauseOverlay">
+      <div class="dialog">
+        <h2>⏸ Tạm dừng</h2>
+        <p>Chuyến bay đang chờ — bấm để lượn tiếp.</p>
+        <button class="btn-primary" id="resumeBtn" type="button">Bay tiếp</button>
+      </div>
+    </div>
+
+    <div class="overlay hidden" id="overOverlay">
+      <div class="dialog">
+        <h2>💥 Chạm vách đá!</h2>
+        <p id="overStats"></p>
+        <div class="big" id="overScore"></div>
+        <p id="overBest" style="color:#94a3b8"></p>
+        <button class="btn-primary" id="againBtn" type="button">Bay lại</button>
+      </div>
+    </div>
+  </div>
+
+  <p class="hint">Mẹo: giữ lâu một phía thì máy bay liệng càng gắt — thả ra sớm để lấy lại thăng bằng trước khúc cua.</p>
+</main>
+
+<script>
+'use strict';
+/* ============================================================
+   Máy bay giấy — glider game. All code & artwork original.
+   ============================================================ */
+
+// === PURE LOGIC START ===
+// These functions hold the testable game rules; they never touch the DOM.
+
+var MB_STEP = 26;              // world px between canyon path samples
+var MB_WALL_MIN = 26;          // px of wall that must always stay visible
+var MB_WIDTH_START = 0.62;     // channel width (fraction of play width) at 0 m
+var MB_WIDTH_MIN = 0.34;       // narrowest channel width (fraction)
+var MB_WIDTH_SHRINK = 0.00035; // width fraction lost per metre flown
+var MB_GEM_POINTS = 25;
+
+function mbClamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
+
+// Channel width in px for a given play width and distance flown (metres).
+function mbChannelWidth(distM, playW) {
+  var frac = MB_WIDTH_START - distM * MB_WIDTH_SHRINK;
+  if (frac < MB_WIDTH_MIN) frac = MB_WIDTH_MIN;
+  return playW * frac;
+}
+
+// One random-walk step of the canyon centre. centre/vel are in px and
+// px-per-sample. lo/hi bound the centre so the whole channel (plus a
+// minimum strip of wall) always stays on screen. Returns [centre, vel].
+function mbStepCentre(centre, vel, lo, hi) {
+  vel += (Math.random() * 2 - 1) * 26;              // gusts of wind
+  vel += ((lo + hi) / 2 - centre) * 0.004;          // gentle pull to middle
+  vel = mbClamp(vel, -7.5, 7.5);
+  centre += vel;
+  if (centre < lo) { centre = lo; vel = Math.abs(vel) * 0.6; }
+  if (centre > hi) { centre = hi; vel = -Math.abs(vel) * 0.6; }
+  return [centre, vel];
+}
+
+// Bounds for the centre given play width and channel width.
+function mbCentreBounds(playW, chanW) {
+  var half = chanW / 2;
+  return [half + MB_WALL_MIN, playW - half - MB_WALL_MIN];
+}
+
+// True when a plane centred at planeX with the given half-width touches
+// either wall of a channel centred at centre with width chanW.
+function mbCollides(planeX, centre, chanW, planeHalf) {
+  return (planeX - planeHalf) < (centre - chanW / 2) ||
+         (planeX + planeHalf) > (centre + chanW / 2);
+}
+
+// Total score: 1 point per metre plus a bonus per gem.
+function mbScore(distM, gems) {
+  return Math.floor(distM) + MB_GEM_POINTS * gems;
+}
+// === PURE LOGIC END ===
+
+/* ---------------- game state ---------------- */
+var canvas = document.getElementById('game');
+var ctx = canvas.getContext('2d');
+var hudDist = document.getElementById('hudDist');
+var hudGems = document.getElementById('hudGems');
+var hudScore = document.getElementById('hudScore');
+var startOverlay = document.getElementById('startOverlay');
+var pauseOverlay = document.getElementById('pauseOverlay');
+var overOverlay = document.getElementById('overOverlay');
+var bestLine = document.getElementById('bestLine');
+var overStats = document.getElementById('overStats');
+var overScore = document.getElementById('overScore');
+var overBest = document.getElementById('overBest');
+
+var BEST_KEY = 'gemgem-maybay-best';
+var best = 0;
+try { best = parseInt(localStorage.getItem(BEST_KEY) || '0', 10) || 0; } catch (e) { best = 0; }
+
+var W = 0, H = 0;              // canvas size in CSS px
+var state = 'start';           // start | playing | paused | over
+var scroll = 0;                // world px flown
+var distM = 0;                 // metres flown
+var gemsGot = 0;
+var planeX = 0, planeVX = 0, tilt = 0;
+var holdDir = 0, holdTime = 0, lastDir = 0; // -1 left, +1 right, 0 none
+var keyLeft = false, keyRight = false;
+var samples = [];              // canyon centre per MB_STEP world px
+var sampleBase = 0;            // world px of samples[0]
+var centreVel = 0;
+var gemList = [];              // {wy, x, taken}
+var nextGemWy = 0;
+var cloudList = [];            // {wy, off, s, drift}
+var nextCloudWy = 0;
+var lastTs = 0;
+
+var PLANE_HALF = 13;
+var PX_PER_M = 38;
+
+function planeWY() { return scroll + H * 0.28; }
+function planeScreenY() { return H * 0.72; }
+
+function widthAt(dist) { return mbChannelWidth(dist, W); }
+
+function centreAt(wy) {
+  var f = (wy - sampleBase) / MB_STEP;
+  var i = Math.floor(f);
+  if (i < 0) i = 0;
+  if (i >= samples.length - 1) return samples[samples.length - 1];
+  var t = f - i;
+  return samples[i] * (1 - t) + samples[i + 1] * t;
+}
+
+function genAhead() {
+  var need = scroll + H + 500;
+  while (sampleBase + samples.length * MB_STEP < need) {
+    var wy = sampleBase + samples.length * MB_STEP;
+    var d = wy / PX_PER_M;
+    var b = mbCentreBounds(W, widthAt(d));
+    var last = samples[samples.length - 1];
+    var r = mbStepCentre(last, centreVel, b[0], b[1]);
+    samples.push(r[0]);
+    centreVel = r[1];
+  }
+  // drop samples far behind
+  while (samples.length > 4 && sampleBase + MB_STEP * 2 < scroll - 200) {
+    samples.shift();
+    sampleBase += MB_STEP;
+  }
+  while (nextGemWy < need) {
+    var gw = widthAt(nextGemWy / PX_PER_M);
+    var gx = centreAt(nextGemWy) + (Math.random() * 2 - 1) * Math.max(0, gw / 2 - 34);
+    gemList.push({ wy: nextGemWy, x: gx, taken: false });
+    nextGemWy += 120 + Math.random() * 130;
+  }
+  while (nextCloudWy < need) {
+    cloudList.push({
+      wy: nextCloudWy,
+      off: (Math.random() * 2 - 1) * 0.32,
+      s: 0.6 + Math.random() * 0.9,
+      drift: (Math.random() * 2 - 1) * 6
+    });
+    nextCloudWy += 190 + Math.random() * 240;
+  }
+  gemList = gemList.filter(function (g) { return !g.taken && g.wy > scroll - 120; });
+  cloudList = cloudList.filter(function (c) { return c.wy > scroll - 200; });
+}
+
+function resetGame() {
+  scroll = 0; distM = 0; gemsGot = 0;
+  planeX = W / 2; planeVX = 0; tilt = 0;
+  holdDir = 0; holdTime = 0; lastDir = 0;
+  samples = [W / 2];
+  sampleBase = 0;
+  centreVel = 0;
+  gemList = [];
+  nextGemWy = 320;
+  cloudList = [];
+  nextCloudWy = 140;
+  genAhead();
+  updateHud();
+}
+
+function updateHud() {
+  hudDist.textContent = Math.floor(distM) + ' m';
+  hudGems.textContent = gemsGot;
+  hudScore.textContent = mbScore(distM, gemsGot);
+}
+
+function scrollSpeed() { // px per second, grows slowly, capped
+  return Math.min(430, 175 + distM * 0.55);
+}
+
+function startGame() {
+  resetGame();
+  state = 'playing';
+  startOverlay.classList.add('hidden');
+  overOverlay.classList.add('hidden');
+  pauseOverlay.classList.add('hidden');
+}
+
+function gameOver() {
+  state = 'over';
+  var sc = mbScore(distM, gemsGot);
+  var isBest = sc > best;
+  if (isBest) {
+    best = sc;
+    try { localStorage.setItem(BEST_KEY, String(best)); } catch (e) {}
+  }
+  overStats.textContent = 'Bạn bay được ' + Math.floor(distM) + ' m và nhặt ' + gemsGot + ' viên 💠.';
+  overScore.textContent = sc + ' điểm';
+  overBest.textContent = isBest ? '🏆 Kỷ lục mới!' : ('🏆 Kỷ lục của bạn: ' + best + ' điểm');
+  overOverlay.classList.remove('hidden');
+}
+
+function pauseGame() {
+  if (state !== 'playing') return;
+  state = 'paused';
+  pauseOverlay.classList.remove('hidden');
+}
+
+/* ---------------- update ---------------- */
+function update(dt) {
+  var speed = scrollSpeed();
+  scroll += speed * dt;
+  distM = scroll / PX_PER_M;
+  genAhead();
+
+  // steering
+  var dir = holdDir;
+  if (keyLeft && !keyRight) dir = -1;
+  else if (keyRight && !keyLeft) dir = 1;
+  else if (keyLeft || keyRight) dir = 0;
+  if (dir !== 0 && dir === lastDir) holdTime += dt; else holdTime = 0;
+  lastDir = dir;
+  var maxV = Math.min(540, 270 + holdTime * 190);
+  if (dir !== 0) {
+    planeVX += dir * 1500 * dt;
+    planeVX = mbClamp(planeVX, -maxV, maxV);
+  } else {
+    planeVX *= Math.pow(0.0015, dt); // strong glide damping
+    if (Math.abs(planeVX) < 2) planeVX = 0;
+  }
+  planeX += planeVX * dt;
+  if (planeX < PLANE_HALF) { planeX = PLANE_HALF; planeVX = 0; }
+  if (planeX > W - PLANE_HALF) { planeX = W - PLANE_HALF; planeVX = 0; }
+  tilt += ((planeVX / 540) * 0.55 - tilt) * Math.min(1, dt * 10);
+
+  // gems
+  var pwy = planeWY();
+  for (var i = 0; i < gemList.length; i++) {
+    var g = gemList[i];
+    if (!g.taken && Math.abs(g.wy - pwy) < 24 && Math.abs(g.x - planeX) < 26) {
+      g.taken = true;
+      gemsGot++;
+    }
+  }
+
+  // crash?
+  var cw = widthAt(distM);
+  var cc = centreAt(pwy);
+  if (mbCollides(planeX, cc, cw, PLANE_HALF)) { gameOver(); return; }
+
+  updateHud();
+}
+
+/* ---------------- drawing ---------------- */
+function channelPath() {
+  ctx.beginPath();
+  var step = 14;
+  var first = true;
+  var y, wy, c, w;
+  for (y = -20; y <= H + 20; y += step) {
+    wy = scroll + (H - y);
+    c = centreAt(wy); w = widthAt(wy / PX_PER_M);
+    if (first) { ctx.moveTo(c - w / 2, y); first = false; }
+    else ctx.lineTo(c - w / 2, y);
+  }
+  for (y = H + 20; y >= -20; y -= step) {
+    wy = scroll + (H - y);
+    c = centreAt(wy); w = widthAt(wy / PX_PER_M);
+    ctx.lineTo(c + w / 2, y);
+  }
+  ctx.closePath();
+}
+
+function drawSkyAndChannel() {
+  channelPath();
+  ctx.save();
+  ctx.clip();
+  var grad = ctx.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, '#fde68a');
+  grad.addColorStop(0.45, '#fbcfe8');
+  grad.addColorStop(1, '#a5b4fc');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, H);
+
+  // distant mountain silhouettes, slower parallax, inside the channel
+  ctx.fillStyle = 'rgba(109, 88, 246, 0.20)';
+  drawRidge(0.35, 90, 0.9);
+  ctx.fillStyle = 'rgba(76, 60, 180, 0.22)';
+  drawRidge(0.55, 130, 1.7);
+
+  // drifting clouds
+  ctx.fillStyle = 'rgba(255,255,255,0.75)';
+  for (var i = 0; i < cloudList.length; i++) {
+    var cl = cloudList[i];
+    var cy = H - (cl.wy - scroll);
+    if (cy < -60 || cy > H + 60) continue;
+    var cw = widthAt(cl.wy / PX_PER_M);
+    var cx = centreAt(cl.wy) + cl.off * cw + Math.sin(cl.wy * 0.01) * cl.drift;
+    drawCloud(cx, cy, cl.s);
+  }
+  ctx.restore();
+}
+
+function drawRidge(par, baseH, seed) {
+  ctx.beginPath();
+  ctx.moveTo(-10, H + 10);
+  var off = scroll * par;
+  for (var x = -10; x <= W + 10; x += 18) {
+    var wx = x + off;
+    var y = H - baseH
+      - Math.abs(Math.sin(wx * 0.011 + seed)) * 46
+      - Math.abs(Math.sin(wx * 0.004 + seed * 2.3)) * 30;
+    ctx.lineTo(x, y);
+  }
+  ctx.lineTo(W + 10, H + 10);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawCloud(x, y, s) {
+  ctx.beginPath();
+  ctx.ellipse(x, y, 30 * s, 11 * s, 0, 0, Math.PI * 2);
+  ctx.ellipse(x - 18 * s, y + 3 * s, 18 * s, 8 * s, 0, 0, Math.PI * 2);
+  ctx.ellipse(x + 19 * s, y + 3 * s, 20 * s, 9 * s, 0, 0, Math.PI * 2);
+  ctx.ellipse(x + 2 * s, y - 7 * s, 17 * s, 9 * s, 0, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function drawWalls() {
+  var step = 14, y, wy, c, w;
+  // left wall
+  var lg = ctx.createLinearGradient(0, 0, W * 0.4, 0);
+  lg.addColorStop(0, '#78350f');
+  lg.addColorStop(0.75, '#92400e');
+  lg.addColorStop(1, '#b45309');
+  ctx.fillStyle = lg;
+  ctx.beginPath();
+  ctx.moveTo(-4, -20);
+  for (y = -20; y <= H + 20; y += step) {
+    wy = scroll + (H - y); c = centreAt(wy); w = widthAt(wy / PX_PER_M);
+    ctx.lineTo(c - w / 2, y);
+  }
+  ctx.lineTo(-4, H + 20);
+  ctx.closePath();
+  ctx.fill();
+  // right wall
+  var rg = ctx.createLinearGradient(W, 0, W * 0.6, 0);
+  rg.addColorStop(0, '#78350f');
+  rg.addColorStop(0.75, '#92400e');
+  rg.addColorStop(1, '#b45309');
+  ctx.fillStyle = rg;
+  ctx.beginPath();
+  ctx.moveTo(W + 4, -20);
+  for (y = -20; y <= H + 20; y += step) {
+    wy = scroll + (H - y); c = centreAt(wy); w = widthAt(wy / PX_PER_M);
+    ctx.lineTo(c + w / 2, y);
+  }
+  ctx.lineTo(W + 4, H + 20);
+  ctx.closePath();
+  ctx.fill();
+
+  // strata lines following the rock faces
+  ctx.strokeStyle = 'rgba(69, 26, 3, 0.35)';
+  ctx.lineWidth = 2;
+  for (var k = 0; k < 3; k++) {
+    var inset = 16 + k * 22;
+    ctx.beginPath();
+    for (y = -20; y <= H + 20; y += step) {
+      wy = scroll + (H - y); c = centreAt(wy); w = widthAt(wy / PX_PER_M);
+      var lx = c - w / 2 - inset;
+      if (y === -20) ctx.moveTo(lx, y); else ctx.lineTo(lx, y);
+    }
+    ctx.stroke();
+    ctx.beginPath();
+    for (y = -20; y <= H + 20; y += step) {
+      wy = scroll + (H - y); c = centreAt(wy); w = widthAt(wy / PX_PER_M);
+      var rx = c + w / 2 + inset;
+      if (y === -20) ctx.moveTo(rx, y); else ctx.lineTo(rx, y);
+    }
+    ctx.stroke();
+  }
+
+  // sunlit edge highlight along both rims
+  ctx.strokeStyle = 'rgba(253, 224, 171, 0.85)';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  for (y = -20; y <= H + 20; y += step) {
+    wy = scroll + (H - y); c = centreAt(wy); w = widthAt(wy / PX_PER_M);
+    if (y === -20) ctx.moveTo(c - w / 2, y); else ctx.lineTo(c - w / 2, y);
+  }
+  ctx.stroke();
+  ctx.beginPath();
+  for (y = -20; y <= H + 20; y += step) {
+    wy = scroll + (H - y); c = centreAt(wy); w = widthAt(wy / PX_PER_M);
+    if (y === -20) ctx.moveTo(c + w / 2, y); else ctx.lineTo(c + w / 2, y);
+  }
+  ctx.stroke();
+}
+
+function drawGem(x, y, t) {
+  var r = 11 + Math.sin(t * 3 + x) * 1.2;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.beginPath(); // faceted gem silhouette
+  ctx.moveTo(0, -r);
+  ctx.lineTo(r * 0.78, -r * 0.25);
+  ctx.lineTo(r * 0.5, r * 0.85);
+  ctx.lineTo(-r * 0.5, r * 0.85);
+  ctx.lineTo(-r * 0.78, -r * 0.25);
+  ctx.closePath();
+  var g = ctx.createLinearGradient(0, -r, 0, r);
+  g.addColorStop(0, '#7dd3fc');
+  g.addColorStop(0.55, '#818cf8');
+  g.addColorStop(1, '#a855f7');
+  ctx.fillStyle = g;
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.8)';
+  ctx.lineWidth = 1.4;
+  ctx.stroke();
+  ctx.beginPath(); // facet lines
+  ctx.moveTo(-r * 0.78, -r * 0.25);
+  ctx.lineTo(r * 0.78, -r * 0.25);
+  ctx.moveTo(0, -r);
+  ctx.lineTo(0, r * 0.85);
+  ctx.moveTo(-r * 0.78, -r * 0.25);
+  ctx.lineTo(0, r * 0.85);
+  ctx.moveTo(r * 0.78, -r * 0.25);
+  ctx.lineTo(0, r * 0.85);
+  ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawPlane(t) {
+  var x = planeX, y = planeScreenY();
+  ctx.save();
+  // soft shadow on the air below
+  ctx.fillStyle = 'rgba(30, 27, 75, 0.20)';
+  ctx.beginPath();
+  ctx.ellipse(x + 10, y + 16, 17, 6, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.translate(x, y);
+  ctx.rotate(tilt);
+  var bob = Math.sin(t * 2.2) * 1.6;
+  ctx.translate(0, bob);
+  // folded paper plane, nose up
+  ctx.beginPath();
+  ctx.moveTo(0, -20);
+  ctx.lineTo(15, 15);
+  ctx.lineTo(0, 7);
+  ctx.lineTo(-15, 15);
+  ctx.closePath();
+  ctx.fillStyle = '#ffffff';
+  ctx.fill();
+  ctx.beginPath(); // right wing shading
+  ctx.moveTo(0, -20);
+  ctx.lineTo(15, 15);
+  ctx.lineTo(0, 7);
+  ctx.closePath();
+  ctx.fillStyle = '#cbd5e1';
+  ctx.fill();
+  ctx.beginPath(); // centre fold
+  ctx.moveTo(0, -20);
+  ctx.lineTo(0, 7);
+  ctx.strokeStyle = '#94a3b8';
+  ctx.lineWidth = 1.4;
+  ctx.stroke();
+  ctx.restore();
+}
+
+function draw(now) {
+  drawSkyAndChannel();
+  drawWalls();
+  var t = now / 1000;
+  for (var i = 0; i < gemList.length; i++) {
+    var g = gemList[i];
+    if (g.taken) continue;
+    var gy = H - (g.wy - scroll);
+    if (gy < -30 || gy > H + 30) continue;
+    drawGem(g.x, gy, t);
+  }
+  drawPlane(t);
+}
+
+/* ---------------- main loop ---------------- */
+function frame(ts) {
+  requestAnimationFrame(frame);
+  if (!lastTs) lastTs = ts;
+  var dt = (ts - lastTs) / 1000;
+  lastTs = ts;
+  if (dt > 0.05) dt = 0.05; // clamp big frame gaps
+  if (state === 'playing') update(dt);
+  if (W > 0) draw(ts);
+}
+requestAnimationFrame(frame);
+
+/* ---------------- sizing ---------------- */
+function resize() {
+  var dpr = Math.min(2, window.devicePixelRatio || 1);
+  var rect = canvas.getBoundingClientRect();
+  W = Math.max(280, Math.round(rect.width));
+  H = Math.max(320, Math.round(rect.height));
+  canvas.width = Math.round(W * dpr);
+  canvas.height = Math.round(H * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (state === 'start') { samples = [W / 2]; sampleBase = 0; centreVel = 0; scroll = 0; genAhead(); }
+  planeX = mbClamp(planeX || W / 2, PLANE_HALF, W - PLANE_HALF);
+}
+window.addEventListener('resize', resize);
+
+/* ---------------- input ---------------- */
+function setPointerHold(clientX) {
+  var rect = canvas.getBoundingClientRect();
+  holdDir = (clientX - rect.left) < rect.width / 2 ? -1 : 1;
+}
+canvas.addEventListener('pointerdown', function (e) {
+  if (state !== 'playing') return;
+  e.preventDefault();
+  canvas.setPointerCapture && canvas.setPointerCapture(e.pointerId);
+  setPointerHold(e.clientX);
+});
+canvas.addEventListener('pointermove', function (e) {
+  if (state === 'playing' && holdDir !== 0 && e.buttons) setPointerHold(e.clientX);
+});
+function endHold() { holdDir = 0; }
+canvas.addEventListener('pointerup', endHold);
+canvas.addEventListener('pointercancel', endHold);
+canvas.addEventListener('touchmove', function (e) { e.preventDefault(); }, { passive: false });
+
+window.addEventListener('keydown', function (e) {
+  if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') { keyLeft = true; e.preventDefault(); }
+  if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') { keyRight = true; e.preventDefault(); }
+});
+window.addEventListener('keyup', function (e) {
+  if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keyLeft = false;
+  if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keyRight = false;
+});
+
+document.addEventListener('visibilitychange', function () {
+  if (document.hidden) pauseGame();
+});
+
+document.getElementById('startBtn').addEventListener('click', startGame);
+document.getElementById('againBtn').addEventListener('click', startGame);
+document.getElementById('resumeBtn').addEventListener('click', function () {
+  if (state !== 'paused') return;
+  state = 'playing';
+  pauseOverlay.classList.add('hidden');
+});
+
+if (best > 0) bestLine.textContent = '🏆 Kỷ lục của bạn: ' + best + ' điểm';
+resize();
+resetGame();
+</script>
+</body>
+</html>
