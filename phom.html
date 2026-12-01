@@ -1867,6 +1867,33 @@
     lobbyPlayers = p.players || [];
   }
 
+  /* Firebase RTDB KHÔNG lưu mảng rỗng / object rỗng: khi view đi qua relay,
+     các trường như laid: [] hay discards: [] sẽ biến mất (undefined) ở máy
+     nhận. Chuẩn hoá mọi trường mảng của view ngay khi nhận để render không
+     bao giờ đọc .length/.forEach trên undefined. */
+  function normalizeView(v) {
+    if (!v || typeof v !== 'object') return v;
+    if (!Array.isArray(v.turnOrder)) v.turnOrder = [];
+    if (!Array.isArray(v.players)) v.players = [];
+    v.players.forEach(function (p) {
+      if (!Array.isArray(p.laid)) p.laid = [];
+      if (!Array.isArray(p.discards)) p.discards = [];
+    });
+    if (v.settle) {
+      if (!Array.isArray(v.settle.results)) v.settle.results = [];
+      if (v.settle.reveal) {
+        for (var pid in v.settle.reveal) {
+          var rev = v.settle.reveal[pid];
+          if (rev) {
+            if (!Array.isArray(rev.laid)) rev.laid = [];
+            if (!Array.isArray(rev.rest)) rev.rest = [];
+          }
+        }
+      }
+    }
+    return v;
+  }
+
   function handleData(data) {
     if (!data || typeof data !== 'object') return;
     if (data.type === 'welcome') {
@@ -1902,18 +1929,18 @@
     } else if (data.type === 'sync') {
       if (data.lobby) applyLobby(data.lobby);
       if (data.view) {
-        view = data.view;
+        view = normalizeView(data.view);
         everInGame = true;
       }
       renderAll();
     } else if (data.type === 'round') {
-      view = data.view;
+      view = normalizeView(data.view);
       everInGame = true;
       renderAll(data.events || []);
     } else if (data.type === 'yourhand') {
       // Bài riêng của mình — chỉ chấp nhận khi khớp token ván hiện tại
       if (!view || data.token === view.token) {
-        myCards = data.cards;
+        myCards = data.cards || [];
         myEatOptions = data.eatOptions || null;
         renderAll();
       }

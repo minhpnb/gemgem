@@ -654,6 +654,10 @@
     }
     if (!view) {
       if (isLocal) { setStatus('Chọn số người chơi rồi bấm Bắt đầu.', 'Chế độ cùng máy: 2–6 người thay phiên nhau, có màn che chuyền máy.'); return; }
+      /* Khách đã nhận ghế (myPid !== null) thì đang ở sảnh chờ, không còn
+         "đang kết nối" nữa — dòng trạng thái này nằm sau lớp phủ sảnh nên
+         trước đây vẫn hiện chữ cũ dù đã vào phòng thành công. */
+      if (!isHost && myPid !== null) { setStatus('Đã vào phòng — đang ở sảnh chờ.', 'Bấm Sẵn sàng cùng mọi người để bắt đầu.'); return; }
       setStatus(isHost ? 'Đang chờ người chơi vào phòng…' : 'Đang kết nối tới phòng…', 'Vào sảnh chờ và bấm Sẵn sàng cùng mọi người để bắt đầu.');
       return;
     }

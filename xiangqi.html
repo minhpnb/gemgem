@@ -635,7 +635,14 @@ function updateScoreUI(){
 }
 function applyAssignment(decided){
   if(localMode || isSpectator) return;
-  if(decided===undefined) decided=started;
+  /* 'started' chỉ nghĩa là "đã kết nối", không phải "ván đã bắt đầu" (nó được bật
+     ngay khi khách vào phòng) — nên mặc định phải xét theo phase: chỉ khi đang
+     trong ván (phase==='playing') thì phân vai sau bốc thăm mới chắc chắn.
+     Trước đó (chờ sẵn sàng) luôn hiện câu trung lập về bốc thăm, tránh việc
+     chủ phòng bị ghi "Đỏ (đi trước)" từ giá trị mặc định hostRed=true khi
+     chưa hề bốc thăm. Các chỗ gọi applyAssignment(true) tường minh
+     (applyStart, khôi phục ván) giữ nguyên. */
+  if(decided===undefined) decided=(phase==='playing');
   myColor = isHost ? (hostRed?'r':'b') : (hostRed?'b':'r');
   flipped = (myColor==='b');
   modeLine.textContent = decided

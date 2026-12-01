@@ -656,7 +656,7 @@
     }
     var movableSet = {};
     if (canAct() && G.dice != null) {
-      for (i = 0; i < G.movable.length; i++) movableSet[G.turn + ':' + G.movable[i]] = true;
+      for (i = 0; i < (G.movable || []).length; i++) movableSet[G.turn + ':' + G.movable[i]] = true;
     }
     Object.keys(byCell).forEach(function (key) {
       var parts = key.split(',');
@@ -1506,6 +1506,13 @@
     if (p.phase && p.phase !== 'lobby' && G && G.phase === 'lobby') G.phase = p.phase;
   }
 
+  // Firebase (RTDB) tự xóa các mảng rỗng khi truyền — cùng gốc lỗi đã gặp ở phỏm:
+  // state ván cá ngựa luôn có movable: [] lúc chưa đổ xúc xắc / không còn nước đi.
+  // Khôi phục thành mảng rỗng khi nhận, để renderBoard không vấp ở G.movable.length.
+  function normalizeState(s) {
+    if (s && !Array.isArray(s.movable)) s.movable = [];
+    return s;
+  }
   function handleData(data) {
     if (!data || typeof data !== 'object') return;
     if (data.type === 'welcome') {
@@ -1541,24 +1548,24 @@
       cancelAnimation(); // vào lại / đồng bộ giữa chừng: nhảy thẳng tới trạng thái cuối, bỏ qua animation
       if (data.lobby) applyLobby(data.lobby);
       if (data.state) {
-        G = data.state;
+        G = normalizeState(data.state);
         if (G.phase === 'playing' || G.phase === 'over') everInGame = true;
       }
       renderAll();
     } else if (data.type === 'start') {
       cancelAnimation();
-      G = data.state;
+      G = normalizeState(data.state);
       everInGame = true;
       renderAll([{ type: 'start', seat: data.startSeat }]);
     } else if (data.type === 'rolled') {
-      G = data.state;
+      G = normalizeState(data.state);
       beginRollWindow(data.value); // mọi máy cùng quay 3D + giữ ~1s quan sát, đồng bộ với host
       renderAll([{ type: 'rolled', seat: data.seat, value: data.value }]);
     } else if (data.type === 'state') {
       // Chụp vị trí ngựa hiện tại (trước nước đi) để chiếu animation bước từng ô,
       // rồi mới áp trạng thái cuối khi animation kết thúc.
       var prevHorses = G && G.horses ? G.horses.map(function (row) { return row.slice(); }) : null;
-      G = data.state;
+      G = normalizeState(data.state);
       if (data.anim && prevHorses) playMoveAnimation(data.anim, prevHorses, data.events || []);
       else renderAll(data.events || []);
     }
