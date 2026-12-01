@@ -8,6 +8,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="relay.js"></script>
+<script src="chat.js"></script>
 <style>
   * { box-sizing: border-box; }
   body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0; background: #0f172a; color: #e2e8f0; line-height: 1.5; }
@@ -1297,6 +1298,11 @@
     sendTo(c, { type: 'welcome', as: 'player', seat: seat, lobby: payload });
     if (G) {
       // Vào lại giữa ván / xem tiếp ván đã xét: đồng bộ ngay + gửi riêng bài của họ
+      // Dựng lại view trước khi đồng bộ: view cũ còn cờ connected=false từ lúc
+      // mất kết nối — gửi nguyên nó thì mọi máy vẫn hiện "Mất kết nối — máy đánh
+      // thay" cho tới nước đi sau mới hết. publishRound dựng view mới từ seats
+      // (ghế vừa nhận lại đã connected=true) và phát cho mọi máy.
+      publishRound([]);
       sendTo(c, { type: 'sync', view: view, lobby: lobbyPayload() });
       if (G.order.indexOf(seat) !== -1) unicastHand(seat);
     }
