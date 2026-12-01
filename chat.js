@@ -133,6 +133,9 @@
     input.maxLength = MAX_LEN;
     input.placeholder = 'Nhắn tin…';
     input.setAttribute('autocomplete', 'off');
+    input.setAttribute('autocapitalize', 'none');
+    input.setAttribute('autocorrect', 'off');
+    input.spellcheck = false;
     var sendBtn = document.createElement('button');
     sendBtn.className = 'gc-send';
     sendBtn.type = 'button';
@@ -225,10 +228,11 @@
       var now = Date.now();
       if (now - lastSendAt < THROTTLE_MS) return;
       lastSendAt = now;
+      input.value = '';
+      if (document.activeElement !== input) input.focus();
       try {
         chatRef.push({ n: myName, t: text, ts: firebase.database.ServerValue.TIMESTAMP });
-      } catch (e) { return; }
-      input.value = '';
+      } catch (e) { input.value = text; return; }
       scrollBottom();
       pruneIfHost();
     }
