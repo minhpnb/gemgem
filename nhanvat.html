@@ -122,6 +122,8 @@
     <div id="status">Đang khởi tạo…</div>
     <div id="statusSub" class="small"></div>
     <div id="scoreLine" class="small hidden" style="margin-top:6px;font-weight:600;color:#facc15;"></div>
+    <div id="rosterLine" class="small hidden" style="margin-top:4px;"></div>
+    <div id="verWarn" class="small hidden" style="margin-top:4px;color:#f87171;font-weight:700;"></div>
     <div class="toolbar">
       <button id="btnRestart" type="button" class="secondary">Ván mới</button>
       <button id="btnChangeName" type="button" class="secondary">✏️ Đổi tên</button>
@@ -234,61 +236,67 @@
   // img: đường dẫn ảnh nếu có (để trống = dùng ô emoji).
   var ARCS = [null,
     'Romance Dawn', 'Orange Town', 'Syrup Village', 'Baratie', 'Arlong Park',
-    'Loguetown', 'Alabasta', 'Skypiea', 'Enies Lobby', 'Thriller Bark',
-    'Sabaody', 'Amazon Lily', 'Impel Down', 'Marineford', 'Đảo Người Cá',
-    'Punk Hazard', 'Dressrosa', 'Whole Cake', 'Wano'];
+    'Loguetown', 'Reverse Mountain', 'Whisky Peak', 'Little Garden', 'Drum Island',
+    'Alabasta', 'Jaya', 'Skypiea', 'Long Ring Long Land', 'Water 7',
+    'Enies Lobby', 'Post-Enies Lobby', 'Thriller Bark', 'Sabaody', 'Amazon Lily',
+    'Impel Down', 'Marineford', 'Post-War', 'Đảo Người Cá', 'Punk Hazard',
+    'Dressrosa', 'Zou', 'Whole Cake', 'Reverie', 'Wano', 'Egghead', 'Elbaph'];
   var CHARS = [
     { id: 'luffy', name: 'Monkey D. Luffy', emoji: '🍖', gender: 'Nam', aff: 'Mũ Rơm', fruit: 'Gomu Gomu', ftype: 'Zoan', bounty: 3000000000, height: 174, origin: 'East Blue', arc: 1, img: '' },
     { id: 'zoro', name: 'Roronoa Zoro', emoji: '⚔️', gender: 'Nam', aff: 'Mũ Rơm', fruit: '', ftype: 'Không', bounty: 1111000000, height: 181, origin: 'East Blue', arc: 1, img: '' },
     { id: 'nami', name: 'Nami', emoji: '🍊', gender: 'Nữ', aff: 'Mũ Rơm', fruit: '', ftype: 'Không', bounty: 366000000, height: 170, origin: 'East Blue', arc: 2, img: '' },
     { id: 'usopp', name: 'Usopp', emoji: '🎯', gender: 'Nam', aff: 'Mũ Rơm', fruit: '', ftype: 'Không', bounty: 500000000, height: 176, origin: 'East Blue', arc: 3, img: '' },
     { id: 'sanji', name: 'Sanji', emoji: '🍳', gender: 'Nam', aff: 'Mũ Rơm', fruit: '', ftype: 'Không', bounty: 1032000000, height: 180, origin: 'North Blue', arc: 4, img: '' },
-    { id: 'chopper', name: 'Tony Tony Chopper', emoji: '🦌', gender: 'Nam', aff: 'Mũ Rơm', fruit: 'Hito Hito', ftype: 'Zoan', bounty: 1000, height: 90, origin: 'Grand Line', arc: 7, img: '' },
-    { id: 'robin', name: 'Nico Robin', emoji: '🌸', gender: 'Nữ', aff: 'Mũ Rơm', fruit: 'Hana Hana', ftype: 'Paramecia', bounty: 930000000, height: 188, origin: 'West Blue', arc: 7, img: '' },
-    { id: 'franky', name: 'Franky', emoji: '🤖', gender: 'Nam', aff: 'Mũ Rơm', fruit: '', ftype: 'Không', bounty: 394000000, height: 240, origin: 'South Blue', arc: 9, img: '' },
-    { id: 'brook', name: 'Brook', emoji: '🎻', gender: 'Nam', aff: 'Mũ Rơm', fruit: 'Yomi Yomi', ftype: 'Paramecia', bounty: 383000000, height: 277, origin: 'West Blue', arc: 10, img: '' },
-    { id: 'jinbe', name: 'Jinbe', emoji: '🦈', gender: 'Nam', aff: 'Mũ Rơm', fruit: '', ftype: 'Không', bounty: 1100000000, height: 301, origin: 'Đảo Người Cá', arc: 13, img: '' },
-    { id: 'kaido', name: 'Kaido', emoji: '🐉', gender: 'Nam', aff: 'Bách Thú', fruit: 'Uo Uo', ftype: 'Zoan', bounty: 4611100000, height: 710, origin: 'Grand Line', arc: 17, img: '' },
-    { id: 'bigmom', name: 'Charlotte Linlin (Big Mom)', emoji: '🍰', gender: 'Nữ', aff: 'Big Mom', fruit: 'Soru Soru', ftype: 'Paramecia', bounty: 4388000000, height: 880, origin: 'Grand Line', arc: 18, img: '' },
+    { id: 'chopper', name: 'Tony Tony Chopper', emoji: '🦌', gender: 'Nam', aff: 'Mũ Rơm', fruit: 'Hito Hito', ftype: 'Zoan', bounty: 1000, height: 90, origin: 'Grand Line', arc: 10, img: '' },
+    { id: 'robin', name: 'Nico Robin', emoji: '🌸', gender: 'Nữ', aff: 'Mũ Rơm', fruit: 'Hana Hana', ftype: 'Paramecia', bounty: 930000000, height: 188, origin: 'West Blue', arc: 8, img: '' },
+    { id: 'franky', name: 'Franky', emoji: '🤖', gender: 'Nam', aff: 'Mũ Rơm', fruit: '', ftype: 'Không', bounty: 394000000, height: 240, origin: 'South Blue', arc: 15, img: '' },
+    { id: 'brook', name: 'Brook', emoji: '🎻', gender: 'Nam', aff: 'Mũ Rơm', fruit: 'Yomi Yomi', ftype: 'Paramecia', bounty: 383000000, height: 277, origin: 'West Blue', arc: 18, img: '' },
+    { id: 'jinbe', name: 'Jinbe', emoji: '🦈', gender: 'Nam', aff: 'Mũ Rơm', fruit: '', ftype: 'Không', bounty: 1100000000, height: 301, origin: 'Đảo Người Cá', arc: 21, img: '' },
+    { id: 'kaido', name: 'Kaido', emoji: '🐉', gender: 'Nam', aff: 'Bách Thú', fruit: 'Uo Uo', ftype: 'Zoan', bounty: 4611100000, height: 710, origin: 'Grand Line', arc: 26, img: '' },
+    { id: 'bigmom', name: 'Charlotte Linlin (Big Mom)', emoji: '🍰', gender: 'Nữ', aff: 'Big Mom', fruit: 'Soru Soru', ftype: 'Paramecia', bounty: 4388000000, height: 880, origin: 'Grand Line', arc: 24, img: '' },
     { id: 'shanks', name: 'Shanks', emoji: '🍶', gender: 'Nam', aff: 'Tóc Đỏ', fruit: '', ftype: 'Không', bounty: 4048900000, height: 199, origin: 'West Blue', arc: 1, img: '' },
-    { id: 'whitebeard', name: 'Edward Newgate (Râu Trắng)', emoji: '🌊', gender: 'Nam', aff: 'Râu Trắng', fruit: 'Gura Gura', ftype: 'Paramecia', bounty: 5046000000, height: 666, origin: 'Tân Thế Giới', arc: 8, img: '' },
-    { id: 'blackbeard', name: 'Marshall D. Teach (Râu Đen)', emoji: '🌑', gender: 'Nam', aff: 'Râu Đen', fruit: 'Yami Yami', ftype: 'Logia', bounty: 3996000000, height: 344, origin: 'Grand Line', arc: 8, img: '' },
-    { id: 'ace', name: 'Portgas D. Ace', emoji: '🔥', gender: 'Nam', aff: 'Râu Trắng', fruit: 'Mera Mera', ftype: 'Logia', bounty: 550000000, height: 185, origin: 'South Blue', arc: 7, img: '' },
-    { id: 'marco', name: 'Marco', emoji: '🐦', gender: 'Nam', aff: 'Râu Trắng', fruit: 'Tori Tori', ftype: 'Zoan', bounty: 1374000000, height: 203, origin: 'Tân Thế Giới', arc: 8, img: '' },
-    { id: 'katakuri', name: 'Charlotte Katakuri', emoji: '🍩', gender: 'Nam', aff: 'Big Mom', fruit: 'Mochi Mochi', ftype: 'Paramecia', bounty: 1057000000, height: 509, origin: 'Grand Line', arc: 18, img: '' },
-    { id: 'king', name: 'King', emoji: '🦖', gender: 'Nam', aff: 'Bách Thú', fruit: 'Ryu Ryu', ftype: 'Zoan', bounty: 1390000000, height: 613, origin: 'Grand Line', arc: 19, img: '' },
+    { id: 'whitebeard', name: 'Edward Newgate (Râu Trắng)', emoji: '🌊', gender: 'Nam', aff: 'Râu Trắng', fruit: 'Gura Gura', ftype: 'Paramecia', bounty: 5046000000, height: 666, origin: 'Tân Thế Giới', arc: 12, img: '' },
+    { id: 'blackbeard', name: 'Marshall D. Teach (Râu Đen)', emoji: '🌑', gender: 'Nam', aff: 'Râu Đen', fruit: 'Yami Yami', ftype: 'Logia', bounty: 3996000000, height: 344, origin: 'Grand Line', arc: 12, img: '' },
+    { id: 'ace', name: 'Portgas D. Ace', emoji: '🔥', gender: 'Nam', aff: 'Râu Trắng', fruit: 'Mera Mera', ftype: 'Logia', bounty: 550000000, height: 185, origin: 'South Blue', arc: 10, img: '' },
+    { id: 'marco', name: 'Marco', emoji: '🐦', gender: 'Nam', aff: 'Râu Trắng', fruit: 'Tori Tori', ftype: 'Zoan', bounty: 1374000000, height: 203, origin: 'Tân Thế Giới', arc: 12, img: '' },
+    { id: 'katakuri', name: 'Charlotte Katakuri', emoji: '🍩', gender: 'Nam', aff: 'Big Mom', fruit: 'Mochi Mochi', ftype: 'Paramecia', bounty: 1057000000, height: 509, origin: 'Grand Line', arc: 28, img: '' },
+    { id: 'king', name: 'King', emoji: '🦖', gender: 'Nam', aff: 'Bách Thú', fruit: 'Ryu Ryu', ftype: 'Zoan', bounty: 1390000000, height: 613, origin: 'Grand Line', arc: 30, img: '' },
     { id: 'buggy', name: 'Buggy', emoji: '🤡', gender: 'Nam', aff: 'Cross Guild', fruit: 'Bara Bara', ftype: 'Paramecia', bounty: 3189000000, height: 192, origin: 'Grand Line', arc: 2, img: '' },
     { id: 'mihawk', name: 'Dracule Mihawk', emoji: '🗡️', gender: 'Nam', aff: 'Cross Guild', fruit: '', ftype: 'Không', bounty: 3590000000, height: 198, origin: 'Không rõ', arc: 4, img: '' },
-    { id: 'crocodile', name: 'Crocodile', emoji: '🐊', gender: 'Nam', aff: 'Cross Guild', fruit: 'Suna Suna', ftype: 'Logia', bounty: 1965000000, height: 253, origin: 'Không rõ', arc: 7, img: '' },
-    { id: 'akainu', name: 'Sakazuki (Akainu)', emoji: '🌋', gender: 'Nam', aff: 'Hải Quân', fruit: 'Magu Magu', ftype: 'Logia', bounty: 0, height: 306, origin: 'North Blue', arc: 9, img: '' },
-    { id: 'aokiji', name: 'Kuzan (Aokiji)', emoji: '🧊', gender: 'Nam', aff: 'Râu Đen', fruit: 'Hie Hie', ftype: 'Logia', bounty: 0, height: 298, origin: 'South Blue', arc: 9, img: '' },
-    { id: 'kizaru', name: 'Borsalino (Kizaru)', emoji: '💡', gender: 'Nam', aff: 'Hải Quân', fruit: 'Pika Pika', ftype: 'Logia', bounty: 0, height: 302, origin: 'North Blue', arc: 11, img: '' },
-    { id: 'garp', name: 'Monkey D. Garp', emoji: '👊', gender: 'Nam', aff: 'Hải Quân', fruit: '', ftype: 'Không', bounty: 0, height: 287, origin: 'East Blue', arc: 9, img: '' },
-    { id: 'sengoku', name: 'Sengoku', emoji: '🐐', gender: 'Nam', aff: 'Hải Quân', fruit: 'Hito Hito (Phật)', ftype: 'Zoan', bounty: 0, height: 278, origin: 'Không rõ', arc: 8, img: '' },
+    { id: 'crocodile', name: 'Crocodile', emoji: '🐊', gender: 'Nam', aff: 'Cross Guild', fruit: 'Suna Suna', ftype: 'Logia', bounty: 1965000000, height: 253, origin: 'Không rõ', arc: 11, img: '' },
+    { id: 'akainu', name: 'Sakazuki (Akainu)', emoji: '🌋', gender: 'Nam', aff: 'Hải Quân', fruit: 'Magu Magu', ftype: 'Logia', bounty: 0, height: 306, origin: 'North Blue', arc: 16, img: '' },
+    { id: 'aokiji', name: 'Kuzan (Aokiji)', emoji: '🧊', gender: 'Nam', aff: 'Râu Đen', fruit: 'Hie Hie', ftype: 'Logia', bounty: 0, height: 298, origin: 'South Blue', arc: 14, img: '' },
+    { id: 'kizaru', name: 'Borsalino (Kizaru)', emoji: '💡', gender: 'Nam', aff: 'Hải Quân', fruit: 'Pika Pika', ftype: 'Logia', bounty: 0, height: 302, origin: 'North Blue', arc: 19, img: '' },
+    { id: 'garp', name: 'Monkey D. Garp', emoji: '👊', gender: 'Nam', aff: 'Hải Quân', fruit: '', ftype: 'Không', bounty: 0, height: 287, origin: 'East Blue', arc: 17, img: '' },
+    { id: 'sengoku', name: 'Sengoku', emoji: '🐐', gender: 'Nam', aff: 'Hải Quân', fruit: 'Hito Hito (Phật)', ftype: 'Zoan', bounty: 0, height: 278, origin: 'Không rõ', arc: 12, img: '' },
     { id: 'smoker', name: 'Smoker', emoji: '💨', gender: 'Nam', aff: 'Hải Quân', fruit: 'Moku Moku', ftype: 'Logia', bounty: 0, height: 209, origin: 'Không rõ', arc: 6, img: '' },
     { id: 'koby', name: 'Koby', emoji: '🌷', gender: 'Nam', aff: 'Hải Quân', fruit: '', ftype: 'Không', bounty: 0, height: 167, origin: 'East Blue', arc: 1, img: '' },
-    { id: 'law', name: 'Trafalgar Law', emoji: '🫀', gender: 'Nam', aff: 'Heart', fruit: 'Ope Ope', ftype: 'Paramecia', bounty: 3000000000, height: 191, origin: 'North Blue', arc: 11, img: '' },
-    { id: 'kidd', name: 'Eustass Kid', emoji: '🧲', gender: 'Nam', aff: 'Kid', fruit: 'Jiki Jiki', ftype: 'Paramecia', bounty: 3000000000, height: 205, origin: 'South Blue', arc: 11, img: '' },
-    { id: 'sabo', name: 'Sabo', emoji: '🎩', gender: 'Nam', aff: 'Cách Mạng', fruit: 'Mera Mera', ftype: 'Logia', bounty: 602000000, height: 187, origin: 'East Blue', arc: 14, img: '' },
+    { id: 'law', name: 'Trafalgar Law', emoji: '🫀', gender: 'Nam', aff: 'Heart', fruit: 'Ope Ope', ftype: 'Paramecia', bounty: 3000000000, height: 191, origin: 'North Blue', arc: 19, img: '' },
+    { id: 'kidd', name: 'Eustass Kid', emoji: '🧲', gender: 'Nam', aff: 'Kid', fruit: 'Jiki Jiki', ftype: 'Paramecia', bounty: 3000000000, height: 205, origin: 'South Blue', arc: 19, img: '' },
+    { id: 'sabo', name: 'Sabo', emoji: '🎩', gender: 'Nam', aff: 'Cách Mạng', fruit: 'Mera Mera', ftype: 'Logia', bounty: 602000000, height: 187, origin: 'East Blue', arc: 23, img: '' },
     { id: 'dragon', name: 'Monkey D. Dragon', emoji: '🐲', gender: 'Nam', aff: 'Cách Mạng', fruit: '', ftype: 'Không', bounty: 0, height: 256, origin: 'East Blue', arc: 6, img: '' },
-    { id: 'hancock', name: 'Boa Hancock', emoji: '🐍', gender: 'Nữ', aff: 'Kuja', fruit: 'Mero Mero', ftype: 'Paramecia', bounty: 1659000000, height: 191, origin: 'Grand Line', arc: 12, img: '' },
-    { id: 'doflamingo', name: 'Donquixote Doflamingo', emoji: '🦩', gender: 'Nam', aff: 'Donquixote', fruit: 'Ito Ito', ftype: 'Paramecia', bounty: 340000000, height: 305, origin: 'North Blue', arc: 8, img: '' },
-    { id: 'yamato', name: 'Yamato', emoji: '🐺', gender: 'Nữ', aff: 'Bách Thú', fruit: 'Inu Inu', ftype: 'Zoan', bounty: 0, height: 263, origin: 'Grand Line', arc: 19, img: '' },
+    { id: 'hancock', name: 'Boa Hancock', emoji: '🐍', gender: 'Nữ', aff: 'Kuja', fruit: 'Mero Mero', ftype: 'Paramecia', bounty: 1659000000, height: 191, origin: 'Grand Line', arc: 20, img: '' },
+    { id: 'doflamingo', name: 'Donquixote Doflamingo', emoji: '🦩', gender: 'Nam', aff: 'Donquixote', fruit: 'Ito Ito', ftype: 'Paramecia', bounty: 340000000, height: 305, origin: 'North Blue', arc: 12, img: '' },
+    { id: 'yamato', name: 'Yamato', emoji: '🐺', gender: 'Nữ', aff: 'Bách Thú', fruit: 'Inu Inu', ftype: 'Zoan', bounty: 0, height: 263, origin: 'Grand Line', arc: 30, img: '' },
     { id: 'roger', name: 'Gol D. Roger', emoji: '👑', gender: 'Nam', aff: 'Roger', fruit: '', ftype: 'Không', bounty: 5564800000, height: 274, origin: 'East Blue', arc: 1, img: '' },
-    { id: 'rayleigh', name: 'Silvers Rayleigh', emoji: '🥃', gender: 'Nam', aff: 'Roger', fruit: '', ftype: 'Không', bounty: 0, height: 188, origin: 'Không rõ', arc: 11, img: '' },
-    { id: 'oden', name: 'Kozuki Oden', emoji: '🍢', gender: 'Nam', aff: 'Râu Trắng', fruit: '', ftype: 'Không', bounty: 0, height: 382, origin: 'Grand Line', arc: 19, img: '' },
+    { id: 'rayleigh', name: 'Silvers Rayleigh', emoji: '🥃', gender: 'Nam', aff: 'Roger', fruit: '', ftype: 'Không', bounty: 0, height: 188, origin: 'Không rõ', arc: 19, img: '' },
+    { id: 'oden', name: 'Kozuki Oden', emoji: '🍢', gender: 'Nam', aff: 'Râu Trắng', fruit: '', ftype: 'Không', bounty: 0, height: 382, origin: 'Grand Line', arc: 30, img: '' },
     { id: 'vivi', name: 'Nefertari Vivi', emoji: '🦚', gender: 'Nữ', aff: 'Alabasta', fruit: '', ftype: 'Không', bounty: 0, height: 169, origin: 'Grand Line', arc: 7, img: '' },
-    { id: 'perona', name: 'Perona', emoji: '👻', gender: 'Nữ', aff: 'Thriller Bark', fruit: 'Horo Horo', ftype: 'Paramecia', bounty: 0, height: 160, origin: 'Không rõ', arc: 10, img: '' },
-    { id: 'bartolomeo', name: 'Bartolomeo', emoji: '🛡️', gender: 'Nam', aff: 'Hạm đội Mũ Rơm', fruit: 'Bari Bari', ftype: 'Paramecia', bounty: 200000000, height: 220, origin: 'East Blue', arc: 17, img: '' },
-    { id: 'bonney', name: 'Jewelry Bonney', emoji: '🍕', gender: 'Nữ', aff: 'Bonney', fruit: 'Toshi Toshi', ftype: 'Paramecia', bounty: 320000000, height: 179, origin: 'South Blue', arc: 11, img: '' },
-    { id: 'lucci', name: 'Rob Lucci', emoji: '🕊️', gender: 'Nam', aff: 'CP0', fruit: 'Neko Neko', ftype: 'Zoan', bounty: 0, height: 212, origin: 'Grand Line', arc: 9, img: '' },
-    { id: 'enel', name: 'Enel', emoji: '⚡', gender: 'Nam', aff: 'Skypiea', fruit: 'Goro Goro', ftype: 'Logia', bounty: 0, height: 266, origin: 'Đảo Trời', arc: 8, img: '' },
-    { id: 'moria', name: 'Gecko Moria', emoji: '🦇', gender: 'Nam', aff: 'Thriller Bark', fruit: 'Kage Kage', ftype: 'Paramecia', bounty: 320000000, height: 692, origin: 'West Blue', arc: 10, img: '' },
-    { id: 'kuma', name: 'Bartholomew Kuma', emoji: '🐾', gender: 'Nam', aff: 'Cách Mạng', fruit: 'Nikyu Nikyu', ftype: 'Paramecia', bounty: 296000000, height: 689, origin: 'South Blue', arc: 8, img: '' },
-    { id: 'fujitora', name: 'Issho (Fujitora)', emoji: '🎲', gender: 'Nam', aff: 'Hải Quân', fruit: 'Zushi Zushi', ftype: 'Paramecia', bounty: 0, height: 270, origin: 'Không rõ', arc: 17, img: '' }
+    { id: 'perona', name: 'Perona', emoji: '👻', gender: 'Nữ', aff: 'Thriller Bark', fruit: 'Horo Horo', ftype: 'Paramecia', bounty: 0, height: 160, origin: 'Không rõ', arc: 18, img: '' },
+    { id: 'bartolomeo', name: 'Bartolomeo', emoji: '🛡️', gender: 'Nam', aff: 'Hạm đội Mũ Rơm', fruit: 'Bari Bari', ftype: 'Paramecia', bounty: 200000000, height: 220, origin: 'East Blue', arc: 26, img: '' },
+    { id: 'bonney', name: 'Jewelry Bonney', emoji: '🍕', gender: 'Nữ', aff: 'Bonney', fruit: 'Toshi Toshi', ftype: 'Paramecia', bounty: 320000000, height: 179, origin: 'South Blue', arc: 19, img: '' },
+    { id: 'lucci', name: 'Rob Lucci', emoji: '🕊️', gender: 'Nam', aff: 'CP0', fruit: 'Neko Neko', ftype: 'Zoan', bounty: 0, height: 212, origin: 'Grand Line', arc: 15, img: '' },
+    { id: 'enel', name: 'Enel', emoji: '⚡', gender: 'Nam', aff: 'Skypiea', fruit: 'Goro Goro', ftype: 'Logia', bounty: 0, height: 266, origin: 'Đảo Trời', arc: 13, img: '' },
+    { id: 'moria', name: 'Gecko Moria', emoji: '🦇', gender: 'Nam', aff: 'Thriller Bark', fruit: 'Kage Kage', ftype: 'Paramecia', bounty: 320000000, height: 692, origin: 'West Blue', arc: 18, img: '' },
+    { id: 'kuma', name: 'Bartholomew Kuma', emoji: '🐾', gender: 'Nam', aff: 'Cách Mạng', fruit: 'Nikyu Nikyu', ftype: 'Paramecia', bounty: 296000000, height: 689, origin: 'South Blue', arc: 12, img: '' },
+    { id: 'fujitora', name: 'Issho (Fujitora)', emoji: '🎲', gender: 'Nam', aff: 'Hải Quân', fruit: 'Zushi Zushi', ftype: 'Paramecia', bounty: 0, height: 270, origin: 'Không rõ', arc: 26, img: '' }
   ];
   var CHAR_BY_ID = {};
-  CHARS.forEach(function (c) { CHAR_BY_ID[c.id] = c; });
+  function rebuildCharIndex() {
+    CHAR_BY_ID = {};
+    CHARS.forEach(function (c) { CHAR_BY_ID[c.id] = c; });
+  }
+  rebuildCharIndex();
   function charById(id) { return (typeof id === 'string' && CHAR_BY_ID[id]) ? CHAR_BY_ID[id] : null; }
   function charLabel(id) {
     var c = charById(id);
@@ -297,6 +305,120 @@
   function fmtBounty(n) {
     if (!n) return '—';
     return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  }
+
+  // ---------- Danh sách nhân vật từ Firebase (có bản nhúng dự phòng) ----------
+  // Khi mở trang, thử tải roster từ Realtime Database (nhánh /roster, chỉ đọc).
+  // Tải được + đúng định dạng thì dùng roster đó (thêm nhân vật không cần sửa
+  // trang); mọi lỗi (mạng, timeout, chưa import, sai định dạng) đều lặng lẽ
+  // quay về dữ liệu nhúng sẵn ở trên — game không bao giờ kẹt vì roster.
+  var ROSTER_URL = 'https://gemgem-9c68e-default-rtdb.asia-southeast1.firebasedatabase.app/roster.json';
+  var rosterVersion = 'embedded'; // phiên bản dữ liệu ĐANG dùng trên máy này
+  var rosterReady = false;        // lần thử tải roster đã kết thúc chưa
+  var hostRosterVer = null;       // phiên bản chủ phòng công bố trong trạng thái phòng
+
+  // Kiểm tra định dạng roster tải về; đạt thì thay CHARS/ARCS và trả true.
+  function applyRemoteRoster(data) {
+    if (!data || typeof data !== 'object') return false;
+    var arcsObj = data.arcs, charsObj = data.characters;
+    if (!arcsObj || typeof arcsObj !== 'object' || !charsObj || typeof charsObj !== 'object') return false;
+    var ids = Object.keys(charsObj);
+    if (ids.length < 10) return false;
+    var newArcs = [null];
+    Object.keys(arcsObj).forEach(function (k) {
+      var i = parseInt(k, 10);
+      if (i >= 1 && typeof arcsObj[k] === 'string' && arcsObj[k]) newArcs[i] = arcsObj[k];
+    });
+    var newChars = [];
+    for (var j = 0; j < ids.length; j++) {
+      var id = ids[j], c = charsObj[id];
+      if (!c || typeof c !== 'object') return false;
+      if (typeof c.name !== 'string' || !c.name) return false;
+      if (typeof c.gender !== 'string' || typeof c.aff !== 'string') return false;
+      if (typeof c.fruit !== 'string' || typeof c.ftype !== 'string') return false;
+      if (typeof c.bounty !== 'number' || typeof c.height !== 'number') return false;
+      if (typeof c.origin !== 'string') return false;
+      if (typeof c.arc !== 'number' || !newArcs[c.arc]) return false;
+      newChars.push({
+        id: id, name: c.name,
+        emoji: typeof c.emoji === 'string' ? c.emoji : '❓',
+        gender: c.gender, aff: c.aff, fruit: c.fruit, ftype: c.ftype,
+        bounty: c.bounty, height: c.height, origin: c.origin, arc: c.arc,
+        img: typeof c.img === 'string' ? c.img : ''
+      });
+    }
+    if (newChars.length < 10) return false;
+    // An toàn: nếu ván đang dở mà roster mới thiếu nhân vật đang dùng
+    // (bí mật của mình / lịch sử / bài đã lộ) thì giữ nguyên dữ liệu cũ.
+    var present = {};
+    newChars.forEach(function (c) { present[c.id] = true; });
+    if (typeof mySecret !== 'undefined' && mySecret && !present[mySecret]) return false;
+    if (typeof pub !== 'undefined' && pub) {
+      var used = pub.history.host.concat(pub.history.guest);
+      for (var u = 0; u < used.length; u++) if (!present[used[u].c]) return false;
+      if (pub.secrets) {
+        if (pub.secrets.host && !present[pub.secrets.host]) return false;
+        if (pub.secrets.guest && !present[pub.secrets.guest]) return false;
+      }
+    }
+    ARCS = newArcs;
+    CHARS = newChars;
+    rebuildCharIndex();
+    rosterVersion = (typeof data.version === 'string' && data.version) ? data.version : 'remote';
+    return true;
+  }
+  function loadRemoteRoster(done) {
+    var settled = false;
+    function settle(ok) { if (settled) return; settled = true; done(ok); }
+    var ctrl = null;
+    try { ctrl = new AbortController(); } catch (e) { ctrl = null; }
+    var timer = setTimeout(function () {
+      if (ctrl) { try { ctrl.abort(); } catch (e) { /* bỏ qua */ } }
+      settle(false);
+    }, 4000);
+    var opts = { cache: 'no-store' };
+    if (ctrl) opts.signal = ctrl.signal;
+    var p;
+    try { p = fetch(ROSTER_URL, opts); } catch (e) { clearTimeout(timer); settle(false); return; }
+    Promise.resolve(p).then(function (res) {
+      if (!res || !res.ok) throw new Error('http');
+      return res.json();
+    }).then(function (data) {
+      if (settled) return;
+      clearTimeout(timer);
+      settle(applyRemoteRoster(data));
+    }).catch(function () {
+      if (!settled) { clearTimeout(timer); settle(false); }
+    });
+  }
+  function updateVersionWarning() {
+    if (typeof verWarnEl === 'undefined' || !verWarnEl) return;
+    var show = !isLocal && !isHost && rosterReady && !!hostRosterVer && hostRosterVer !== rosterVersion;
+    verWarnEl.classList.toggle('hidden', !show);
+    if (show) verWarnEl.textContent = '⚠ Dữ liệu nhân vật khác phiên bản với chủ phòng — hãy tải lại trang';
+  }
+  function noteHostVer(v) {
+    if (typeof v === 'string' && v && v !== hostRosterVer) {
+      hostRosterVer = v;
+      updateVersionWarning();
+    }
+  }
+  function onRosterSettled() {
+    rosterReady = true;
+    if (rosterVersion === 'embedded') {
+      rosterLineEl.classList.add('hidden');
+      rosterLineEl.textContent = '';
+    } else {
+      rosterLineEl.textContent = 'Dữ liệu nhân vật: phiên bản ' + rosterVersion + ' (tải từ Firebase).';
+      rosterLineEl.classList.remove('hidden');
+    }
+    // Chủ phòng công bố lại phiên bản đúng nếu roster về sau khi ván đã tạo
+    if (isHost && pub && pub.ver !== rosterVersion) {
+      pub.ver = rosterVersion;
+      broadcastState();
+    }
+    updateVersionWarning();
+    renderAll();
   }
 
   var params = new URLSearchParams(location.search);
@@ -308,6 +430,7 @@
   // ---------- Phần tử DOM ----------
   function el(id) { return document.getElementById(id); }
   var statusEl = el('status'), statusSubEl = el('statusSub'), scoreEl = el('scoreLine');
+  var rosterLineEl = el('rosterLine'), verWarnEl = el('verWarn');
   var roomInfoEl = el('roomInfo'), roomCodeText = el('roomCodeText'), btnCopy = el('btnCopy');
   var setupEl = el('setup'), btnRestart = el('btnRestart'), btnChangeName = el('btnChangeName');
   var pickPanel = el('pickPanel'), pickSearch = el('pickSearch'), pickGrid = el('pickGrid');
@@ -466,6 +589,7 @@
   }
   function freshPub(first) {
     return {
+      ver: rosterVersion,
       phase: 'setup',
       setReady: { host: false, guest: false },
       first: first, turn: first, round: 1, firstCompleted: false,
@@ -486,6 +610,7 @@
       return out;
     }
     return {
+      ver: (typeof s.ver === 'string' && s.ver) ? s.ver : null,
       phase: (s.phase === 'guessing' || s.phase === 'over') ? s.phase : 'setup',
       setReady: { host: !!(s.setReady && s.setReady.host), guest: !!(s.setReady && s.setReady.guest) },
       first: s.first === 'guest' ? 'guest' : 'host',
@@ -525,6 +650,14 @@
     return isSpectator || phase !== 'setup' || !pub || mySetDone;
   }
   function renderPickGrid() {
+    if (!rosterReady) {
+      pickGrid.innerHTML = '';
+      var loading = document.createElement('div');
+      loading.className = 'hempty';
+      loading.textContent = 'Đang tải dữ liệu nhân vật…';
+      pickGrid.appendChild(loading);
+      return;
+    }
     var q = (pickSearch.value || '').trim().toLowerCase();
     var locked = pickLockedNow();
     pickGrid.innerHTML = '';
@@ -829,6 +962,14 @@
     return mySecret;
   }
   function renderGuessList() {
+    if (!rosterReady) {
+      guessList.innerHTML = '';
+      var loading = document.createElement('div');
+      loading.className = 'acEmpty';
+      loading.textContent = 'Đang tải dữ liệu nhân vật…';
+      guessList.appendChild(loading);
+      return;
+    }
     var q = (guessSearch.value || '').trim().toLowerCase();
     var guessed = myGuessedIds();
     var own = myOwnSecretId();
@@ -1323,6 +1464,7 @@
       gameToken = data.token || gameToken;
       pub = normalizeState(data.state);
       if (!pub) return;
+      noteHostVer(pub.ver);
       specReady = { host: false, guest: false };
       histSeen = { host: pub.history.host.length, guest: pub.history.guest.length };
       if (isSpectator) {
@@ -1345,6 +1487,7 @@
       if (data.score) score = { host: data.score.host | 0, guest: data.score.guest | 0, draws: data.score.draws | 0 };
       var myHistBefore = pub ? pub.history[myRole()].length : 0;
       pub = st;
+      noteHostVer(pub.ver);
       if (pub.phase === 'setup' || pub.phase === 'guessing') phase = pub.phase;
       if (pub.phase === 'over') {
         gameOver = true;
@@ -1435,6 +1578,7 @@
     }
     pub = data.state ? normalizeState(data.state) : null;
     if (pub) {
+      noteHostVer(pub.ver);
       histSeen = { host: pub.history.host.length, guest: pub.history.guest.length };
       if (pub.phase === 'over') gameOver = true;
     }
@@ -1762,6 +1906,12 @@
   }
 
   // ---------- Khởi tạo ----------
+  // Thử tải roster từ Firebase ngay khi mở trang (việc vào phòng vẫn chạy
+  // song song; lưới chọn nhân vật và danh sách gợi ý đoán chỉ vẽ khi lần thử
+  // tải này đã kết thúc — tối đa ~4 giây, thường nhanh hơn nhiều).
+  rosterLineEl.textContent = 'Đang tải dữ liệu nhân vật…';
+  rosterLineEl.classList.remove('hidden');
+  loadRemoteRoster(function () { onRosterSettled(); });
   myName = loadProfile();
   if (isLocal) {
     initLocal();
@@ -1781,6 +1931,11 @@
         online: online, isLocal: isLocal, isHost: isHost, isSpectator: isSpectator,
         connected: connected, phase: phase, gameOver: gameOver, matchActive: matchActive,
         myReady: myReady, oppReady: oppReady,
+        rosterVersion: rosterVersion, rosterReady: rosterReady,
+        hostVer: hostRosterVer,
+        verWarn: !verWarnEl.classList.contains('hidden'),
+        verWarnText: verWarnEl.textContent,
+        rosterLine: rosterLineEl.textContent,
         readyVisible: !readyOverlay.classList.contains('hidden'),
         endVisible: !endOverlay.classList.contains('hidden'),
         endTitle: endTitleEl.textContent, endSecrets: endSecretsEl.textContent,
@@ -1802,6 +1957,10 @@
     computeFeedback: computeFeedback,
     isValidPattern: isValidPattern,
     chars: function () { return CHARS.length; },
+    charIds: function () { return CHARS.map(function (c) { return c.id; }); },
+    arcName: function (i) { return ARCS[i] || ''; },
+    rosterVersion: function () { return rosterVersion; },
+    rosterReady: function () { return rosterReady; },
     ready: function () { btnReady.click(); },
     pick: function (id) { pickSel = id; confirmPick(); },
     guess: function (id) { guessSel = id; submitGuess(); },
