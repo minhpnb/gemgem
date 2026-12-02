@@ -68,12 +68,12 @@
   .acEmpty { padding: 10px 12px; color: #64748b; font-size: .92rem; }
   #guessChosen { text-align: center; font-weight: 700; margin-top: 10px; min-height: 1.4em; }
 
-  /* Bảng lịch sử đoán: mỗi lượt là 1 hàng 8 ô thuộc tính */
+  /* Bảng lịch sử đoán: mỗi lượt là 1 hàng 9 ô thuộc tính */
   .boardBlock { margin-bottom: 16px; }
   .boardBlock h3 { margin: 2px 0 8px; font-size: 1rem; }
   .board { background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 10px; }
   .board.mine { border-color: #38bdf8; }
-  .brow { display: grid; grid-template-columns: 1.7fr .55fr 1fr 1.05fr 1.1fr .62fr .95fr .95fr; gap: 4px; margin-bottom: 4px; }
+  .brow { display: grid; grid-template-columns: 1.55fr .5fr .95fr 1fr 1.35fr 1.05fr .58fr .9fr .9fr; gap: 4px; margin-bottom: 4px; }
   .brow:last-child { margin-bottom: 0; }
   .cell { border-radius: 6px; padding: 5px 3px; font-size: .72rem; line-height: 1.25; text-align: center; background: #7f1d1d; color: #fecaca; display: flex; align-items: center; justify-content: center; word-break: break-word; min-height: 34px; }
   .cell.ok { background: #15803d; color: #dcfce7; }
@@ -91,7 +91,7 @@
 <body>
 <main>
   <h1><img class="title-logo" src="logo.svg" alt="gemgem">🏴‍☠️ Đoán Nhân Vật</h1>
-  <p class="sub">Mỗi người bí mật chọn một nhân vật One Piece, rồi thay nhau đoán nhân vật của đối thủ. Mỗi lượt đoán được chấm 8 thuộc tính: xanh lá = khớp, cam = trái ác quỷ cùng hệ khác tên, đỏ = khác; mũi tên ↑/↓ ở Truy nã, Chiều cao và Arc đầu cho biết nhân vật bí mật cao hơn/thấp hơn (hoặc xuất hiện muộn/sớm hơn). Mỗi người cứ đoán cho đến khi đoán trúng thì dừng lại (khóa số lượt); một người đoán trúng trước thì người kia vẫn đoán tiếp một mình cho đến khi trúng nốt. Ai đoán trúng với ít lượt hơn là thắng, bằng lượt thì hòa.</p>
+  <p class="sub">Mỗi người bí mật chọn một nhân vật One Piece, rồi thay nhau đoán nhân vật của đối thủ. Mỗi lượt đoán được chấm 9 thuộc tính: xanh lá = khớp, cam = khớp một phần (trái ác quỷ cùng hệ khác tên, hoặc Haki trùng nhau một phần), đỏ = khác; mũi tên ↑/↓ ở Truy nã, Chiều cao và Arc đầu cho biết nhân vật bí mật cao hơn/thấp hơn (hoặc xuất hiện muộn/sớm hơn). Mỗi người cứ đoán cho đến khi đoán trúng thì dừng lại (khóa số lượt); một người đoán trúng trước thì người kia vẫn đoán tiếp một mình cho đến khi trúng nốt. Ai đoán trúng với ít lượt hơn là thắng, bằng lượt thì hòa.</p>
 
   <!-- Cổng tải danh sách nhân vật: dữ liệu nằm hoàn toàn trên Firebase,
        trang phải tải được roster hợp lệ mới cho chơi -->
@@ -297,6 +297,20 @@
       if (typeof c.name !== 'string' || !c.name) return false;
       if (typeof c.gender !== 'string' || typeof c.aff !== 'string') return false;
       if (typeof c.fruit !== 'string' || typeof c.ftype !== 'string') return false;
+      // Haki: KHÔNG bắt buộc (roster cũ chưa có trường này → mặc định []).
+      // Nếu có thì phải là mảng chỉ gồm các loại hợp lệ, không trùng lặp.
+      var haki = [];
+      if (typeof c.haki !== 'undefined') {
+        if (!Array.isArray(c.haki)) return false;
+        var seenH = {};
+        for (var h = 0; h < c.haki.length; h++) {
+          var hv = c.haki[h];
+          if (hv !== 'Bá vương' && hv !== 'Vũ trang' && hv !== 'Quan sát') return false;
+          if (seenH[hv]) return false;
+          seenH[hv] = true;
+          haki.push(hv);
+        }
+      }
       if (typeof c.bounty !== 'number' || typeof c.height !== 'number') return false;
       if (typeof c.origin !== 'string') return false;
       if (typeof c.arc !== 'number' || !newArcs[c.arc]) return false;
@@ -304,6 +318,7 @@
         id: id, name: c.name,
         emoji: typeof c.emoji === 'string' ? c.emoji : '❓',
         gender: c.gender, aff: c.aff, fruit: c.fruit, ftype: c.ftype,
+        haki: haki,
         bounty: c.bounty, height: c.height, origin: c.origin, arc: c.arc,
         img: typeof c.img === 'string' ? c.img : ''
       });
@@ -491,11 +506,14 @@
   }
 
   // ---------- Logic thuần: chấm điểm một lượt đoán ----------
-  // Phản hồi gồm 8 trường theo thứ tự: [Nhân vật, Giới tính, Phe, Trái ác quỷ,
-  // Truy nã, Chiều cao, Quê hương, Arc đầu]. Mã hóa thành chuỗi 16 ký tự: mỗi
-  // trường là 1 ký tự trạng thái ('0' đỏ, '1' xanh, '2' cam — cam chỉ dành cho
-  // trái ác quỷ cùng hệ khác tên) + 1 ký tự mũi tên ('-' không có, 'u' = giá trị
-  // của nhân vật BÍ MẬT cao hơn/muộn hơn lượt đoán, 'd' = thấp hơn/sớm hơn).
+  // Phản hồi gồm 9 trường theo thứ tự: [Nhân vật, Giới tính, Phe, Trái ác quỷ,
+  // Haki, Truy nã, Chiều cao, Quê hương, Arc đầu]. Mã hóa thành chuỗi 18 ký tự:
+  // mỗi trường là 1 ký tự trạng thái ('0' đỏ, '1' xanh, '2' cam — cam dành cho
+  // trái ác quỷ cùng hệ khác tên và Haki trùng nhau một phần) + 1 ký tự mũi tên
+  // ('-' không có, 'u' = giá trị của nhân vật BÍ MẬT cao hơn/muộn hơn lượt
+  // đoán, 'd' = thấp hơn/sớm hơn). Haki so theo TẬP HỢP, không có mũi tên:
+  // hai tập bằng nhau (kể cả cùng rỗng) = xanh, giao nhau một phần = cam,
+  // không giao nhau = đỏ.
   // Nhân vật bí mật KHÔNG bao giờ rời máy của chủ nhân — chỉ chuỗi này là công khai.
   function computeFeedback(secretId, guessId) {
     var S = charById(secretId), G = charById(guessId);
@@ -510,19 +528,25 @@
     else if (sHas && gHas && S.ftype === G.ftype) st[3] = 2;
     else st[3] = 0;
     ar[3] = '-';
-    if (S.bounty === G.bounty) { st[4] = 1; ar[4] = '-'; }
-    else if (S.bounty === 0 || G.bounty === 0) { st[4] = 0; ar[4] = '-'; }
-    else { st[4] = 0; ar[4] = S.bounty > G.bounty ? 'u' : 'd'; }
-    if (S.height === G.height) { st[5] = 1; ar[5] = '-'; }
-    else { st[5] = 0; ar[5] = S.height > G.height ? 'u' : 'd'; }
-    st[6] = (S.origin === G.origin) ? 1 : 0; ar[6] = '-';
-    if (S.arc === G.arc) { st[7] = 1; ar[7] = '-'; }
-    else { st[7] = 0; ar[7] = S.arc > G.arc ? 'u' : 'd'; }
+    var sH = S.haki || [], gH = G.haki || [], inter = 0;
+    for (i = 0; i < sH.length; i++) if (gH.indexOf(sH[i]) !== -1) inter++;
+    if (inter === sH.length && sH.length === gH.length) st[4] = 1;
+    else if (inter > 0) st[4] = 2;
+    else st[4] = 0;
+    ar[4] = '-';
+    if (S.bounty === G.bounty) { st[5] = 1; ar[5] = '-'; }
+    else if (S.bounty === 0 || G.bounty === 0) { st[5] = 0; ar[5] = '-'; }
+    else { st[5] = 0; ar[5] = S.bounty > G.bounty ? 'u' : 'd'; }
+    if (S.height === G.height) { st[6] = 1; ar[6] = '-'; }
+    else { st[6] = 0; ar[6] = S.height > G.height ? 'u' : 'd'; }
+    st[7] = (S.origin === G.origin) ? 1 : 0; ar[7] = '-';
+    if (S.arc === G.arc) { st[8] = 1; ar[8] = '-'; }
+    else { st[8] = 0; ar[8] = S.arc > G.arc ? 'u' : 'd'; }
     var out = '';
-    for (i = 0; i < 8; i++) out += String(st[i]) + ar[i];
+    for (i = 0; i < 9; i++) out += String(st[i]) + ar[i];
     return out;
   }
-  function isValidPattern(p) { return typeof p === 'string' && /^([012][-ud]){8}$/.test(p); }
+  function isValidPattern(p) { return typeof p === 'string' && /^([012][-ud]){9}$/.test(p); }
   function isCompletePattern(p) { return typeof p === 'string' && p.charAt(0) === '1'; }
   function alreadyGuessed(entries, charId) {
     return (entries || []).some(function (e) { return e.c === charId; });
@@ -720,13 +744,14 @@
   });
 
   // ---------- Vẽ bảng lịch sử đoán ----------
-  var HEAD_LABELS = ['Nhân vật', 'GT', 'Phe', 'Trái ác quỷ', 'Truy nã', 'Cao', 'Quê', 'Arc đầu'];
+  var HEAD_LABELS = ['Nhân vật', 'GT', 'Phe', 'Trái ác quỷ', 'Haki', 'Truy nã', 'Cao', 'Quê', 'Arc đầu'];
   function fieldValues(ch) {
     return [
       ch.emoji + ' ' + ch.name,
       ch.gender,
       ch.aff,
       ch.fruit ? ch.fruit : 'Không',
+      (ch.haki && ch.haki.length) ? ch.haki.join(' · ') : 'Không',
       fmtBounty(ch.bounty),
       ch.height + 'cm',
       ch.origin,
@@ -759,7 +784,7 @@
         var vals = fieldValues(ch);
         var row = document.createElement('div');
         row.className = 'brow';
-        for (var f = 0; f < 8; f++) {
+        for (var f = 0; f < 9; f++) {
           var state = en.p.charAt(f * 2), arrow = en.p.charAt(f * 2 + 1);
           var cell = document.createElement('div');
           cell.className = 'cell' + (state === '1' ? ' ok' : (state === '2' ? ' part' : ''));
@@ -930,7 +955,7 @@
     }
     if (pub.phase === 'guessing') {
       if (pub.done[myRole()] === 'win') {
-        setStatus('✅ Bạn đã đoán trúng sau ' + pub.history[myRole()].length + ' lượt — chờ đối thủ đoán nốt…', dispOpp() + ' sẽ đoán liên tiếp cho đến khi trúng. Khi họ đoán nhân vật của bạn, máy của bạn vẫn tự chấm 8 thuộc tính như thường.');
+        setStatus('✅ Bạn đã đoán trúng sau ' + pub.history[myRole()].length + ' lượt — chờ đối thủ đoán nốt…', dispOpp() + ' sẽ đoán liên tiếp cho đến khi trúng. Khi họ đoán nhân vật của bạn, máy của bạn vẫn tự chấm 9 thuộc tính như thường.');
       } else if (pub.done[oppRole()] === 'win') {
         setStatus('🎉 ' + dispOpp() + ' đã đoán trúng sau ' + pub.history[oppRole()].length + ' lượt!', 'Bạn đoán tiếp cho đến khi trúng: trúng với ít lượt hơn thì bạn thắng, bằng lượt thì hòa.');
       } else if (pub.turn === myRole()) {
@@ -1187,7 +1212,7 @@
   // Luật kết ván: mỗi người đoán ĐỘC LẬP cho đến khi đoán TRÚNG — đoán trúng
   // thì khóa số lượt và dừng đoán (done='win') nhưng ván CHƯA kết thúc; phía
   // còn lại đoán LIÊN TIẾP cho đến khi trúng nốt. Phía đã xong vẫn chấm điểm
-  // (tính phản hồi 8 thuộc tính) cho các lượt đoán nhắm vào nhân vật của mình
+  // (tính phản hồi 9 thuộc tính) cho các lượt đoán nhắm vào nhân vật của mình
   // như thường. Ván chỉ kết thúc khi CẢ HAI phía đều đã đoán trúng: ít lượt
   // hơn thắng, bằng lượt thì hòa.
   function applyGuess(role, charId, pattern) {
@@ -1544,7 +1569,7 @@
         applyGuess('guest', data.char, computeFeedback(mySecret, data.char));
       } else {
         // Host đoán nhân vật của khách: khách chấm điểm rồi gửi về cho host áp dụng.
-        // Host chỉ kiểm tra được ĐÚNG ĐỊNH DẠNG chuỗi phản hồi (16 ký tự) — không có
+        // Host chỉ kiểm tra được ĐÚNG ĐỊNH DẠNG chuỗi phản hồi (18 ký tự) — không có
         // cơ chế chống gian lận, đúng tinh thần các game gemgem khác.
         if (pub.turn !== 'host') return;
         sendMsg({ type: 'verdict', char: data.char, pattern: computeFeedback(mySecret, data.char) });
