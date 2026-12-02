@@ -160,6 +160,7 @@
     <div id="turnLine"></div>
     <div id="countLine"></div>
     <p class="legend">Chú thích: <span style="color:#4ade80;">■</span> khớp · <span style="color:#fbbf24;">■</span> trái ác quỷ cùng hệ khác tên / Haki trùng nhau một phần · <span style="color:#f87171;">■</span> khác · ↑ bí mật cao/lớn/muộn hơn · ↓ bí mật thấp/nhỏ/sớm hơn lượt đoán.</p>
+    <p class="legend">Haki: 👑 Bá vương · 💪 Vũ trang · 👁️ Quan sát</p>
     <div id="myPickPlayLine" class="small" style="margin-bottom:10px;"></div>
     <div id="guessArea">
       <div><strong>🔍 Đoán nhân vật của đối thủ</strong> — gõ tên để tìm, bấm chọn một nhân vật rồi bấm Đoán:</div>
@@ -749,13 +750,23 @@
 
   // ---------- Vẽ bảng lịch sử đoán ----------
   var HEAD_LABELS = ['Nhân vật', 'GT', 'Phe', 'Trái ác quỷ', 'Haki', 'Truy nã', 'Cao', 'Quê', 'Arc đầu'];
+  // Ô Haki hiển thị bằng ICON cho gọn (👑 Bá vương · 💪 Vũ trang · 👁️ Quan sát);
+  // chữ đầy đủ nằm ở tooltip (title) của ô. Thứ tự icon theo đúng thứ tự dữ liệu.
+  var HAKI_ICONS = { 'Bá vương': '👑', 'Vũ trang': '💪', 'Quan sát': '👁️' };
+  function hakiIcons(ch) {
+    if (!ch.haki || !ch.haki.length) return '—';
+    return ch.haki.map(function (t) { return HAKI_ICONS[t] || t; }).join(' ');
+  }
+  function hakiTitle(ch) {
+    return (ch.haki && ch.haki.length) ? ch.haki.join(' · ') : 'Không có Haki';
+  }
   function fieldValues(ch) {
     return [
       ch.emoji + ' ' + ch.name,
       ch.gender,
       ch.aff,
       ch.fruit ? ch.fruit : 'Không',
-      (ch.haki && ch.haki.length) ? ch.haki.join(' · ') : 'Không',
+      hakiIcons(ch),
       fmtBounty(ch.bounty),
       ch.height + 'cm',
       ch.origin,
@@ -793,6 +804,7 @@
           var cell = document.createElement('div');
           cell.className = 'cell' + (state === '1' ? ' ok' : (state === '2' ? ' part' : ''));
           cell.textContent = vals[f];
+          if (f === 4) cell.title = hakiTitle(ch);
           if (arrow === 'u' || arrow === 'd') {
             var a = document.createElement('span');
             a.className = 'arr';
