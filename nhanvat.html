@@ -93,6 +93,17 @@
   <h1><img class="title-logo" src="logo.svg" alt="gemgem">🏴‍☠️ Đoán Nhân Vật</h1>
   <p class="sub">Mỗi người bí mật chọn một nhân vật One Piece, rồi thay nhau đoán nhân vật của đối thủ. Mỗi lượt đoán được chấm 8 thuộc tính: xanh lá = khớp, cam = trái ác quỷ cùng hệ khác tên, đỏ = khác; mũi tên ↑/↓ ở Truy nã, Chiều cao và Arc đầu cho biết nhân vật bí mật cao hơn/thấp hơn (hoặc xuất hiện muộn/sớm hơn). Mỗi người cứ đoán cho đến khi đoán trúng thì dừng lại (khóa số lượt); một người đoán trúng trước thì người kia vẫn đoán tiếp một mình cho đến khi trúng nốt. Ai đoán trúng với ít lượt hơn là thắng, bằng lượt thì hòa.</p>
 
+  <!-- Cổng tải danh sách nhân vật: dữ liệu nằm hoàn toàn trên Firebase,
+       trang phải tải được roster hợp lệ mới cho chơi -->
+  <div id="rosterPanel" class="panel">
+    <div id="rosterLoading">⏳ Đang tải danh sách nhân vật…</div>
+    <div id="rosterError" class="hidden">
+      <p style="margin:0 0 6px;"><strong>❌ Không tải được danh sách nhân vật</strong></p>
+      <p id="rosterErrorReason" class="small" style="margin:0 0 10px;"></p>
+      <button id="btnRosterRetry" type="button">🔄 Thử lại</button>
+    </div>
+  </div>
+
   <!-- Màn hình thiết lập khi mở trực tiếp không có tham số -->
   <div id="setup" class="panel hidden">
     <p><strong>Chơi online 2 người:</strong> tạo phòng để nhận mã phòng và link mời, hoặc nhập mã phòng của bạn bè để tham gia.</p>
@@ -231,66 +242,14 @@
 (function () {
   'use strict';
 
-  // ---------- Dữ liệu nhân vật (tự biên soạn cho gemgem) ----------
-  // arc = chỉ số arc xuất hiện đầu tiên trong mảng ARCS dưới đây.
-  // img: đường dẫn ảnh nếu có (để trống = dùng ô emoji).
-  var ARCS = [null,
-    'Romance Dawn', 'Orange Town', 'Syrup Village', 'Baratie', 'Arlong Park',
-    'Loguetown', 'Reverse Mountain', 'Whisky Peak', 'Little Garden', 'Drum Island',
-    'Alabasta', 'Jaya', 'Skypiea', 'Long Ring Long Land', 'Water 7',
-    'Enies Lobby', 'Post-Enies Lobby', 'Thriller Bark', 'Sabaody', 'Amazon Lily',
-    'Impel Down', 'Marineford', 'Post-War', 'Đảo Người Cá', 'Punk Hazard',
-    'Dressrosa', 'Zou', 'Whole Cake', 'Reverie', 'Wano', 'Egghead', 'Elbaph'];
-  var CHARS = [
-    { id: 'luffy', name: 'Monkey D. Luffy', emoji: '🍖', gender: 'Nam', aff: 'Mũ Rơm', fruit: 'Gomu Gomu', ftype: 'Zoan', bounty: 3000000000, height: 174, origin: 'East Blue', arc: 1, img: '' },
-    { id: 'zoro', name: 'Roronoa Zoro', emoji: '⚔️', gender: 'Nam', aff: 'Mũ Rơm', fruit: '', ftype: 'Không', bounty: 1111000000, height: 181, origin: 'East Blue', arc: 1, img: '' },
-    { id: 'nami', name: 'Nami', emoji: '🍊', gender: 'Nữ', aff: 'Mũ Rơm', fruit: '', ftype: 'Không', bounty: 366000000, height: 170, origin: 'East Blue', arc: 2, img: '' },
-    { id: 'usopp', name: 'Usopp', emoji: '🎯', gender: 'Nam', aff: 'Mũ Rơm', fruit: '', ftype: 'Không', bounty: 500000000, height: 176, origin: 'East Blue', arc: 3, img: '' },
-    { id: 'sanji', name: 'Sanji', emoji: '🍳', gender: 'Nam', aff: 'Mũ Rơm', fruit: '', ftype: 'Không', bounty: 1032000000, height: 180, origin: 'North Blue', arc: 4, img: '' },
-    { id: 'chopper', name: 'Tony Tony Chopper', emoji: '🦌', gender: 'Nam', aff: 'Mũ Rơm', fruit: 'Hito Hito', ftype: 'Zoan', bounty: 1000, height: 90, origin: 'Grand Line', arc: 10, img: '' },
-    { id: 'robin', name: 'Nico Robin', emoji: '🌸', gender: 'Nữ', aff: 'Mũ Rơm', fruit: 'Hana Hana', ftype: 'Paramecia', bounty: 930000000, height: 188, origin: 'West Blue', arc: 8, img: '' },
-    { id: 'franky', name: 'Franky', emoji: '🤖', gender: 'Nam', aff: 'Mũ Rơm', fruit: '', ftype: 'Không', bounty: 394000000, height: 240, origin: 'South Blue', arc: 15, img: '' },
-    { id: 'brook', name: 'Brook', emoji: '🎻', gender: 'Nam', aff: 'Mũ Rơm', fruit: 'Yomi Yomi', ftype: 'Paramecia', bounty: 383000000, height: 277, origin: 'West Blue', arc: 18, img: '' },
-    { id: 'jinbe', name: 'Jinbe', emoji: '🦈', gender: 'Nam', aff: 'Mũ Rơm', fruit: '', ftype: 'Không', bounty: 1100000000, height: 301, origin: 'Đảo Người Cá', arc: 21, img: '' },
-    { id: 'kaido', name: 'Kaido', emoji: '🐉', gender: 'Nam', aff: 'Bách Thú', fruit: 'Uo Uo', ftype: 'Zoan', bounty: 4611100000, height: 710, origin: 'Grand Line', arc: 26, img: '' },
-    { id: 'bigmom', name: 'Charlotte Linlin (Big Mom)', emoji: '🍰', gender: 'Nữ', aff: 'Big Mom', fruit: 'Soru Soru', ftype: 'Paramecia', bounty: 4388000000, height: 880, origin: 'Grand Line', arc: 24, img: '' },
-    { id: 'shanks', name: 'Shanks', emoji: '🍶', gender: 'Nam', aff: 'Tóc Đỏ', fruit: '', ftype: 'Không', bounty: 4048900000, height: 199, origin: 'West Blue', arc: 1, img: '' },
-    { id: 'whitebeard', name: 'Edward Newgate (Râu Trắng)', emoji: '🌊', gender: 'Nam', aff: 'Râu Trắng', fruit: 'Gura Gura', ftype: 'Paramecia', bounty: 5046000000, height: 666, origin: 'Tân Thế Giới', arc: 12, img: '' },
-    { id: 'blackbeard', name: 'Marshall D. Teach (Râu Đen)', emoji: '🌑', gender: 'Nam', aff: 'Râu Đen', fruit: 'Yami Yami', ftype: 'Logia', bounty: 3996000000, height: 344, origin: 'Grand Line', arc: 12, img: '' },
-    { id: 'ace', name: 'Portgas D. Ace', emoji: '🔥', gender: 'Nam', aff: 'Râu Trắng', fruit: 'Mera Mera', ftype: 'Logia', bounty: 550000000, height: 185, origin: 'South Blue', arc: 10, img: '' },
-    { id: 'marco', name: 'Marco', emoji: '🐦', gender: 'Nam', aff: 'Râu Trắng', fruit: 'Tori Tori', ftype: 'Zoan', bounty: 1374000000, height: 203, origin: 'Tân Thế Giới', arc: 12, img: '' },
-    { id: 'katakuri', name: 'Charlotte Katakuri', emoji: '🍩', gender: 'Nam', aff: 'Big Mom', fruit: 'Mochi Mochi', ftype: 'Paramecia', bounty: 1057000000, height: 509, origin: 'Grand Line', arc: 28, img: '' },
-    { id: 'king', name: 'King', emoji: '🦖', gender: 'Nam', aff: 'Bách Thú', fruit: 'Ryu Ryu', ftype: 'Zoan', bounty: 1390000000, height: 613, origin: 'Grand Line', arc: 30, img: '' },
-    { id: 'buggy', name: 'Buggy', emoji: '🤡', gender: 'Nam', aff: 'Cross Guild', fruit: 'Bara Bara', ftype: 'Paramecia', bounty: 3189000000, height: 192, origin: 'Grand Line', arc: 2, img: '' },
-    { id: 'mihawk', name: 'Dracule Mihawk', emoji: '🗡️', gender: 'Nam', aff: 'Cross Guild', fruit: '', ftype: 'Không', bounty: 3590000000, height: 198, origin: 'Không rõ', arc: 4, img: '' },
-    { id: 'crocodile', name: 'Crocodile', emoji: '🐊', gender: 'Nam', aff: 'Cross Guild', fruit: 'Suna Suna', ftype: 'Logia', bounty: 1965000000, height: 253, origin: 'Không rõ', arc: 11, img: '' },
-    { id: 'akainu', name: 'Sakazuki (Akainu)', emoji: '🌋', gender: 'Nam', aff: 'Hải Quân', fruit: 'Magu Magu', ftype: 'Logia', bounty: 0, height: 306, origin: 'North Blue', arc: 16, img: '' },
-    { id: 'aokiji', name: 'Kuzan (Aokiji)', emoji: '🧊', gender: 'Nam', aff: 'Râu Đen', fruit: 'Hie Hie', ftype: 'Logia', bounty: 0, height: 298, origin: 'South Blue', arc: 14, img: '' },
-    { id: 'kizaru', name: 'Borsalino (Kizaru)', emoji: '💡', gender: 'Nam', aff: 'Hải Quân', fruit: 'Pika Pika', ftype: 'Logia', bounty: 0, height: 302, origin: 'North Blue', arc: 19, img: '' },
-    { id: 'garp', name: 'Monkey D. Garp', emoji: '👊', gender: 'Nam', aff: 'Hải Quân', fruit: '', ftype: 'Không', bounty: 0, height: 287, origin: 'East Blue', arc: 17, img: '' },
-    { id: 'sengoku', name: 'Sengoku', emoji: '🐐', gender: 'Nam', aff: 'Hải Quân', fruit: 'Hito Hito (Phật)', ftype: 'Zoan', bounty: 0, height: 278, origin: 'Không rõ', arc: 12, img: '' },
-    { id: 'smoker', name: 'Smoker', emoji: '💨', gender: 'Nam', aff: 'Hải Quân', fruit: 'Moku Moku', ftype: 'Logia', bounty: 0, height: 209, origin: 'Không rõ', arc: 6, img: '' },
-    { id: 'koby', name: 'Koby', emoji: '🌷', gender: 'Nam', aff: 'Hải Quân', fruit: '', ftype: 'Không', bounty: 0, height: 167, origin: 'East Blue', arc: 1, img: '' },
-    { id: 'law', name: 'Trafalgar Law', emoji: '🫀', gender: 'Nam', aff: 'Heart', fruit: 'Ope Ope', ftype: 'Paramecia', bounty: 3000000000, height: 191, origin: 'North Blue', arc: 19, img: '' },
-    { id: 'kidd', name: 'Eustass Kid', emoji: '🧲', gender: 'Nam', aff: 'Kid', fruit: 'Jiki Jiki', ftype: 'Paramecia', bounty: 3000000000, height: 205, origin: 'South Blue', arc: 19, img: '' },
-    { id: 'sabo', name: 'Sabo', emoji: '🎩', gender: 'Nam', aff: 'Cách Mạng', fruit: 'Mera Mera', ftype: 'Logia', bounty: 602000000, height: 187, origin: 'East Blue', arc: 23, img: '' },
-    { id: 'dragon', name: 'Monkey D. Dragon', emoji: '🐲', gender: 'Nam', aff: 'Cách Mạng', fruit: '', ftype: 'Không', bounty: 0, height: 256, origin: 'East Blue', arc: 6, img: '' },
-    { id: 'hancock', name: 'Boa Hancock', emoji: '🐍', gender: 'Nữ', aff: 'Kuja', fruit: 'Mero Mero', ftype: 'Paramecia', bounty: 1659000000, height: 191, origin: 'Grand Line', arc: 20, img: '' },
-    { id: 'doflamingo', name: 'Donquixote Doflamingo', emoji: '🦩', gender: 'Nam', aff: 'Donquixote', fruit: 'Ito Ito', ftype: 'Paramecia', bounty: 340000000, height: 305, origin: 'North Blue', arc: 12, img: '' },
-    { id: 'yamato', name: 'Yamato', emoji: '🐺', gender: 'Nữ', aff: 'Bách Thú', fruit: 'Inu Inu', ftype: 'Zoan', bounty: 0, height: 263, origin: 'Grand Line', arc: 30, img: '' },
-    { id: 'roger', name: 'Gol D. Roger', emoji: '👑', gender: 'Nam', aff: 'Roger', fruit: '', ftype: 'Không', bounty: 5564800000, height: 274, origin: 'East Blue', arc: 1, img: '' },
-    { id: 'rayleigh', name: 'Silvers Rayleigh', emoji: '🥃', gender: 'Nam', aff: 'Roger', fruit: '', ftype: 'Không', bounty: 0, height: 188, origin: 'Không rõ', arc: 19, img: '' },
-    { id: 'oden', name: 'Kozuki Oden', emoji: '🍢', gender: 'Nam', aff: 'Râu Trắng', fruit: '', ftype: 'Không', bounty: 0, height: 382, origin: 'Grand Line', arc: 30, img: '' },
-    { id: 'vivi', name: 'Nefertari Vivi', emoji: '🦚', gender: 'Nữ', aff: 'Alabasta', fruit: '', ftype: 'Không', bounty: 0, height: 169, origin: 'Grand Line', arc: 7, img: '' },
-    { id: 'perona', name: 'Perona', emoji: '👻', gender: 'Nữ', aff: 'Thriller Bark', fruit: 'Horo Horo', ftype: 'Paramecia', bounty: 0, height: 160, origin: 'Không rõ', arc: 18, img: '' },
-    { id: 'bartolomeo', name: 'Bartolomeo', emoji: '🛡️', gender: 'Nam', aff: 'Hạm đội Mũ Rơm', fruit: 'Bari Bari', ftype: 'Paramecia', bounty: 200000000, height: 220, origin: 'East Blue', arc: 26, img: '' },
-    { id: 'bonney', name: 'Jewelry Bonney', emoji: '🍕', gender: 'Nữ', aff: 'Bonney', fruit: 'Toshi Toshi', ftype: 'Paramecia', bounty: 320000000, height: 179, origin: 'South Blue', arc: 19, img: '' },
-    { id: 'lucci', name: 'Rob Lucci', emoji: '🕊️', gender: 'Nam', aff: 'CP0', fruit: 'Neko Neko', ftype: 'Zoan', bounty: 0, height: 212, origin: 'Grand Line', arc: 15, img: '' },
-    { id: 'enel', name: 'Enel', emoji: '⚡', gender: 'Nam', aff: 'Skypiea', fruit: 'Goro Goro', ftype: 'Logia', bounty: 0, height: 266, origin: 'Đảo Trời', arc: 13, img: '' },
-    { id: 'moria', name: 'Gecko Moria', emoji: '🦇', gender: 'Nam', aff: 'Thriller Bark', fruit: 'Kage Kage', ftype: 'Paramecia', bounty: 320000000, height: 692, origin: 'West Blue', arc: 18, img: '' },
-    { id: 'kuma', name: 'Bartholomew Kuma', emoji: '🐾', gender: 'Nam', aff: 'Cách Mạng', fruit: 'Nikyu Nikyu', ftype: 'Paramecia', bounty: 296000000, height: 689, origin: 'South Blue', arc: 12, img: '' },
-    { id: 'fujitora', name: 'Issho (Fujitora)', emoji: '🎲', gender: 'Nam', aff: 'Hải Quân', fruit: 'Zushi Zushi', ftype: 'Paramecia', bounty: 0, height: 270, origin: 'Không rõ', arc: 26, img: '' }
-  ];
+  // ---------- Dữ liệu nhân vật ----------
+  // Danh sách nhân vật KHÔNG còn nhúng trong trang: toàn bộ dữ liệu (nhân
+  // vật + danh sách arc) nằm trên Firebase (nhánh /roster, chỉ đọc) và được
+  // tải lúc mở trang — xem mục "Danh sách nhân vật từ Firebase" bên dưới.
+  // ARCS/CHARS chỉ có dữ liệu SAU khi tải thành công; trước lúc đó game
+  // không bắt đầu được (cổng tải roster ở phần khởi tạo).
+  var ARCS = [null];
+  var CHARS = [];
   var CHAR_BY_ID = {};
   function rebuildCharIndex() {
     CHAR_BY_ID = {};
@@ -307,14 +266,16 @@
     return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   }
 
-  // ---------- Danh sách nhân vật từ Firebase (có bản nhúng dự phòng) ----------
-  // Khi mở trang, thử tải roster từ Realtime Database (nhánh /roster, chỉ đọc).
-  // Tải được + đúng định dạng thì dùng roster đó (thêm nhân vật không cần sửa
-  // trang); mọi lỗi (mạng, timeout, chưa import, sai định dạng) đều lặng lẽ
-  // quay về dữ liệu nhúng sẵn ở trên — game không bao giờ kẹt vì roster.
+  // ---------- Danh sách nhân vật từ Firebase (nguồn dữ liệu DUY NHẤT) ----------
+  // Khi mở trang, tải roster từ Realtime Database (nhánh /roster, chỉ đọc).
+  // Tải được + đúng định dạng mới cho chơi (thêm nhân vật không cần sửa
+  // trang); mọi lỗi (mạng, timeout, chưa import, sai định dạng) đều chặn
+  // game ở panel lỗi kèm nút "🔄 Thử lại" — không còn bản nhúng dự phòng,
+  // game không bao giờ chạy với danh sách rỗng/thiếu.
   var ROSTER_URL = 'https://gemgem-9c68e-default-rtdb.asia-southeast1.firebasedatabase.app/roster.json';
-  var rosterVersion = 'embedded'; // phiên bản dữ liệu ĐANG dùng trên máy này
-  var rosterReady = false;        // lần thử tải roster đã kết thúc chưa
+  var rosterVersion = null;       // phiên bản dữ liệu ĐANG dùng trên máy này (chỉ có sau khi tải xong)
+  var rosterReady = false;        // roster đã tải thành công & hợp lệ chưa
+  var rosterLoadError = null;     // lý do lần tải gần nhất thất bại (hiện ở panel lỗi)
   var hostRosterVer = null;       // phiên bản chủ phòng công bố trong trạng thái phòng
 
   // Kiểm tra định dạng roster tải về; đạt thì thay CHARS/ARCS và trả true.
@@ -367,28 +328,33 @@
     rosterVersion = (typeof data.version === 'string' && data.version) ? data.version : 'remote';
     return true;
   }
+  // Tải roster một lần; xong gọi done(true) hoặc done(false, lý do ngắn).
   function loadRemoteRoster(done) {
     var settled = false;
-    function settle(ok) { if (settled) return; settled = true; done(ok); }
+    function settle(ok, reason) { if (settled) return; settled = true; done(ok, reason); }
     var ctrl = null;
     try { ctrl = new AbortController(); } catch (e) { ctrl = null; }
     var timer = setTimeout(function () {
       if (ctrl) { try { ctrl.abort(); } catch (e) { /* bỏ qua */ } }
-      settle(false);
+      settle(false, 'Hết thời gian chờ — mạng chậm hoặc máy chủ không phản hồi.');
     }, 4000);
     var opts = { cache: 'no-store' };
     if (ctrl) opts.signal = ctrl.signal;
     var p;
-    try { p = fetch(ROSTER_URL, opts); } catch (e) { clearTimeout(timer); settle(false); return; }
+    try { p = fetch(ROSTER_URL, opts); } catch (e) { clearTimeout(timer); settle(false, 'Không kết nối được tới máy chủ dữ liệu.'); return; }
     Promise.resolve(p).then(function (res) {
       if (!res || !res.ok) throw new Error('http');
       return res.json();
     }).then(function (data) {
       if (settled) return;
       clearTimeout(timer);
-      settle(applyRemoteRoster(data));
-    }).catch(function () {
-      if (!settled) { clearTimeout(timer); settle(false); }
+      if (applyRemoteRoster(data)) settle(true);
+      else settle(false, 'Dữ liệu nhân vật trên máy chủ sai định dạng.');
+    }).catch(function (err) {
+      if (!settled) {
+        clearTimeout(timer);
+        settle(false, err && err.message === 'http' ? 'Máy chủ dữ liệu trả về lỗi.' : 'Không kết nối được tới máy chủ dữ liệu — hãy kiểm tra mạng của bạn.');
+      }
     });
   }
   function updateVersionWarning() {
@@ -403,22 +369,40 @@
       updateVersionWarning();
     }
   }
-  function onRosterSettled() {
+  // Cổng tải roster: game (tạo phòng / vào phòng / chơi cùng máy) chỉ khởi
+  // động sau khi roster tải thành công — xem startApp() ở phần khởi tạo.
+  var appStarted = false;
+  function attemptRosterLoad() {
+    rosterPanelEl.classList.remove('hidden');
+    rosterErrorEl.classList.add('hidden');
+    rosterLoadingEl.classList.remove('hidden');
+    if (!appStarted) setStatus('Đang tải danh sách nhân vật…', 'Game sẽ bắt đầu ngay khi tải xong danh sách nhân vật.');
+    loadRemoteRoster(function (ok, reason) {
+      if (ok) onRosterLoaded();
+      else onRosterFailed(reason);
+    });
+  }
+  function onRosterLoaded() {
     rosterReady = true;
-    if (rosterVersion === 'embedded') {
-      rosterLineEl.classList.add('hidden');
-      rosterLineEl.textContent = '';
-    } else {
-      rosterLineEl.textContent = 'Dữ liệu nhân vật: phiên bản ' + rosterVersion + ' (tải từ Firebase).';
-      rosterLineEl.classList.remove('hidden');
-    }
-    // Chủ phòng công bố lại phiên bản đúng nếu roster về sau khi ván đã tạo
-    if (isHost && pub && pub.ver !== rosterVersion) {
-      pub.ver = rosterVersion;
-      broadcastState();
-    }
+    rosterLoadError = null;
+    rosterPanelEl.classList.add('hidden');
+    rosterLineEl.textContent = 'Dữ liệu nhân vật: phiên bản ' + rosterVersion + ' (' + CHARS.length + ' nhân vật, tải từ Firebase).';
+    rosterLineEl.classList.remove('hidden');
     updateVersionWarning();
+    if (!appStarted) {
+      appStarted = true;
+      startApp();
+    }
     renderAll();
+  }
+  function onRosterFailed(reason) {
+    rosterReady = false;
+    rosterLoadError = reason || 'Không rõ nguyên nhân.';
+    rosterLoadingEl.classList.add('hidden');
+    rosterErrorReasonEl.textContent = rosterLoadError;
+    rosterErrorEl.classList.remove('hidden');
+    rosterPanelEl.classList.remove('hidden');
+    if (!appStarted) setStatus('Không tải được danh sách nhân vật.', 'Game chỉ bắt đầu khi đã tải được danh sách — kiểm tra mạng rồi bấm "🔄 Thử lại".');
   }
 
   var params = new URLSearchParams(location.search);
@@ -431,6 +415,8 @@
   function el(id) { return document.getElementById(id); }
   var statusEl = el('status'), statusSubEl = el('statusSub'), scoreEl = el('scoreLine');
   var rosterLineEl = el('rosterLine'), verWarnEl = el('verWarn');
+  var rosterPanelEl = el('rosterPanel'), rosterLoadingEl = el('rosterLoading');
+  var rosterErrorEl = el('rosterError'), rosterErrorReasonEl = el('rosterErrorReason'), btnRosterRetry = el('btnRosterRetry');
   var roomInfoEl = el('roomInfo'), roomCodeText = el('roomCodeText'), btnCopy = el('btnCopy');
   var setupEl = el('setup'), btnRestart = el('btnRestart'), btnChangeName = el('btnChangeName');
   var pickPanel = el('pickPanel'), pickSearch = el('pickSearch'), pickGrid = el('pickGrid');
@@ -1943,22 +1929,25 @@
   }
 
   // ---------- Khởi tạo ----------
-  // Thử tải roster từ Firebase ngay khi mở trang (việc vào phòng vẫn chạy
-  // song song; lưới chọn nhân vật và danh sách gợi ý đoán chỉ vẽ khi lần thử
-  // tải này đã kết thúc — tối đa ~4 giây, thường nhanh hơn nhiều).
-  rosterLineEl.textContent = 'Đang tải dữ liệu nhân vật…';
-  rosterLineEl.classList.remove('hidden');
-  loadRemoteRoster(function () { onRosterSettled(); });
-  myName = loadProfile();
-  if (isLocal) {
-    initLocal();
-  } else if (online) {
-    setStatus(isHost ? 'Đang chờ đối thủ vào phòng…' : 'Đang kết nối tới phòng…', '');
-    startOnline();
-  } else {
-    setupEl.classList.remove('hidden');
-    setStatus('Chọn cách chơi bên trên để bắt đầu.', '');
+  // Cổng tải roster: toàn bộ dữ liệu nhân vật nằm trên Firebase nên trang
+  // phải tải được roster hợp lệ mới khởi động game (startApp). Trong lúc
+  // chờ hoặc khi tải lỗi, panel roster hiện trạng thái / lỗi + nút Thử lại
+  // (không cần tải lại trang); tạo phòng, vào phòng và chơi cùng máy đều
+  // chưa chạy cho tới khi tải xong.
+  function startApp() {
+    if (isLocal) {
+      initLocal();
+    } else if (online) {
+      setStatus(isHost ? 'Đang chờ đối thủ vào phòng…' : 'Đang kết nối tới phòng…', '');
+      startOnline();
+    } else {
+      setupEl.classList.remove('hidden');
+      setStatus('Chọn cách chơi bên trên để bắt đầu.', '');
+    }
   }
+  myName = loadProfile();
+  btnRosterRetry.addEventListener('click', function () { attemptRosterLoad(); });
+  attemptRosterLoad();
   if (!myName) openNameModal();
 
   // Móc kiểm thử tự động (harness) — không ảnh hưởng người chơi thường
@@ -1973,6 +1962,11 @@
         verWarn: !verWarnEl.classList.contains('hidden'),
         verWarnText: verWarnEl.textContent,
         rosterLine: rosterLineEl.textContent,
+        rosterPanelVisible: !rosterPanelEl.classList.contains('hidden'),
+        rosterLoadingVisible: !rosterLoadingEl.classList.contains('hidden'),
+        rosterErrorVisible: !rosterErrorEl.classList.contains('hidden'),
+        rosterErrorReason: rosterErrorReasonEl.textContent,
+        setupVisible: !setupEl.classList.contains('hidden'),
         readyVisible: !readyOverlay.classList.contains('hidden'),
         endVisible: !endOverlay.classList.contains('hidden'),
         endTitle: endTitleEl.textContent, endSecrets: endSecretsEl.textContent,
@@ -1998,6 +1992,7 @@
     arcName: function (i) { return ARCS[i] || ''; },
     rosterVersion: function () { return rosterVersion; },
     rosterReady: function () { return rosterReady; },
+    retryRoster: function () { btnRosterRetry.click(); },
     ready: function () { btnReady.click(); },
     pick: function (id) { pickSel = id; confirmPick(); },
     guess: function (id) { guessSel = id; submitGuess(); },
