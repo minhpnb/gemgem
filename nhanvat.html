@@ -1,0 +1,1815 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Đoán Nhân Vật — DuoGames</title>
+<link rel="icon" type="image/svg+xml" href="logo.svg">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="relay.js"></script>
+<script src="chat.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0; background: #0f172a; color: #e2e8f0; line-height: 1.5; }
+  main { max-width: 900px; margin: 0 auto; padding: 20px 16px 48px; }
+  h1 { font-size: 1.6rem; margin: 0 0 4px; }
+  .sub { color: #94a3b8; margin: 0 0 16px; }
+  .panel { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+  #status { font-weight: 600; }
+  #statusSub, .small { font-weight: 400; color: #94a3b8; font-size: .95rem; }
+  .roomcode { font-size: 1.3rem; font-weight: 700; letter-spacing: 2px; color: #38bdf8; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+  button, .btn { display: inline-block; padding: 9px 14px; background: #38bdf8; color: #082f49; border: none; border-radius: 8px; font-weight: 600; font-size: .95rem; cursor: pointer; text-decoration: none; }
+  button.secondary, .btn.secondary { background: #334155; color: #e2e8f0; }
+  button.danger { background: #7f1d1d; color: #fecaca; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  .overlay { position: fixed; inset: 0; background: rgba(2, 6, 23, .82); display: flex; align-items: center; justify-content: center; z-index: 50; padding: 16px; }
+  .overlay.hidden { display: none; }
+  .modal { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 24px 20px; max-width: 420px; width: 100%; text-align: center; }
+  .modal h2 { margin: 0 0 8px; font-size: 1.3rem; }
+  .countdown { font-size: 3.2rem; font-weight: 800; color: #38bdf8; line-height: 1.15; }
+  .timeout-text { color: #facc15; font-weight: 600; margin: 10px 0 0; }
+  .ready-lines { margin: 16px 0 18px; font-size: 1.05rem; display: grid; gap: 6px; }
+  #btnReady { font-size: 1.05rem; padding: 11px 22px; }
+  #endTitle { margin: 0 0 8px; }
+  #endReason { margin: 0 0 6px; }
+  #endSecrets { margin: 0 0 6px; font-weight: 700; }
+  #endCounts { margin: 0 0 6px; }
+  #endScore { margin: 0 0 14px; font-weight: 600; color: #facc15; }
+  #coverTitle { font-size: 1.5rem; }
+  input[type="text"] { padding: 9px 12px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #e2e8f0; font-size: 1rem; }
+  #nameInput { text-transform: none; }
+  .hidden { display: none; }
+  a { color: #38bdf8; }
+  .title-logo { width: 28px; height: 28px; vertical-align: -6px; margin-right: 8px; }
+
+  /* Lưới chọn nhân vật bí mật */
+  .pickSearch { width: 100%; margin: 10px 0; }
+  .pickGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); gap: 8px; max-height: 330px; overflow-y: auto; padding: 2px; }
+  .tile { background: #0f172a; border: 2px solid #334155; border-radius: 10px; padding: 8px 4px 7px; text-align: center; cursor: pointer; color: #e2e8f0; font-weight: 500; }
+  .tile:hover { border-color: #64748b; }
+  .tile .emo { font-size: 1.55rem; display: block; line-height: 1.2; }
+  .tile .nm { font-size: .7rem; line-height: 1.2; display: block; margin-top: 2px; }
+  .tile .pic { width: 44px; height: 44px; object-fit: cover; border-radius: 8px; display: block; margin: 0 auto; }
+  .tile.sel { border-color: #38bdf8; background: #164e63; }
+  .tile:disabled { opacity: .45; cursor: not-allowed; }
+  #btnLockPick, #btnGuess { font-size: 1.05rem; padding: 11px 22px; }
+  #myPickLine { font-weight: 700; margin-top: 8px; text-align: center; }
+
+  /* Ô đoán + gợi ý tự động */
+  .acWrap { position: relative; max-width: 460px; margin: 10px auto 0; }
+  .acWrap input { width: 100%; }
+  .acList { position: absolute; left: 0; right: 0; top: calc(100% + 4px); background: #0f172a; border: 1px solid #334155; border-radius: 10px; max-height: 260px; overflow-y: auto; z-index: 20; text-align: left; }
+  .acItem { display: flex; align-items: center; gap: 10px; width: 100%; background: transparent; color: #e2e8f0; border: none; border-bottom: 1px solid #1e293b; border-radius: 0; padding: 8px 12px; font-weight: 500; text-align: left; cursor: pointer; }
+  .acItem:hover { background: #1e293b; }
+  .acItem .emo { font-size: 1.3rem; }
+  .acItem .pic { width: 32px; height: 32px; object-fit: cover; border-radius: 6px; }
+  .acEmpty { padding: 10px 12px; color: #64748b; font-size: .92rem; }
+  #guessChosen { text-align: center; font-weight: 700; margin-top: 10px; min-height: 1.4em; }
+
+  /* Bảng lịch sử đoán: mỗi lượt là 1 hàng 8 ô thuộc tính */
+  .boardBlock { margin-bottom: 16px; }
+  .boardBlock h3 { margin: 2px 0 8px; font-size: 1rem; }
+  .board { background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 10px; }
+  .board.mine { border-color: #38bdf8; }
+  .brow { display: grid; grid-template-columns: 1.7fr .55fr 1fr 1.05fr 1.1fr .62fr .95fr .95fr; gap: 4px; margin-bottom: 4px; }
+  .brow:last-child { margin-bottom: 0; }
+  .cell { border-radius: 6px; padding: 5px 3px; font-size: .72rem; line-height: 1.25; text-align: center; background: #7f1d1d; color: #fecaca; display: flex; align-items: center; justify-content: center; word-break: break-word; min-height: 34px; }
+  .cell.ok { background: #15803d; color: #dcfce7; }
+  .cell.part { background: #d97706; color: #fff7ed; }
+  .cell.head { background: transparent; color: #94a3b8; font-weight: 700; min-height: 0; padding: 2px 3px; }
+  .cell .arr { font-weight: 800; margin-left: 2px; }
+  @keyframes cellIn { from { transform: rotateX(90deg); opacity: 0; } to { transform: rotateX(0deg); opacity: 1; } }
+  .cell.flip { animation: cellIn .35s ease both; }
+  .hempty { color: #64748b; font-size: .92rem; padding: 4px 2px; }
+  .legend { color: #94a3b8; font-size: .9rem; margin: 0 0 12px; }
+  #turnLine { font-weight: 700; color: #facc15; margin-bottom: 6px; }
+  #countLine { font-weight: 600; margin-bottom: 12px; }
+</style>
+</head>
+<body>
+<main>
+  <h1><img class="title-logo" src="logo.svg" alt="gemgem">🏴‍☠️ Đoán Nhân Vật</h1>
+  <p class="sub">Mỗi người bí mật chọn một nhân vật One Piece, rồi thay nhau đoán nhân vật của đối thủ. Mỗi lượt đoán được chấm 8 thuộc tính: xanh lá = khớp, cam = trái ác quỷ cùng hệ khác tên, đỏ = khác; mũi tên ↑/↓ ở Truy nã, Chiều cao và Arc đầu cho biết nhân vật bí mật cao hơn/thấp hơn (hoặc xuất hiện muộn/sớm hơn). Ai đoán trúng với ít lượt hơn là thắng — nhưng người đi sau vẫn còn lượt gỡ hòa trong cùng vòng!</p>
+
+  <!-- Màn hình thiết lập khi mở trực tiếp không có tham số -->
+  <div id="setup" class="panel hidden">
+    <p><strong>Chơi online 2 người:</strong> tạo phòng để nhận mã phòng và link mời, hoặc nhập mã phòng của bạn bè để tham gia.</p>
+    <div class="toolbar">
+      <button id="btnCreate" type="button">Tạo phòng mới</button>
+    </div>
+    <div class="toolbar">
+      <input type="text" id="joinCode" placeholder="Nhập mã phòng, ví dụ DAB12C" maxlength="8" size="18" style="text-transform:uppercase;">
+      <button id="btnJoin" type="button" class="secondary">Vào phòng</button>
+    </div>
+    <div class="toolbar">
+      <a class="btn secondary" href="nhanvat.html?local=1">Chơi 2 người trên cùng máy</a>
+      <a class="btn secondary" href="index.html">Về trang chủ</a>
+    </div>
+  </div>
+
+  <!-- Thông tin phòng / chờ đối thủ -->
+  <div id="roomInfo" class="panel hidden">
+    <div>Mã phòng: <span class="roomcode" id="roomCodeText"></span></div>
+    <p id="shareText" style="margin:8px 0;">Gửi link mời này cho đối thủ:</p>
+    <div class="toolbar">
+      <button id="btnCopy" type="button">Sao chép link mời</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div id="status">Đang khởi tạo…</div>
+    <div id="statusSub" class="small"></div>
+    <div id="scoreLine" class="small hidden" style="margin-top:6px;font-weight:600;color:#facc15;"></div>
+    <div class="toolbar">
+      <button id="btnRestart" type="button" class="secondary">Ván mới</button>
+      <button id="btnChangeName" type="button" class="secondary">✏️ Đổi tên</button>
+      <a class="btn secondary" href="index.html">Về trang chủ</a>
+    </div>
+  </div>
+
+  <!-- Khu vực chọn nhân vật bí mật (chỉ hiện ở giai đoạn chọn) -->
+  <div id="pickPanel" class="panel hidden">
+    <div><strong>🔒 Chọn nhân vật bí mật của bạn</strong> — tìm theo tên rồi bấm vào ô nhân vật, sau đó khóa lại. Nhân vật này chỉ nằm trên máy của bạn, đối thủ không bao giờ nhìn thấy cho tới khi ván kết thúc.</div>
+    <input type="text" id="pickSearch" class="pickSearch" placeholder="🔎 Tìm nhân vật… (ví dụ: Luffy, Ace, Hancock)" autocomplete="off">
+    <div id="pickGrid" class="pickGrid"></div>
+    <div style="text-align:center;margin-top:12px;">
+      <button id="btnRandomPick" type="button" class="secondary">🎲 Ngẫu nhiên</button>
+      <button id="btnLockPick" type="button">🔒 Khóa nhân vật</button>
+    </div>
+    <div id="myPickLine"></div>
+    <div id="pickStatusLine" class="small" style="text-align:center;margin-top:4px;"></div>
+  </div>
+
+  <!-- Khu vực đoán + lịch sử -->
+  <div id="playPanel" class="panel hidden">
+    <div id="turnLine"></div>
+    <div id="countLine"></div>
+    <p class="legend">Chú thích: <span style="color:#4ade80;">■</span> khớp · <span style="color:#fbbf24;">■</span> trái ác quỷ cùng hệ, khác tên · <span style="color:#f87171;">■</span> khác · ↑ bí mật cao/lớn/muộn hơn · ↓ bí mật thấp/nhỏ/sớm hơn lượt đoán.</p>
+    <div id="myPickPlayLine" class="small" style="margin-bottom:10px;"></div>
+    <div id="guessArea">
+      <div><strong>🔍 Đoán nhân vật của đối thủ</strong> — gõ tên để tìm, bấm chọn một nhân vật rồi bấm Đoán:</div>
+      <div class="acWrap">
+        <input type="text" id="guessSearch" placeholder="🔎 Gõ tên nhân vật…" autocomplete="off">
+        <div id="guessList" class="acList hidden"></div>
+      </div>
+      <div id="guessChosen"></div>
+      <div style="text-align:center;margin-top:8px;">
+        <button id="btnGuess" type="button">🔍 Đoán</button>
+      </div>
+      <div id="guessHint" class="small" style="text-align:center;margin-top:6px;"></div>
+    </div>
+    <h3 style="margin:18px 0 10px;">📜 Lịch sử đoán</h3>
+    <div class="boardBlock">
+      <h3 id="histTitleA"></h3>
+      <div class="board" id="boardA"><div id="histBodyA"></div></div>
+    </div>
+    <div class="boardBlock">
+      <h3 id="histTitleB"></h3>
+      <div class="board" id="boardB"><div id="histBodyB"></div></div>
+    </div>
+  </div>
+</main>
+
+  <!-- Popup đếm ngược: chờ cả hai người chơi sẵn sàng -->
+  <div id="readyOverlay" class="overlay hidden">
+    <div class="modal">
+      <h2>Cả hai người chơi đã vào phòng!</h2>
+      <div id="readyCountdown" class="countdown">30</div>
+      <p id="readyTimeout" class="timeout-text hidden">Hết 30 giây — ván sẽ bắt đầu ngay khi cả hai cùng sẵn sàng.</p>
+      <div class="ready-lines">
+        <div id="myReadyLine">Bạn: Chưa sẵn sàng</div>
+        <div id="oppReadyLine">Đối thủ: Chưa sẵn sàng</div>
+      </div>
+      <button id="btnReady" type="button">✅ Sẵn sàng</button>
+    </div>
+  </div>
+
+  <!-- Popup thông báo kết thúc ván -->
+  <div id="endOverlay" class="overlay hidden">
+    <div class="modal">
+      <h2 id="endTitle">🏆 Thắng!</h2>
+      <p id="endReason"></p>
+      <p id="endSecrets"></p>
+      <p id="endCounts"></p>
+      <p id="endScore"></p>
+      <div class="toolbar" style="justify-content:center;">
+        <button id="btnEndRematch" type="button">Ván mới</button>
+        <button id="btnEndClose" type="button" class="secondary">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Màn che chuyền máy (chế độ cùng máy) -->
+  <div id="coverOverlay" class="overlay hidden">
+    <div class="modal">
+      <h2 id="coverTitle">Đưa máy cho Người chơi 1</h2>
+      <p id="coverText"></p>
+      <button id="btnCover" type="button">Mở phần của tôi</button>
+    </div>
+  </div>
+
+  <!-- Popup nhập tên hiển thị (lần đầu truy cập / khi bấm Đổi tên) -->
+  <div id="nameOverlay" class="overlay hidden">
+    <div class="modal">
+      <h2>👤 Tên của bạn</h2>
+      <p>Nhập tên hiển thị khi chơi online. Tên được lưu vĩnh viễn trên trình duyệt này.</p>
+      <div class="toolbar" style="justify-content:center;">
+        <input type="text" id="nameInput" placeholder="Tên của bạn" maxlength="24" size="22">
+      </div>
+      <div class="toolbar" style="justify-content:center;">
+        <button id="btnNameDice" type="button" class="secondary">🎲 Tên ngẫu nhiên</button>
+        <button id="btnNameSave" type="button">Lưu tên</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+(function () {
+  'use strict';
+
+  // ---------- Dữ liệu nhân vật (tự biên soạn cho gemgem) ----------
+  // arc = chỉ số arc xuất hiện đầu tiên trong mảng ARCS dưới đây.
+  // img: đường dẫn ảnh nếu có (để trống = dùng ô emoji).
+  var ARCS = [null,
+    'Romance Dawn', 'Orange Town', 'Syrup Village', 'Baratie', 'Arlong Park',
+    'Loguetown', 'Alabasta', 'Skypiea', 'Enies Lobby', 'Thriller Bark',
+    'Sabaody', 'Amazon Lily', 'Impel Down', 'Marineford', 'Đảo Người Cá',
+    'Punk Hazard', 'Dressrosa', 'Whole Cake', 'Wano'];
+  var CHARS = [
+    { id: 'luffy', name: 'Monkey D. Luffy', emoji: '🍖', gender: 'Nam', aff: 'Mũ Rơm', fruit: 'Gomu Gomu', ftype: 'Zoan', bounty: 3000000000, height: 174, origin: 'East Blue', arc: 1, img: '' },
+    { id: 'zoro', name: 'Roronoa Zoro', emoji: '⚔️', gender: 'Nam', aff: 'Mũ Rơm', fruit: '', ftype: 'Không', bounty: 1111000000, height: 181, origin: 'East Blue', arc: 1, img: '' },
+    { id: 'nami', name: 'Nami', emoji: '🍊', gender: 'Nữ', aff: 'Mũ Rơm', fruit: '', ftype: 'Không', bounty: 366000000, height: 170, origin: 'East Blue', arc: 2, img: '' },
+    { id: 'usopp', name: 'Usopp', emoji: '🎯', gender: 'Nam', aff: 'Mũ Rơm', fruit: '', ftype: 'Không', bounty: 500000000, height: 176, origin: 'East Blue', arc: 3, img: '' },
+    { id: 'sanji', name: 'Sanji', emoji: '🍳', gender: 'Nam', aff: 'Mũ Rơm', fruit: '', ftype: 'Không', bounty: 1032000000, height: 180, origin: 'North Blue', arc: 4, img: '' },
+    { id: 'chopper', name: 'Tony Tony Chopper', emoji: '🦌', gender: 'Nam', aff: 'Mũ Rơm', fruit: 'Hito Hito', ftype: 'Zoan', bounty: 1000, height: 90, origin: 'Grand Line', arc: 7, img: '' },
+    { id: 'robin', name: 'Nico Robin', emoji: '🌸', gender: 'Nữ', aff: 'Mũ Rơm', fruit: 'Hana Hana', ftype: 'Paramecia', bounty: 930000000, height: 188, origin: 'West Blue', arc: 7, img: '' },
+    { id: 'franky', name: 'Franky', emoji: '🤖', gender: 'Nam', aff: 'Mũ Rơm', fruit: '', ftype: 'Không', bounty: 394000000, height: 240, origin: 'South Blue', arc: 9, img: '' },
+    { id: 'brook', name: 'Brook', emoji: '🎻', gender: 'Nam', aff: 'Mũ Rơm', fruit: 'Yomi Yomi', ftype: 'Paramecia', bounty: 383000000, height: 277, origin: 'West Blue', arc: 10, img: '' },
+    { id: 'jinbe', name: 'Jinbe', emoji: '🦈', gender: 'Nam', aff: 'Mũ Rơm', fruit: '', ftype: 'Không', bounty: 1100000000, height: 301, origin: 'Đảo Người Cá', arc: 13, img: '' },
+    { id: 'kaido', name: 'Kaido', emoji: '🐉', gender: 'Nam', aff: 'Bách Thú', fruit: 'Uo Uo', ftype: 'Zoan', bounty: 4611100000, height: 710, origin: 'Grand Line', arc: 17, img: '' },
+    { id: 'bigmom', name: 'Charlotte Linlin (Big Mom)', emoji: '🍰', gender: 'Nữ', aff: 'Big Mom', fruit: 'Soru Soru', ftype: 'Paramecia', bounty: 4388000000, height: 880, origin: 'Grand Line', arc: 18, img: '' },
+    { id: 'shanks', name: 'Shanks', emoji: '🍶', gender: 'Nam', aff: 'Tóc Đỏ', fruit: '', ftype: 'Không', bounty: 4048900000, height: 199, origin: 'West Blue', arc: 1, img: '' },
+    { id: 'whitebeard', name: 'Edward Newgate (Râu Trắng)', emoji: '🌊', gender: 'Nam', aff: 'Râu Trắng', fruit: 'Gura Gura', ftype: 'Paramecia', bounty: 5046000000, height: 666, origin: 'Tân Thế Giới', arc: 8, img: '' },
+    { id: 'blackbeard', name: 'Marshall D. Teach (Râu Đen)', emoji: '🌑', gender: 'Nam', aff: 'Râu Đen', fruit: 'Yami Yami', ftype: 'Logia', bounty: 3996000000, height: 344, origin: 'Grand Line', arc: 8, img: '' },
+    { id: 'ace', name: 'Portgas D. Ace', emoji: '🔥', gender: 'Nam', aff: 'Râu Trắng', fruit: 'Mera Mera', ftype: 'Logia', bounty: 550000000, height: 185, origin: 'South Blue', arc: 7, img: '' },
+    { id: 'marco', name: 'Marco', emoji: '🐦', gender: 'Nam', aff: 'Râu Trắng', fruit: 'Tori Tori', ftype: 'Zoan', bounty: 1374000000, height: 203, origin: 'Tân Thế Giới', arc: 8, img: '' },
+    { id: 'katakuri', name: 'Charlotte Katakuri', emoji: '🍩', gender: 'Nam', aff: 'Big Mom', fruit: 'Mochi Mochi', ftype: 'Paramecia', bounty: 1057000000, height: 509, origin: 'Grand Line', arc: 18, img: '' },
+    { id: 'king', name: 'King', emoji: '🦖', gender: 'Nam', aff: 'Bách Thú', fruit: 'Ryu Ryu', ftype: 'Zoan', bounty: 1390000000, height: 613, origin: 'Grand Line', arc: 19, img: '' },
+    { id: 'buggy', name: 'Buggy', emoji: '🤡', gender: 'Nam', aff: 'Cross Guild', fruit: 'Bara Bara', ftype: 'Paramecia', bounty: 3189000000, height: 192, origin: 'Grand Line', arc: 2, img: '' },
+    { id: 'mihawk', name: 'Dracule Mihawk', emoji: '🗡️', gender: 'Nam', aff: 'Cross Guild', fruit: '', ftype: 'Không', bounty: 3590000000, height: 198, origin: 'Không rõ', arc: 4, img: '' },
+    { id: 'crocodile', name: 'Crocodile', emoji: '🐊', gender: 'Nam', aff: 'Cross Guild', fruit: 'Suna Suna', ftype: 'Logia', bounty: 1965000000, height: 253, origin: 'Không rõ', arc: 7, img: '' },
+    { id: 'akainu', name: 'Sakazuki (Akainu)', emoji: '🌋', gender: 'Nam', aff: 'Hải Quân', fruit: 'Magu Magu', ftype: 'Logia', bounty: 0, height: 306, origin: 'North Blue', arc: 9, img: '' },
+    { id: 'aokiji', name: 'Kuzan (Aokiji)', emoji: '🧊', gender: 'Nam', aff: 'Râu Đen', fruit: 'Hie Hie', ftype: 'Logia', bounty: 0, height: 298, origin: 'South Blue', arc: 9, img: '' },
+    { id: 'kizaru', name: 'Borsalino (Kizaru)', emoji: '💡', gender: 'Nam', aff: 'Hải Quân', fruit: 'Pika Pika', ftype: 'Logia', bounty: 0, height: 302, origin: 'North Blue', arc: 11, img: '' },
+    { id: 'garp', name: 'Monkey D. Garp', emoji: '👊', gender: 'Nam', aff: 'Hải Quân', fruit: '', ftype: 'Không', bounty: 0, height: 287, origin: 'East Blue', arc: 9, img: '' },
+    { id: 'sengoku', name: 'Sengoku', emoji: '🐐', gender: 'Nam', aff: 'Hải Quân', fruit: 'Hito Hito (Phật)', ftype: 'Zoan', bounty: 0, height: 278, origin: 'Không rõ', arc: 8, img: '' },
+    { id: 'smoker', name: 'Smoker', emoji: '💨', gender: 'Nam', aff: 'Hải Quân', fruit: 'Moku Moku', ftype: 'Logia', bounty: 0, height: 209, origin: 'Không rõ', arc: 6, img: '' },
+    { id: 'koby', name: 'Koby', emoji: '🌷', gender: 'Nam', aff: 'Hải Quân', fruit: '', ftype: 'Không', bounty: 0, height: 167, origin: 'East Blue', arc: 1, img: '' },
+    { id: 'law', name: 'Trafalgar Law', emoji: '🫀', gender: 'Nam', aff: 'Heart', fruit: 'Ope Ope', ftype: 'Paramecia', bounty: 3000000000, height: 191, origin: 'North Blue', arc: 11, img: '' },
+    { id: 'kidd', name: 'Eustass Kid', emoji: '🧲', gender: 'Nam', aff: 'Kid', fruit: 'Jiki Jiki', ftype: 'Paramecia', bounty: 3000000000, height: 205, origin: 'South Blue', arc: 11, img: '' },
+    { id: 'sabo', name: 'Sabo', emoji: '🎩', gender: 'Nam', aff: 'Cách Mạng', fruit: 'Mera Mera', ftype: 'Logia', bounty: 602000000, height: 187, origin: 'East Blue', arc: 14, img: '' },
+    { id: 'dragon', name: 'Monkey D. Dragon', emoji: '🐲', gender: 'Nam', aff: 'Cách Mạng', fruit: '', ftype: 'Không', bounty: 0, height: 256, origin: 'East Blue', arc: 6, img: '' },
+    { id: 'hancock', name: 'Boa Hancock', emoji: '🐍', gender: 'Nữ', aff: 'Kuja', fruit: 'Mero Mero', ftype: 'Paramecia', bounty: 1659000000, height: 191, origin: 'Grand Line', arc: 12, img: '' },
+    { id: 'doflamingo', name: 'Donquixote Doflamingo', emoji: '🦩', gender: 'Nam', aff: 'Donquixote', fruit: 'Ito Ito', ftype: 'Paramecia', bounty: 340000000, height: 305, origin: 'North Blue', arc: 8, img: '' },
+    { id: 'yamato', name: 'Yamato', emoji: '🐺', gender: 'Nữ', aff: 'Bách Thú', fruit: 'Inu Inu', ftype: 'Zoan', bounty: 0, height: 263, origin: 'Grand Line', arc: 19, img: '' },
+    { id: 'roger', name: 'Gol D. Roger', emoji: '👑', gender: 'Nam', aff: 'Roger', fruit: '', ftype: 'Không', bounty: 5564800000, height: 274, origin: 'East Blue', arc: 1, img: '' },
+    { id: 'rayleigh', name: 'Silvers Rayleigh', emoji: '🥃', gender: 'Nam', aff: 'Roger', fruit: '', ftype: 'Không', bounty: 0, height: 188, origin: 'Không rõ', arc: 11, img: '' },
+    { id: 'oden', name: 'Kozuki Oden', emoji: '🍢', gender: 'Nam', aff: 'Râu Trắng', fruit: '', ftype: 'Không', bounty: 0, height: 382, origin: 'Grand Line', arc: 19, img: '' },
+    { id: 'vivi', name: 'Nefertari Vivi', emoji: '🦚', gender: 'Nữ', aff: 'Alabasta', fruit: '', ftype: 'Không', bounty: 0, height: 169, origin: 'Grand Line', arc: 7, img: '' },
+    { id: 'perona', name: 'Perona', emoji: '👻', gender: 'Nữ', aff: 'Thriller Bark', fruit: 'Horo Horo', ftype: 'Paramecia', bounty: 0, height: 160, origin: 'Không rõ', arc: 10, img: '' },
+    { id: 'bartolomeo', name: 'Bartolomeo', emoji: '🛡️', gender: 'Nam', aff: 'Hạm đội Mũ Rơm', fruit: 'Bari Bari', ftype: 'Paramecia', bounty: 200000000, height: 220, origin: 'East Blue', arc: 17, img: '' },
+    { id: 'bonney', name: 'Jewelry Bonney', emoji: '🍕', gender: 'Nữ', aff: 'Bonney', fruit: 'Toshi Toshi', ftype: 'Paramecia', bounty: 320000000, height: 179, origin: 'South Blue', arc: 11, img: '' },
+    { id: 'lucci', name: 'Rob Lucci', emoji: '🕊️', gender: 'Nam', aff: 'CP0', fruit: 'Neko Neko', ftype: 'Zoan', bounty: 0, height: 212, origin: 'Grand Line', arc: 9, img: '' },
+    { id: 'enel', name: 'Enel', emoji: '⚡', gender: 'Nam', aff: 'Skypiea', fruit: 'Goro Goro', ftype: 'Logia', bounty: 0, height: 266, origin: 'Đảo Trời', arc: 8, img: '' },
+    { id: 'moria', name: 'Gecko Moria', emoji: '🦇', gender: 'Nam', aff: 'Thriller Bark', fruit: 'Kage Kage', ftype: 'Paramecia', bounty: 320000000, height: 692, origin: 'West Blue', arc: 10, img: '' },
+    { id: 'kuma', name: 'Bartholomew Kuma', emoji: '🐾', gender: 'Nam', aff: 'Cách Mạng', fruit: 'Nikyu Nikyu', ftype: 'Paramecia', bounty: 296000000, height: 689, origin: 'South Blue', arc: 8, img: '' },
+    { id: 'fujitora', name: 'Issho (Fujitora)', emoji: '🎲', gender: 'Nam', aff: 'Hải Quân', fruit: 'Zushi Zushi', ftype: 'Paramecia', bounty: 0, height: 270, origin: 'Không rõ', arc: 17, img: '' }
+  ];
+  var CHAR_BY_ID = {};
+  CHARS.forEach(function (c) { CHAR_BY_ID[c.id] = c; });
+  function charById(id) { return (typeof id === 'string' && CHAR_BY_ID[id]) ? CHAR_BY_ID[id] : null; }
+  function charLabel(id) {
+    var c = charById(id);
+    return c ? (c.emoji + ' ' + c.name) : '—';
+  }
+  function fmtBounty(n) {
+    if (!n) return '—';
+    return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  }
+
+  var params = new URLSearchParams(location.search);
+  var roomCode = (params.get('room') || '').toUpperCase();
+  var isHost = params.get('host') === '1';
+  var isLocal = params.get('local') === '1';
+  var online = !isLocal && !!roomCode;
+
+  // ---------- Phần tử DOM ----------
+  function el(id) { return document.getElementById(id); }
+  var statusEl = el('status'), statusSubEl = el('statusSub'), scoreEl = el('scoreLine');
+  var roomInfoEl = el('roomInfo'), roomCodeText = el('roomCodeText'), btnCopy = el('btnCopy');
+  var setupEl = el('setup'), btnRestart = el('btnRestart'), btnChangeName = el('btnChangeName');
+  var pickPanel = el('pickPanel'), pickSearch = el('pickSearch'), pickGrid = el('pickGrid');
+  var btnRandomPick = el('btnRandomPick'), btnLockPick = el('btnLockPick');
+  var myPickLine = el('myPickLine'), pickStatusLine = el('pickStatusLine');
+  var playPanel = el('playPanel'), turnLineEl = el('turnLine'), countLineEl = el('countLine');
+  var myPickPlayLine = el('myPickPlayLine');
+  var guessArea = el('guessArea'), guessSearch = el('guessSearch'), guessList = el('guessList');
+  var guessChosenEl = el('guessChosen'), btnGuess = el('btnGuess'), guessHint = el('guessHint');
+  var boardA = el('boardA'), histTitleA = el('histTitleA'), histBodyA = el('histBodyA');
+  var boardB = el('boardB'), histTitleB = el('histTitleB'), histBodyB = el('histBodyB');
+  var readyOverlay = el('readyOverlay'), countdownEl = el('readyCountdown'), readyTimeoutEl = el('readyTimeout');
+  var myReadyLine = el('myReadyLine'), oppReadyLine = el('oppReadyLine'), btnReady = el('btnReady');
+  var endOverlay = el('endOverlay'), endTitleEl = el('endTitle'), endReasonEl = el('endReason');
+  var endSecretsEl = el('endSecrets'), endCountsEl = el('endCounts'), endScoreEl = el('endScore');
+  var btnEndRematch = el('btnEndRematch'), btnEndClose = el('btnEndClose');
+  var coverOverlay = el('coverOverlay'), coverTitleEl = el('coverTitle'), coverTextEl = el('coverText'), btnCover = el('btnCover');
+  var nameOverlay = el('nameOverlay'), nameInput = el('nameInput'), btnNameDice = el('btnNameDice'), btnNameSave = el('btnNameSave');
+
+  function setStatus(main, sub) {
+    statusEl.textContent = main;
+    statusSubEl.textContent = sub || '';
+  }
+
+  // ---------- Tên hiển thị (hồ sơ vĩnh viễn, key 'duo-profile') ----------
+  var myName = '', oppName = '', specNameHost = '', specNameGuest = '', nameGenerated = '';
+  function sanitizeName(s) { return String(s == null ? '' : s).trim().slice(0, 24); }
+  var NAME_ANIMALS = ['Chó', 'Mèo', 'Rùa', 'Gà', 'Vịt', 'Cá', 'Khỉ', 'Hổ', 'Thỏ', 'Heo', 'Bò', 'Dê', 'Ngựa', 'Chim', 'Ếch', 'Gấu'];
+  var NAME_DESCS = ['Đỏ', 'Xấu', 'Xanh', 'Nhanh', 'Lười', 'Béo', 'Dữ', 'Hiền', 'Ngầu', 'Khôn', 'Lém', 'Vui', 'Cao', 'Lạnh', 'Tếu', 'Gầy'];
+  function genRandomName() {
+    var a = NAME_ANIMALS[Math.floor(Math.random() * NAME_ANIMALS.length)];
+    var d = NAME_DESCS[Math.floor(Math.random() * NAME_DESCS.length)];
+    return a + ' ' + d + ' ' + (1 + Math.floor(Math.random() * 99));
+  }
+  function loadProfile() {
+    try {
+      var raw = localStorage.getItem('duo-profile');
+      if (!raw) return '';
+      var p = JSON.parse(raw);
+      return sanitizeName(p && p.name);
+    } catch (e) { return ''; }
+  }
+  function saveProfile() {
+    try { localStorage.setItem('duo-profile', JSON.stringify({ name: myName })); } catch (e) { /* bỏ qua */ }
+  }
+  function dispMy() { return myName || 'Bạn'; }
+  function dispOpp() { return oppName || 'Đối thủ'; }
+  function namesPayload() { return { host: isHost ? myName : oppName, guest: isHost ? oppName : myName }; }
+  function nameOfRole(role) {
+    if (isSpectator) return role === 'host' ? (specNameHost || 'Chủ phòng') : (specNameGuest || 'Khách');
+    return role === myRole() ? dispMy() : dispOpp();
+  }
+  function openNameModal() {
+    nameGenerated = myName || genRandomName();
+    nameInput.value = nameGenerated;
+    nameOverlay.classList.remove('hidden');
+  }
+  function saveNameFromModal() {
+    var v = sanitizeName(nameInput.value);
+    if (!v) v = nameGenerated || genRandomName();
+    myName = v;
+    saveProfile();
+    nameOverlay.classList.add('hidden');
+    updateScoreUI();
+    renderAll();
+    announceName();
+  }
+  function announceName() {
+    if (!online || isSpectator) return;
+    if (connected) sendMsg({ type: 'name', name: myName });
+    if (isHost) broadcastToSpectators({ type: 'names', names: namesPayload() });
+  }
+
+  // ---------- Logic thuần: chấm điểm một lượt đoán ----------
+  // Phản hồi gồm 8 trường theo thứ tự: [Nhân vật, Giới tính, Phe, Trái ác quỷ,
+  // Truy nã, Chiều cao, Quê hương, Arc đầu]. Mã hóa thành chuỗi 16 ký tự: mỗi
+  // trường là 1 ký tự trạng thái ('0' đỏ, '1' xanh, '2' cam — cam chỉ dành cho
+  // trái ác quỷ cùng hệ khác tên) + 1 ký tự mũi tên ('-' không có, 'u' = giá trị
+  // của nhân vật BÍ MẬT cao hơn/muộn hơn lượt đoán, 'd' = thấp hơn/sớm hơn).
+  // Nhân vật bí mật KHÔNG bao giờ rời máy của chủ nhân — chỉ chuỗi này là công khai.
+  function computeFeedback(secretId, guessId) {
+    var S = charById(secretId), G = charById(guessId);
+    if (!S || !G) return null;
+    var st = [], ar = [], i;
+    st[0] = (secretId === guessId) ? 1 : 0; ar[0] = '-';
+    st[1] = (S.gender === G.gender) ? 1 : 0; ar[1] = '-';
+    st[2] = (S.aff === G.aff) ? 1 : 0; ar[2] = '-';
+    var sHas = !!S.fruit, gHas = !!G.fruit;
+    if (!sHas && !gHas) st[3] = 1;
+    else if (sHas && gHas && S.fruit === G.fruit) st[3] = 1;
+    else if (sHas && gHas && S.ftype === G.ftype) st[3] = 2;
+    else st[3] = 0;
+    ar[3] = '-';
+    if (S.bounty === G.bounty) { st[4] = 1; ar[4] = '-'; }
+    else if (S.bounty === 0 || G.bounty === 0) { st[4] = 0; ar[4] = '-'; }
+    else { st[4] = 0; ar[4] = S.bounty > G.bounty ? 'u' : 'd'; }
+    if (S.height === G.height) { st[5] = 1; ar[5] = '-'; }
+    else { st[5] = 0; ar[5] = S.height > G.height ? 'u' : 'd'; }
+    st[6] = (S.origin === G.origin) ? 1 : 0; ar[6] = '-';
+    if (S.arc === G.arc) { st[7] = 1; ar[7] = '-'; }
+    else { st[7] = 0; ar[7] = S.arc > G.arc ? 'u' : 'd'; }
+    var out = '';
+    for (i = 0; i < 8; i++) out += String(st[i]) + ar[i];
+    return out;
+  }
+  function isValidPattern(p) { return typeof p === 'string' && /^([012][-ud]){8}$/.test(p); }
+  function isCompletePattern(p) { return typeof p === 'string' && p.charAt(0) === '1'; }
+  function alreadyGuessed(entries, charId) {
+    return (entries || []).some(function (e) { return e.c === charId; });
+  }
+
+  // ---------- Trạng thái ván (online) ----------
+  // phase: 'waiting' (sảnh) | 'ready' (popup sẵn sàng) | 'setup' (chọn nhân vật) | 'guessing' (đoán)
+  var phase = 'waiting';
+  var gameOver = false;
+  var myReady = false, oppReady = false;
+  var countdownLeft = 30, countdownTimer = null;
+  var mySecret = null;        // nhân vật bí mật của MÌNH — chỉ nằm trên máy này cho tới lúc hết ván
+  var mySetDone = false;
+  var secretSent = false;     // đã gửi nhân vật của mình cho host ở bước lộ bài cuối ván chưa
+  var pendingGuess = null;    // lượt đoán của mình đang chờ phản hồi/trạng thái mới
+  var pub = null;             // trạng thái CÔNG KHAI do host giữ & phát cho mọi người (không chứa nhân vật bí mật)
+  var gameToken = null;
+  var score = { host: 0, guest: 0, draws: 0 };
+  var scoreCounted = false;
+  var matchActive = false;    // ván đang diễn ra (người vào lại giữa ván chỉ được xem)
+  // Chỉ phía host dùng:
+  var gamesStarted = 0, lastFirst = null, firstRole = null;
+  var guestEndPick = null, revealTimer = null;
+
+  // ---------- Trạng thái khán giả ----------
+  var isSpectator = false;
+  var specReady = { host: false, guest: false };
+
+  // ---------- Trạng thái local (2 người cùng máy) ----------
+  var L = null; // { secrets:[id0,id1], setupFor, phase:'cover'|'setup'|'guessing'|'over', first, turn, round, firstCompleted, history:[[],[]], winner, reason, score:[w0,w1,draws] }
+  var coverNext = null; // { player: 0|1 }
+  var localGamesStarted = 0, lastLocalFirst = null;
+
+  // Lựa chọn đang thao tác trên giao diện (chưa khóa / chưa gửi)
+  var pickSel = null;   // nhân vật đang chọn ở panel chọn bí mật
+  var guessSel = null;  // nhân vật đang chọn để đoán
+  // Số lượt đã "thấy" của mỗi bảng — để chỉ chạy hiệu ứng lật ô cho hàng mới nhất
+  var histSeen = { host: 0, guest: 0 };
+  var histSeenLocal = [0, 0];
+
+  function myRole() { return isHost ? 'host' : 'guest'; }
+  function oppRole() { return isHost ? 'guest' : 'host'; }
+  function otherRole(r) { return r === 'host' ? 'guest' : 'host'; }
+
+  function genToken() {
+    var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    var t = '';
+    for (var i = 0; i < 10; i++) t += chars.charAt(Math.floor(Math.random() * chars.length));
+    return t;
+  }
+  function freshPub(first) {
+    return {
+      phase: 'setup',
+      setReady: { host: false, guest: false },
+      first: first, turn: first, round: 1, firstCompleted: false,
+      history: { host: [], guest: [] },
+      winner: null, reason: null, secrets: null
+    };
+  }
+  // Chuẩn hóa trạng thái nhận từ mạng: Firebase RTDB tự xóa mảng/đối tượng rỗng
+  // (bài học từ phỏm) nên history rỗng có thể biến mất — luôn dựng lại đủ trường.
+  function normalizeState(s) {
+    if (!s || typeof s !== 'object') return null;
+    function normHist(a) {
+      if (!Array.isArray(a)) return [];
+      var out = [];
+      a.forEach(function (e) {
+        if (e && charById(e.c) && isValidPattern(e.p)) out.push({ c: e.c, p: e.p });
+      });
+      return out;
+    }
+    return {
+      phase: (s.phase === 'guessing' || s.phase === 'over') ? s.phase : 'setup',
+      setReady: { host: !!(s.setReady && s.setReady.host), guest: !!(s.setReady && s.setReady.guest) },
+      first: s.first === 'guest' ? 'guest' : 'host',
+      turn: s.turn === 'guest' ? 'guest' : 'host',
+      round: (typeof s.round === 'number' && s.round >= 1) ? Math.floor(s.round) : 1,
+      firstCompleted: !!s.firstCompleted,
+      history: { host: normHist(s.history && s.history.host), guest: normHist(s.history && s.history.guest) },
+      winner: (s.winner === 'host' || s.winner === 'guest' || s.winner === 'draw') ? s.winner : null,
+      reason: s.reason || null,
+      secrets: (s.secrets && typeof s.secrets === 'object')
+        ? { host: charById(s.secrets.host) ? s.secrets.host : null, guest: charById(s.secrets.guest) ? s.secrets.guest : null } : null
+    };
+  }
+
+  // ---------- Tỉ số ----------
+  function updateScoreUI() {
+    if (!online) { scoreEl.classList.add('hidden'); return; }
+    scoreEl.classList.remove('hidden');
+    if (isSpectator) {
+      scoreEl.textContent = 'Tỉ số — ' + (specNameHost || 'Chủ phòng') + ' ' + score.host + ' : ' + score.guest + ' ' + (specNameGuest || 'Khách') + ' • Hòa: ' + score.draws;
+    } else {
+      var mine = isHost ? score.host : score.guest;
+      var theirs = isHost ? score.guest : score.host;
+      scoreEl.textContent = 'Tỉ số — ' + dispMy() + ' ' + mine + ' : ' + theirs + ' ' + dispOpp() + ' • Hòa: ' + score.draws;
+    }
+  }
+  function countScorePub(w) {
+    if (!online || scoreCounted) return;
+    scoreCounted = true;
+    if (w === 'draw') score.draws++; else score[w]++;
+    updateScoreUI();
+  }
+
+  // ---------- Vẽ panel chọn nhân vật ----------
+  function pickLockedNow() {
+    if (isLocal) return !(L && L.phase === 'setup');
+    return isSpectator || phase !== 'setup' || !pub || mySetDone;
+  }
+  function renderPickGrid() {
+    var q = (pickSearch.value || '').trim().toLowerCase();
+    var locked = pickLockedNow();
+    pickGrid.innerHTML = '';
+    var shown = 0;
+    CHARS.forEach(function (ch) {
+      if (q && ch.name.toLowerCase().indexOf(q) === -1) return;
+      shown++;
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'tile' + (pickSel === ch.id ? ' sel' : '');
+      b.disabled = locked;
+      if (ch.img) {
+        var im = document.createElement('img');
+        im.className = 'pic';
+        im.src = ch.img;
+        im.alt = ch.name;
+        b.appendChild(im);
+      } else {
+        var em = document.createElement('span');
+        em.className = 'emo';
+        em.textContent = ch.emoji;
+        b.appendChild(em);
+      }
+      var nm = document.createElement('span');
+      nm.className = 'nm';
+      nm.textContent = ch.name;
+      b.appendChild(nm);
+      b.addEventListener('click', function () {
+        pickSel = ch.id;
+        renderPickGrid();
+        updatePickUI();
+      });
+      pickGrid.appendChild(b);
+    });
+    if (!shown) {
+      var none = document.createElement('div');
+      none.className = 'hempty';
+      none.textContent = 'Không tìm thấy nhân vật nào khớp.';
+      pickGrid.appendChild(none);
+    }
+  }
+  function updatePickUI() {
+    var locked = pickLockedNow();
+    btnLockPick.disabled = locked || !pickSel;
+    btnRandomPick.disabled = locked;
+    pickSearch.disabled = locked;
+    btnLockPick.textContent = (!isLocal && mySetDone) ? '✅ Đã khóa — chờ đối thủ…' : '🔒 Khóa nhân vật';
+    if (isLocal) {
+      myPickLine.textContent = (L && L.phase === 'setup' && pickSel) ? ('Người chơi ' + (L.setupFor + 1) + ' đang chọn: ' + charLabel(pickSel)) : '';
+      pickStatusLine.textContent = L ? ('Người chơi ' + (L.setupFor + 1) + ' đang chọn nhân vật bí mật.') : '';
+      return;
+    }
+    if (mySetDone && mySecret) {
+      myPickLine.textContent = 'Nhân vật của bạn: ' + charLabel(mySecret);
+    } else {
+      myPickLine.textContent = pickSel ? ('Bạn đang chọn: ' + charLabel(pickSel)) : '';
+    }
+    if (pub) {
+      var mine = mySetDone ? (dispMy() + ': đã khóa nhân vật ✓') : (dispMy() + ': đang chọn…');
+      var theirs = pub.setReady[oppRole()] ? (dispOpp() + ': đã khóa nhân vật ✓') : (dispOpp() + ': đang chọn…');
+      pickStatusLine.textContent = mine + ' • ' + theirs;
+    } else {
+      pickStatusLine.textContent = '';
+    }
+  }
+  pickSearch.addEventListener('input', function () { renderPickGrid(); });
+  btnRandomPick.addEventListener('click', function () {
+    if (pickLockedNow()) return;
+    pickSel = CHARS[Math.floor(Math.random() * CHARS.length)].id;
+    pickSearch.value = '';
+    renderPickGrid();
+    updatePickUI();
+  });
+
+  // ---------- Vẽ bảng lịch sử đoán ----------
+  var HEAD_LABELS = ['Nhân vật', 'GT', 'Phe', 'Trái ác quỷ', 'Truy nã', 'Cao', 'Quê', 'Arc đầu'];
+  function fieldValues(ch) {
+    return [
+      ch.emoji + ' ' + ch.name,
+      ch.gender,
+      ch.aff,
+      ch.fruit ? ch.fruit : 'Không',
+      fmtBounty(ch.bounty),
+      ch.height + 'cm',
+      ch.origin,
+      ARCS[ch.arc] || ''
+    ];
+  }
+  function renderHistBody(container, entries, animateTop) {
+    container.innerHTML = '';
+    var head = document.createElement('div');
+    head.className = 'brow';
+    HEAD_LABELS.forEach(function (t) {
+      var c = document.createElement('div');
+      c.className = 'cell head';
+      c.textContent = t;
+      head.appendChild(c);
+    });
+    container.appendChild(head);
+    if (!entries || !entries.length) {
+      var e = document.createElement('div');
+      e.className = 'hempty';
+      e.textContent = 'Chưa đoán lượt nào.';
+      container.appendChild(e);
+      return;
+    }
+    // Hàng mới nhất lên trên cùng
+    for (var idx = entries.length - 1; idx >= 0; idx--) {
+      (function (en, isNewest) {
+        var ch = charById(en.c);
+        if (!ch) return;
+        var vals = fieldValues(ch);
+        var row = document.createElement('div');
+        row.className = 'brow';
+        for (var f = 0; f < 8; f++) {
+          var state = en.p.charAt(f * 2), arrow = en.p.charAt(f * 2 + 1);
+          var cell = document.createElement('div');
+          cell.className = 'cell' + (state === '1' ? ' ok' : (state === '2' ? ' part' : ''));
+          cell.textContent = vals[f];
+          if (arrow === 'u' || arrow === 'd') {
+            var a = document.createElement('span');
+            a.className = 'arr';
+            a.textContent = arrow === 'u' ? '↑' : '↓';
+            cell.appendChild(a);
+          }
+          if (animateTop && isNewest) {
+            cell.classList.add('flip');
+            cell.style.animationDelay = (f * 120) + 'ms';
+          }
+          row.appendChild(cell);
+        }
+        container.appendChild(row);
+      })(entries[idx], idx === entries.length - 1);
+    }
+  }
+  function reasonText(reason, firstName, secondName, winnerName, loserName, round, counts) {
+    if (reason === 'draw') return 'Cả hai cùng đoán trúng nhân vật của nhau trong vòng ' + round + ' — hòa!';
+    if (reason === 'firstwin') return firstName + ' đã đoán trúng nhân vật của ' + secondName + ' sau ' + counts.first + ' lượt đoán ở vòng ' + round + ', và ' + secondName + ' không gỡ hòa được ở lượt cuối của vòng.';
+    if (reason === 'secondwin') return winnerName + ' đã đoán trúng nhân vật của ' + loserName + ' sau ' + counts.winner + ' lượt đoán ở vòng ' + round + '.';
+    return winnerName + ' đã đoán trúng nhân vật của ' + loserName + '.';
+  }
+
+  // ---------- Popup kết thúc ván ----------
+  var endPopupKey = null, endPopupDismissed = false;
+  function hideEndPopup() {
+    endOverlay.classList.add('hidden');
+    endPopupKey = null;
+    endPopupDismissed = false;
+  }
+  function syncEndPopup() {
+    var key = null, title = '', reason = '', secretsLine = '', countsLine = '', scoreLine = '';
+    if (isLocal) {
+      if (!L || L.phase !== 'over') { if (endPopupKey !== null || !endOverlay.classList.contains('hidden')) hideEndPopup(); return; }
+      var n1 = 'Người chơi 1', n2 = 'Người chơi 2';
+      key = 'local' + localGamesStarted + '|' + L.winner;
+      var fN = L.first === 0 ? n1 : n2, sN = L.first === 0 ? n2 : n1;
+      var counts = { first: L.history[L.first].length, winner: L.winner === 'draw' ? 0 : L.history[L.winner].length };
+      if (L.winner === 'draw') {
+        title = '🤝 Hòa!';
+        reason = reasonText('draw', fN, sN, '', '', L.round, counts);
+      } else {
+        var wN = L.winner === 0 ? n1 : n2, lN = L.winner === 0 ? n2 : n1;
+        title = '🏆 ' + wN + ' thắng!';
+        reason = reasonText(L.reason, fN, sN, wN, lN, L.round, counts);
+      }
+      secretsLine = 'Nhân vật của ' + n1 + ': ' + charLabel(L.secrets[0]) + ' • Nhân vật của ' + n2 + ': ' + charLabel(L.secrets[1]);
+      countsLine = 'Lượt đoán — ' + n1 + ': ' + L.history[0].length + ' · ' + n2 + ': ' + L.history[1].length;
+      scoreLine = 'Tỉ số — ' + n1 + ' ' + L.score[0] + ' : ' + L.score[1] + ' ' + n2 + ' • Hòa: ' + L.score[2];
+    } else {
+      if (!pub || pub.phase !== 'over' || !pub.secrets) { if (endPopupKey !== null || !endOverlay.classList.contains('hidden')) hideEndPopup(); return; }
+      key = (gameToken || 'g') + '|' + pub.winner;
+      var counts2 = { first: pub.history[pub.first].length, winner: pub.winner === 'draw' ? 0 : pub.history[pub.winner].length };
+      if (pub.winner === 'draw') {
+        title = '🤝 Hòa!';
+        reason = reasonText('draw', nameOfRole(pub.first), nameOfRole(otherRole(pub.first)), '', '', pub.round, counts2);
+      } else {
+        title = '🏆 ' + nameOfRole(pub.winner) + ' thắng!';
+        reason = reasonText(pub.reason, nameOfRole(pub.first), nameOfRole(otherRole(pub.first)), nameOfRole(pub.winner), nameOfRole(otherRole(pub.winner)), pub.round, counts2);
+      }
+      secretsLine = 'Nhân vật của ' + nameOfRole('host') + ': ' + charLabel(pub.secrets.host) + ' • Nhân vật của ' + nameOfRole('guest') + ': ' + charLabel(pub.secrets.guest);
+      countsLine = 'Lượt đoán — ' + nameOfRole('host') + ': ' + pub.history.host.length + ' · ' + nameOfRole('guest') + ': ' + pub.history.guest.length;
+      scoreLine = scoreEl.textContent;
+    }
+    if (key !== endPopupKey) { endPopupKey = key; endPopupDismissed = false; }
+    if (endPopupDismissed) return;
+    endTitleEl.textContent = title;
+    endReasonEl.textContent = reason;
+    endSecretsEl.textContent = secretsLine;
+    endCountsEl.textContent = countsLine;
+    endScoreEl.textContent = scoreLine;
+    endScoreEl.style.display = scoreLine ? '' : 'none';
+    btnEndRematch.style.display = isSpectator ? 'none' : '';
+    endOverlay.classList.remove('hidden');
+  }
+  btnEndClose.addEventListener('click', function () { endPopupDismissed = true; endOverlay.classList.add('hidden'); });
+  btnEndRematch.addEventListener('click', function () { btnRestart.click(); });
+
+  // ---------- Vẽ toàn bộ theo trạng thái ----------
+  function renderAll() {
+    updateScoreUI();
+    if (isLocal) { renderLocal(); syncEndPopup(); return; }
+    if (!online) return;
+    // Panel chọn nhân vật: chỉ người chơi, ở giai đoạn chọn
+    var showPick = !isSpectator && phase === 'setup' && !!pub;
+    pickPanel.classList.toggle('hidden', !showPick);
+    if (showPick) { renderPickGrid(); updatePickUI(); }
+    // Panel chơi: hiện từ lúc chọn nhân vật tới hết ván; khán giả cũng xem được
+    var showPlay = !!pub && (phase === 'setup' || phase === 'guessing' || pub.phase === 'over');
+    playPanel.classList.toggle('hidden', !showPlay);
+    if (showPlay) renderPlayOnline();
+    syncEndPopup();
+  }
+  function renderPlayOnline() {
+    var roleA = isSpectator ? 'host' : myRole();
+    var roleB = otherRole(roleA);
+    histTitleA.textContent = 'Lượt đoán của ' + nameOfRole(roleA) + (pub.turn === roleA && pub.phase === 'guessing' ? ' • đang đoán' : '');
+    histTitleB.textContent = 'Lượt đoán của ' + nameOfRole(roleB) + (pub.turn === roleB && pub.phase === 'guessing' ? ' • đang đoán' : '');
+    boardA.classList.toggle('mine', !isSpectator && roleA === myRole());
+    boardB.classList.toggle('mine', !isSpectator && roleB === myRole());
+    var animA = pub.history[roleA].length > (histSeen[roleA] || 0);
+    var animB = pub.history[roleB].length > (histSeen[roleB] || 0);
+    renderHistBody(histBodyA, pub.history[roleA], animA);
+    renderHistBody(histBodyB, pub.history[roleB], animB);
+    histSeen[roleA] = pub.history[roleA].length;
+    histSeen[roleB] = pub.history[roleB].length;
+    myPickPlayLine.textContent = (!isSpectator && mySecret) ? ('Nhân vật bí mật của bạn: ' + charLabel(mySecret)) : '';
+    // Dòng đếm lượt đoán
+    if (isSpectator) {
+      countLineEl.textContent = nameOfRole('host') + ' đã đoán ' + pub.history.host.length + ' lượt · ' + nameOfRole('guest') + ' đã đoán ' + pub.history.guest.length + ' lượt';
+    } else {
+      countLineEl.textContent = 'Bạn đã đoán ' + pub.history[myRole()].length + ' lượt · Đối thủ đã đoán ' + pub.history[oppRole()].length + ' lượt';
+    }
+    // Khu vực đoán
+    var myTurn = !isSpectator && pub.phase === 'guessing' && pub.turn === myRole() && !pendingGuess && !gameOver;
+    guessArea.classList.toggle('hidden', isSpectator);
+    guessSearch.disabled = !myTurn;
+    btnGuess.disabled = !myTurn || !guessSel;
+    guessHint.textContent = pendingGuess ? 'Đã gửi lượt đoán — đang chờ phản hồi…' : guessHint.textContent;
+    if (!myTurn && !pendingGuess) renderGuessList();
+    // Dòng lượt đi
+    if (pub.phase === 'over') {
+      turnLineEl.textContent = pub.winner === 'draw' ? '🤝 Ván đấu kết thúc: hòa!' : ('🏆 Ván đấu kết thúc: ' + nameOfRole(pub.winner) + ' thắng!');
+    } else if (pub.phase === 'guessing') {
+      turnLineEl.textContent = '🎯 Vòng ' + pub.round + ' — lượt đoán của ' + nameOfRole(pub.turn) +
+        (pub.firstCompleted ? ' (lượt gỡ hòa!)' : '');
+    } else {
+      turnLineEl.textContent = '🔒 Đang chọn nhân vật bí mật…';
+    }
+    updateGameStatus();
+  }
+  function updateGameStatus() {
+    if (isSpectator) { spectatorStatus(); return; }
+    if (!pub) return;
+    if (pub.phase === 'over') {
+      if (pub.winner === 'draw') setStatus('🤝 Hòa ván này!', 'Cả hai cùng đoán trúng trong vòng ' + pub.round + '. Bấm "Ván mới" để chơi lại.');
+      else if (pub.winner === myRole()) setStatus('🎉 ' + dispMy() + ' thắng!', 'Bấm "Ván mới" để chơi lại.');
+      else setStatus(dispOpp() + ' thắng ván này.', 'Bấm "Ván mới" để chơi lại.');
+      return;
+    }
+    if (phase === 'setup') {
+      if (!mySetDone) setStatus('🔒 Hãy chọn nhân vật bí mật của bạn', 'Tìm và bấm vào một nhân vật trong lưới bên dưới rồi bấm "Khóa nhân vật". Nhân vật chỉ nằm trên máy của bạn.');
+      else setStatus('✅ Bạn đã khóa nhân vật xong!', 'Chờ ' + dispOpp() + ' khóa nhân vật xong là bắt đầu đoán.');
+      return;
+    }
+    if (phase === 'guessing') {
+      if (pub.firstCompleted) {
+        if (pub.turn === myRole()) setStatus('⚠️ ' + dispOpp() + ' đã đoán trúng nhân vật của bạn!', 'Đây là lượt gỡ hòa của bạn ở vòng ' + pub.round + ' — đoán trúng thì hòa, đoán trượt là thua ván này.');
+        else setStatus('🎉 Bạn đã đoán trúng nhân vật của ' + dispOpp() + '!', 'Chờ ' + dispOpp() + ' đoán lượt gỡ hòa ở vòng ' + pub.round + '…');
+      } else if (pub.turn === myRole()) {
+        setStatus('🔍 Lượt của bạn — đoán nhân vật của ' + dispOpp(), 'Gõ tên để tìm nhân vật, bấm chọn rồi bấm Đoán. Xanh lá = khớp, cam = trái ác quỷ cùng hệ khác tên, ↑/↓ = bí mật cao/thấp hơn. Vòng ' + pub.round + '.');
+      } else {
+        setStatus('Chờ ' + dispOpp() + ' đoán…', dispOpp() + ' đang đoán nhân vật của bạn. Vòng ' + pub.round + '.');
+      }
+    }
+  }
+  function spectatorStatus() {
+    if (!pub) {
+      if (phase === 'ready') {
+        setStatus('👁 Bạn đang xem ván này', 'Hai người chơi đang sẵn sàng (' + (specNameHost || 'Chủ phòng') + ': ' + (specReady.host ? 'đã sẵn sàng ✓' : 'chưa') + ', ' + (specNameGuest || 'Khách') + ': ' + (specReady.guest ? 'đã sẵn sàng ✓' : 'chưa') + ').');
+      } else {
+        setStatus('👁 Bạn đang xem ván này', 'Đang chờ ván đấu bắt đầu…');
+      }
+      return;
+    }
+    if (pub.phase === 'over') {
+      setStatus('👁 Bạn đang xem ván này', pub.winner === 'draw' ? 'Ván đấu đã kết thúc: hòa!' : ('Ván đấu đã kết thúc: ' + nameOfRole(pub.winner) + ' thắng.'));
+    } else if (pub.phase === 'setup') {
+      setStatus('👁 Bạn đang xem ván này', 'Hai người chơi đang chọn nhân vật bí mật (' + nameOfRole('host') + ': ' + (pub.setReady.host ? 'đã khóa ✓' : 'đang chọn…') + ', ' + nameOfRole('guest') + ': ' + (pub.setReady.guest ? 'đã khóa ✓' : 'đang chọn…') + '). Nhân vật của hai bên được giữ bí mật.');
+    } else {
+      setStatus('👁 Bạn đang xem ván này', 'Vòng ' + pub.round + ' — lượt đoán của ' + nameOfRole(pub.turn) + '.');
+    }
+  }
+
+  // ---------- Ô đoán: tìm kiếm + danh sách gợi ý ----------
+  function myGuessedIds() {
+    if (isLocal) return L ? L.history[L.turn].map(function (e) { return e.c; }) : [];
+    if (!pub || isSpectator) return [];
+    return pub.history[myRole()].map(function (e) { return e.c; });
+  }
+  function myOwnSecretId() {
+    if (isLocal) return L ? L.secrets[L.turn] : null;
+    return mySecret;
+  }
+  function renderGuessList() {
+    var q = (guessSearch.value || '').trim().toLowerCase();
+    var guessed = myGuessedIds();
+    var own = myOwnSecretId();
+    guessList.innerHTML = '';
+    var shown = 0;
+    CHARS.forEach(function (ch) {
+      if (guessed.indexOf(ch.id) !== -1) return;   // không đoán lại nhân vật đã đoán
+      if (ch.id === own) return;                    // không đoán nhân vật bí mật của chính mình
+      if (q && ch.name.toLowerCase().indexOf(q) === -1) return;
+      shown++;
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'acItem';
+      if (ch.img) {
+        var im = document.createElement('img');
+        im.className = 'pic';
+        im.src = ch.img;
+        im.alt = ch.name;
+        b.appendChild(im);
+      } else {
+        var em = document.createElement('span');
+        em.className = 'emo';
+        em.textContent = ch.emoji;
+        b.appendChild(em);
+      }
+      var nm = document.createElement('span');
+      nm.textContent = ch.name;
+      b.appendChild(nm);
+      b.addEventListener('click', function () { selectGuess(ch.id); });
+      guessList.appendChild(b);
+    });
+    if (!shown) {
+      var none = document.createElement('div');
+      none.className = 'acEmpty';
+      none.textContent = 'Không còn nhân vật nào khớp để đoán.';
+      guessList.appendChild(none);
+    }
+    guessList.classList.toggle('hidden', document.activeElement !== guessSearch && !guessSel);
+  }
+  function selectGuess(id) {
+    guessSel = id;
+    var ch = charById(id);
+    guessChosenEl.textContent = ch ? ('Bạn chọn: ' + ch.emoji + ' ' + ch.name) : '';
+    guessSearch.value = ch ? ch.name : '';
+    guessList.classList.add('hidden');
+    btnGuess.disabled = false;
+    guessHint.textContent = '';
+  }
+  guessSearch.addEventListener('input', function () {
+    guessSel = null;
+    guessChosenEl.textContent = '';
+    renderGuessList();
+    guessList.classList.remove('hidden');
+  });
+  guessSearch.addEventListener('focus', function () {
+    renderGuessList();
+    guessList.classList.remove('hidden');
+  });
+  guessSearch.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Enter') {
+      var first = guessList.querySelector('.acItem');
+      if (first) first.click();
+    }
+  });
+  document.addEventListener('click', function (ev) {
+    if (!guessArea.contains(ev.target)) guessList.classList.add('hidden');
+  });
+
+  // ---------- Giai đoạn sẵn sàng (online) ----------
+  function updateReadyUI() {
+    myReadyLine.textContent = myReady ? (dispMy() + ' đã sẵn sàng ✓') : ('Chờ ' + dispMy() + ' sẵn sàng…');
+    oppReadyLine.textContent = oppReady ? (dispOpp() + ' đã sẵn sàng ✓') : ('Chờ ' + dispOpp() + ' sẵn sàng…');
+    btnReady.disabled = myReady;
+    btnReady.textContent = myReady ? ('Đã sẵn sàng — chờ ' + dispOpp() + '…') : '✅ Sẵn sàng';
+  }
+  function stopCountdown() {
+    if (countdownTimer) { clearInterval(countdownTimer); countdownTimer = null; }
+  }
+  function startCountdown() {
+    stopCountdown();
+    countdownEl.textContent = String(countdownLeft);
+    countdownTimer = setInterval(function () {
+      countdownLeft--;
+      if (countdownLeft <= 0) {
+        countdownLeft = 0;
+        stopCountdown();
+        countdownEl.classList.add('hidden');
+        readyTimeoutEl.classList.remove('hidden');
+      }
+      countdownEl.textContent = String(countdownLeft);
+    }, 1000);
+  }
+  function enterReadyPhase() {
+    phase = 'ready';
+    myReady = false;
+    oppReady = false;
+    countdownLeft = 30;
+    readyTimeoutEl.classList.add('hidden');
+    countdownEl.classList.remove('hidden');
+    updateReadyUI();
+    readyOverlay.classList.remove('hidden');
+    startCountdown();
+    setStatus('Cả hai người chơi đã vào phòng!', 'Bấm "Sẵn sàng" trong cửa sổ đếm ngược để bắt đầu ván đấu.');
+    renderAll();
+  }
+  // Cả hai cùng sẵn sàng → bắt đầu giai đoạn chọn nhân vật. Host quyết định
+  // người đoán trước: ván đầu của trận bốc thăm, các ván sau luân phiên.
+  function maybeStartSetup() {
+    if (phase !== 'ready' || !myReady || !oppReady) return;
+    stopCountdown();
+    readyOverlay.classList.add('hidden');
+    if (isHost) {
+      firstRole = gamesStarted === 0 ? (Math.random() < 0.5 ? 'host' : 'guest') : otherRole(lastFirst);
+      lastFirst = firstRole;
+      gamesStarted++;
+      gameToken = genToken();
+      scoreCounted = false;
+      pub = freshPub(firstRole);
+      matchActive = true;
+      mySecret = null; mySetDone = false; secretSent = false; pendingGuess = null;
+      pickSel = null; guessSel = null;
+      histSeen = { host: 0, guest: 0 };
+      guestEndPick = null;
+      if (revealTimer) { clearTimeout(revealTimer); revealTimer = null; }
+      phase = 'setup';
+      var msg = { type: 'setup', state: pub, token: gameToken, score: score, names: namesPayload() };
+      sendMsg(msg);
+      broadcastToSpectators(msg);
+      setStatus('Cả hai đã sẵn sàng! Hãy chọn nhân vật bí mật.', '');
+    }
+    renderAll();
+  }
+  btnReady.addEventListener('click', function () {
+    if (isLocal || isSpectator || phase !== 'ready' || myReady) return;
+    myReady = true;
+    sendMsg({ type: 'ready' });
+    if (isHost) broadcastToSpectators({ type: 'ready', by: 'host' });
+    updateReadyUI();
+    maybeStartSetup();
+  });
+
+  // ---------- Chọn nhân vật & đoán (online) ----------
+  function confirmPick() {
+    if (!pickSel || !charById(pickSel)) {
+      pickStatusLine.textContent = 'Hãy bấm chọn một nhân vật trong lưới trước đã.';
+      return;
+    }
+    if (isLocal) { localConfirmPick(); return; }
+    if (isSpectator || phase !== 'setup' || !pub || mySetDone) return;
+    mySecret = pickSel;
+    mySetDone = true;
+    pickSearch.value = '';
+    if (isHost) {
+      pub.setReady.host = true;
+      afterSetReady();
+    } else {
+      sendMsg({ type: 'setpick', set: true }); // CHỈ gửi cờ "đã khóa" — tuyệt đối không gửi nhân vật
+    }
+    renderAll();
+  }
+  btnLockPick.addEventListener('click', confirmPick);
+  function afterSetReady() {
+    maybeStartGuessing();
+    broadcastState();
+    renderAll();
+  }
+  function maybeStartGuessing() {
+    if (!pub || pub.phase !== 'setup') return;
+    if (pub.setReady.host && pub.setReady.guest) {
+      pub.phase = 'guessing';
+      pub.turn = pub.first;
+    }
+  }
+  function submitGuess() {
+    if (!guessSel || !charById(guessSel)) {
+      guessHint.textContent = 'Hãy chọn một nhân vật từ danh sách gợi ý trước đã.';
+      return;
+    }
+    if (isLocal) { localSubmitGuess(guessSel); return; }
+    if (isSpectator || !pub || pub.phase !== 'guessing' || gameOver) return;
+    if (pub.turn !== myRole() || pendingGuess) return;
+    if (guessSel === mySecret) {
+      guessHint.textContent = 'Bạn không thể đoán nhân vật bí mật của chính mình.';
+      return;
+    }
+    if (alreadyGuessed(pub.history[myRole()], guessSel)) {
+      guessHint.textContent = 'Bạn đã đoán nhân vật này rồi — hãy chọn nhân vật khác.';
+      return;
+    }
+    guessHint.textContent = '';
+    var g = guessSel;
+    pendingGuess = { char: g };
+    sendMsg({ type: 'guess', char: g }); // gửi cho phía phòng thủ qua kết nối với host
+    guessSel = null;
+    guessChosenEl.textContent = '';
+    guessSearch.value = '';
+    renderAll();
+  }
+  btnGuess.addEventListener('click', submitGuess);
+
+  // Host áp dụng một lượt đoán đã có phản hồi vào trạng thái công khai.
+  // Luật công bằng theo vòng: người đi trước đoán trúng trước thì người đi sau
+  // vẫn được đoán nốt lượt của vòng đó (trúng → hòa, trượt → thua).
+  function applyGuess(role, charId, pattern) {
+    if (!charById(charId) || !isValidPattern(pattern)) return;
+    if (alreadyGuessed(pub.history[role], charId)) return; // không đoán trùng
+    pub.history[role].push({ c: charId, p: pattern });
+    var complete = isCompletePattern(pattern);
+    var first = pub.first, second = otherRole(first);
+    if (role === first) {
+      if (complete) pub.firstCompleted = true;
+      pub.turn = second;
+    } else {
+      if (complete && pub.firstCompleted) endPub('draw', 'draw');
+      else if (complete) endPub(second, 'secondwin');
+      else if (pub.firstCompleted) endPub(first, 'firstwin');
+      else { pub.round++; pub.turn = first; }
+    }
+    if (pub.phase !== 'over') broadcastState();
+    renderAll();
+  }
+  function endPub(w, r) {
+    pub.winner = w;
+    pub.reason = r;
+    gameOver = true;
+    countScorePub(w);
+    beginEndReveal();
+  }
+  // Cuối ván: hai bên mới lộ nhân vật cho nhau. Host chờ nhân vật của khách
+  // (khách gửi 'mysecret' khi thấy ván đã kết thúc) rồi mới phát trạng thái
+  // cuối có đủ 2 nhân vật.
+  function beginEndReveal() {
+    pub.phase = 'over';
+    broadcastState();
+    if (guestEndPick) { finishReveal(); return; }
+    if (revealTimer) clearTimeout(revealTimer);
+    revealTimer = setTimeout(finishReveal, 3000);
+  }
+  function finishReveal() {
+    if (revealTimer) { clearTimeout(revealTimer); revealTimer = null; }
+    if (!pub || pub.phase !== 'over' || pub.secrets) return;
+    pub.secrets = { host: mySecret, guest: guestEndPick || null };
+    broadcastState();
+    renderAll();
+  }
+  function broadcastState() {
+    if (!isHost || !pub) return;
+    var msg = { type: 'state', state: pub, score: score };
+    sendMsg(msg);
+    broadcastToSpectators(msg);
+  }
+
+  // ---------- Hủy ván / quay về sảnh ----------
+  function clearGameVars() {
+    pub = null;
+    mySecret = null;
+    mySetDone = false;
+    secretSent = false;
+    pendingGuess = null;
+    pickSel = null;
+    guessSel = null;
+    guessChosenEl.textContent = '';
+    guessSearch.value = '';
+    pickSearch.value = '';
+    histSeen = { host: 0, guest: 0 };
+    gameOver = false;
+    matchActive = false;
+    scoreCounted = false;
+    guestEndPick = null;
+    if (revealTimer) { clearTimeout(revealTimer); revealTimer = null; }
+    hideEndPopup();
+  }
+  function voidMatch(msg) {
+    clearGameVars();
+    phase = 'waiting';
+    myReady = false; oppReady = false;
+    stopCountdown();
+    readyOverlay.classList.add('hidden');
+    setStatus(msg || 'Đối thủ mất kết nối — ván hủy', 'Ván đấu đã bị hủy. Khi đối thủ quay lại, cả hai sẽ vào lại bước sẵn sàng.');
+    renderAll();
+  }
+  function resetToLobby() {
+    clearGameVars();
+    specReady = { host: false, guest: false };
+    phase = 'waiting';
+    myReady = false; oppReady = false;
+    stopCountdown();
+    readyOverlay.classList.add('hidden');
+    if (isSpectator) {
+      spectatorStatus();
+      renderAll();
+      return;
+    }
+    if (online && connected) enterReadyPhase();
+    else {
+      setStatus(isHost ? 'Đang chờ đối thủ vào phòng…' : 'Đang kết nối tới phòng…', '');
+      renderAll();
+    }
+  }
+
+  // ---------- Mạng (Firebase relay — xem relay.js) ----------
+  var peer = null;
+  var conn = null;          // kết nối chính (khách→host, hoặc host→người chơi)
+  var connected = false;
+  var playerConn = null;    // (host) kết nối của người chơi được chấp nhận
+  var playerGone = false;   // (host) người chơi đã từng vào rồi mất kết nối
+  var spectators = [];      // (host) các kết nối khán giả
+  var wantReconnect = false;
+  var specRetry = 0;
+  var guestConnRetry = 0;
+  var connectAttempt = 0;
+  var guestRetryTimer = null;
+
+  function sendMsg(obj) {
+    if (conn && connected) {
+      try { conn.send(obj); } catch (e) { /* bỏ qua lỗi gửi tạm thời */ }
+    }
+  }
+  function sendTo(c, obj) {
+    if (!c) return;
+    if (c.open) {
+      try { c.send(obj); } catch (e) { /* bỏ qua lỗi gửi tạm thời */ }
+    } else if (typeof c.on === 'function') {
+      // Hoãn gửi cho tới 'open' — tránh mất tin bắt tay (welcome/sync)
+      var sent = false;
+      c.on('open', function () {
+        if (sent) return;
+        sent = true;
+        try { c.send(obj); } catch (e) { /* bỏ qua lỗi gửi tạm thời */ }
+      });
+    }
+  }
+  function broadcastToSpectators(obj) {
+    spectators.forEach(function (c) { sendTo(c, obj); });
+  }
+  function shareLink() {
+    var url = new URL(location.href);
+    url.searchParams.set('room', roomCode);
+    url.searchParams.delete('host');
+    url.searchParams.delete('local');
+    return url.toString();
+  }
+
+  // ---------- Bắt tay hello / welcome (phía chủ phòng) ----------
+  function hostOnHello(c, guestName) {
+    if (c._role) return; // kết nối này đã được phân vai
+    var slotFree = !playerConn || !playerConn.open;
+    if (slotFree && !matchActive) {
+      playerConn = c;
+      conn = c;
+      c._role = 'player';
+      playerGone = false;
+      connected = true;
+      oppName = sanitizeName(guestName);
+      sendTo(c, { type: 'welcome', as: 'player', names: namesPayload() });
+      broadcastToSpectators({ type: 'names', names: namesPayload() });
+      updateScoreUI();
+      if (phase === 'waiting') enterReadyPhase();
+      else renderAll();
+    } else {
+      // Đã đủ 2 người chơi, hoặc ván đang diễn ra (người vào lại giữa ván): làm khán giả
+      c._role = 'spectator';
+      spectators.push(c);
+      sendTo(c, { type: 'welcome', as: 'spectator', names: namesPayload() });
+      sendTo(c, spectatorSyncMsg());
+    }
+  }
+  function spectatorSyncMsg() {
+    return {
+      type: 'sync', state: pub, names: namesPayload(), score: score, token: gameToken,
+      ready: {
+        inReady: phase === 'ready',
+        host: myReady, guest: oppReady
+      }
+    };
+  }
+  function hostHandleData(c, data) {
+    if (!data || typeof data !== 'object') return;
+    if (data.type === 'hello') {
+      c._helloSeen = true;
+      if (c._pendingTimer) { clearTimeout(c._pendingTimer); c._pendingTimer = null; }
+      hostOnHello(c, data.name);
+      return;
+    }
+    if (c._role === 'player') handleData(data); // khán giả chỉ gửi hello
+  }
+  function hostOnConnClose(c) {
+    if (c._pendingTimer) { clearTimeout(c._pendingTimer); c._pendingTimer = null; }
+    // LƯU Ý: không dùng c._closed làm cờ riêng — RelayConn của relay.js tự đặt
+    // _closed=true TRƯỚC khi bắn sự kiện 'close', sẽ làm hàm này thoát sớm luôn.
+    if (c._gone) return;
+    c._gone = true;
+    if (c._role === 'spectator') {
+      spectators = spectators.filter(function (s) { return s !== c; });
+      return;
+    }
+    if (c._role === 'player' && c === playerConn) {
+      playerConn = null;
+      conn = null;
+      connected = false;
+      playerGone = true;
+      if (phase === 'setup' || phase === 'guessing') {
+        voidMatch('Đối thủ mất kết nối — ván hủy');
+      } else if (phase === 'ready') {
+        phase = 'waiting';
+        myReady = false; oppReady = false;
+        stopCountdown();
+        readyOverlay.classList.add('hidden');
+        setStatus('Đối thủ đã rời phòng.', 'Chờ đối thủ vào lại để bắt đầu.');
+        renderAll();
+      } else if (gameOver) {
+        setStatus(dispOpp() + ' đã rời phòng.', 'Ván đấu đã kết thúc. Bấm "Ván mới" để chơi lại.');
+      } else {
+        setStatus('Đang chờ đối thủ vào phòng…', 'Chia sẻ mã phòng hoặc link mời bên trên.');
+        renderAll();
+      }
+    }
+  }
+  function hostWireConnection(c) {
+    // Watchdog phía host: kết nối tới nơi nhưng 15 giây không mở / không hello → dọn
+    c._pendingTimer = setTimeout(function () {
+      c._pendingTimer = null;
+      if (c._gone || c._role || c._helloSeen) return;
+      c._gone = true;
+      try { c.close(); } catch (e) { /* bỏ qua */ }
+      if (!playerConn || playerGone || !playerConn.open) {
+        setStatus('Có người đang cố vào phòng nhưng kết nối chưa thông.', 'Nếu họ vẫn không vào được, hãy bảo họ kiểm tra lại mạng rồi thử vào lại.');
+      }
+    }, 15000);
+    c.on('data', function (data) { hostHandleData(c, data); });
+    c.on('close', function () { hostOnConnClose(c); });
+    c.on('error', function () { hostOnConnClose(c); });
+  }
+
+  // ---------- Mất kết nối (phía khách / khán giả) ----------
+  function scheduleReconnect() {
+    if (specRetry >= 10) {
+      wantReconnect = false;
+      setStatus('Mất kết nối với chủ phòng.', 'Đã thử kết nối lại nhiều lần không được. Hãy tải lại trang để vào lại phòng.');
+      return;
+    }
+    specRetry++;
+    setStatus('Đang kết nối lại…', 'Mất kết nối với chủ phòng, đang thử kết nối lại…');
+    setTimeout(connectToHost, 3000);
+  }
+  function guestOnHostGone() {
+    connected = false;
+    wantReconnect = true;
+    scheduleReconnect();
+  }
+
+  // ---------- Xử lý tin nhắn (người chơi + khán giả, cả hai phía) ----------
+  function handleData(data) {
+    if (!data || typeof data !== 'object') return;
+    if (data.type === 'welcome') {
+      wantReconnect = false;
+      specRetry = 0;
+      guestConnRetry = 0;
+      if (guestRetryTimer) { clearTimeout(guestRetryTimer); guestRetryTimer = null; }
+      connected = true;
+      if (data.as === 'spectator') {
+        isSpectator = true;
+        if (data.names) {
+          specNameHost = sanitizeName(data.names.host);
+          specNameGuest = sanitizeName(data.names.guest);
+        }
+        btnRestart.classList.add('hidden');
+        updateScoreUI();
+        setStatus('👁 Bạn đang xem ván này', 'Đang chờ đồng bộ ván đấu…');
+        renderAll();
+      } else {
+        isSpectator = false;
+        if (data.names) oppName = sanitizeName(data.names.host);
+        if (myName) sendMsg({ type: 'name', name: myName });
+        // Vào (lại) phòng với tư cách người chơi: luôn bắt đầu sạch từ bước sẵn sàng
+        clearGameVars();
+        updateScoreUI();
+        enterReadyPhase();
+      }
+    } else if (data.type === 'sync') {
+      if (isSpectator) applySpectatorSync(data);
+    } else if (data.type === 'setup') {
+      if (data.names) {
+        if (isSpectator) {
+          specNameHost = sanitizeName(data.names.host);
+          specNameGuest = sanitizeName(data.names.guest);
+        } else if (!isHost) {
+          oppName = sanitizeName(data.names.host);
+        }
+      }
+      if (data.score) score = { host: data.score.host | 0, guest: data.score.guest | 0, draws: data.score.draws | 0 };
+      gameToken = data.token || gameToken;
+      pub = normalizeState(data.state);
+      if (!pub) return;
+      specReady = { host: false, guest: false };
+      histSeen = { host: pub.history.host.length, guest: pub.history.guest.length };
+      if (isSpectator) {
+        spectatorStatus();
+      } else {
+        phase = 'setup';
+        mySecret = null; mySetDone = false; secretSent = false; pendingGuess = null;
+        pickSel = null; guessSel = null;
+        gameOver = false;
+        stopCountdown();
+        readyOverlay.classList.add('hidden');
+        setStatus('Cả hai đã sẵn sàng! Hãy chọn nhân vật bí mật.', '');
+      }
+      updateScoreUI();
+      renderAll();
+    } else if (data.type === 'state') {
+      if (isHost && !isSpectator) return; // host là nguồn trạng thái, không nhận lại
+      var st = normalizeState(data.state);
+      if (!st) return;
+      if (data.score) score = { host: data.score.host | 0, guest: data.score.guest | 0, draws: data.score.draws | 0 };
+      var myHistBefore = pub ? pub.history[myRole()].length : 0;
+      pub = st;
+      if (pub.phase === 'setup' || pub.phase === 'guessing') phase = pub.phase;
+      if (pub.phase === 'over') {
+        gameOver = true;
+        phase = 'guessing'; // giữ nguyên panel chơi phía dưới popup kết thúc
+        // Ván vừa kết thúc: đây là lúc DUY NHẤT nhân vật của mình được gửi đi (để lộ bài hai bên)
+        if (!isSpectator && mySecret && !secretSent) {
+          secretSent = true;
+          sendMsg({ type: 'mysecret', char: mySecret });
+        }
+      }
+      if (pendingGuess && pub.history[myRole()].length > myHistBefore) pendingGuess = null;
+      updateScoreUI();
+      renderAll();
+    } else if (data.type === 'ready') {
+      if (isSpectator) {
+        if (data.by) specReady[data.by] = true;
+        spectatorStatus();
+        return;
+      }
+      oppReady = true;
+      if (phase === 'ready') updateReadyUI();
+      if (isHost) broadcastToSpectators({ type: 'ready', by: 'guest' });
+      maybeStartSetup();
+    } else if (data.type === 'setpick') {
+      if (!isHost || isSpectator) return;
+      if (!pub || pub.phase !== 'setup') return;
+      pub.setReady.guest = !!data.set;
+      afterSetReady();
+    } else if (data.type === 'guess') {
+      // Phía phòng thủ nhận lượt đoán của đối thủ và tự chấm điểm bằng nhân vật của mình.
+      if (isSpectator || !pub || pub.phase !== 'guessing' || gameOver) return;
+      if (!charById(data.char) || !mySecret) return;
+      if (alreadyGuessed(pub.history[isHost ? 'guest' : 'host'], data.char)) return;
+      if (isHost) {
+        // Khách đoán nhân vật của host: host vừa là phòng thủ vừa là người giữ trạng thái
+        if (pub.turn !== 'guest') return;
+        applyGuess('guest', data.char, computeFeedback(mySecret, data.char));
+      } else {
+        // Host đoán nhân vật của khách: khách chấm điểm rồi gửi về cho host áp dụng.
+        // Host chỉ kiểm tra được ĐÚNG ĐỊNH DẠNG chuỗi phản hồi (16 ký tự) — không có
+        // cơ chế chống gian lận, đúng tinh thần các game gemgem khác.
+        if (pub.turn !== 'host') return;
+        sendMsg({ type: 'verdict', char: data.char, pattern: computeFeedback(mySecret, data.char) });
+      }
+    } else if (data.type === 'verdict') {
+      if (!isHost || isSpectator) return;
+      if (!pub || pub.phase !== 'guessing' || gameOver) return;
+      if (!pendingGuess || data.char !== pendingGuess.char) return;
+      if (!isValidPattern(data.pattern)) return; // chỉ kiểm tra định dạng, không kiểm chứng được đúng/sai
+      var g = pendingGuess.char;
+      pendingGuess = null;
+      applyGuess('host', g, data.pattern);
+    } else if (data.type === 'mysecret') {
+      // Chỉ nhận ở cuối ván, khi ván đã kết thúc — phục vụ lộ bài hai bên trong popup.
+      if (!isHost || isSpectator) return;
+      if (!pub || pub.phase !== 'over') return;
+      if (!charById(data.char)) return;
+      guestEndPick = data.char;
+      finishReveal();
+    } else if (data.type === 'restart') {
+      if (isSpectator) { resetToLobby(); return; }
+      if (isHost) broadcastToSpectators({ type: 'restart' });
+      resetToLobby();
+    } else if (data.type === 'name') {
+      oppName = sanitizeName(data.name);
+      updateScoreUI();
+      renderAll();
+      if (isHost) broadcastToSpectators({ type: 'names', names: namesPayload() });
+    } else if (data.type === 'names') {
+      if (isSpectator && data.names) {
+        specNameHost = sanitizeName(data.names.host);
+        specNameGuest = sanitizeName(data.names.guest);
+        updateScoreUI();
+        renderAll();
+      }
+    }
+  }
+  function applySpectatorSync(data) {
+    if (data.names) {
+      specNameHost = sanitizeName(data.names.host);
+      specNameGuest = sanitizeName(data.names.guest);
+    }
+    if (data.score) score = { host: data.score.host | 0, guest: data.score.guest | 0, draws: data.score.draws | 0 };
+    gameToken = data.token || gameToken;
+    if (data.ready) {
+      specReady = { host: !!data.ready.host, guest: !!data.ready.guest };
+      if (data.ready.inReady) phase = 'ready'; else if (!pub) phase = 'waiting';
+    }
+    pub = data.state ? normalizeState(data.state) : null;
+    if (pub) {
+      histSeen = { host: pub.history.host.length, guest: pub.history.guest.length };
+      if (pub.phase === 'over') gameOver = true;
+    }
+    updateScoreUI();
+    spectatorStatus();
+    renderAll();
+  }
+
+  // ---------- Watchdog kết nối (phía khách) ----------
+  function guestRetryLimit() { return 6; }
+  function guestConnectFailed() {
+    setStatus('Không kết nối được tới chủ phòng.', 'Có thể do mạng không ổn định, máy chủ trung chuyển tạm thời không truy cập được, hoặc chủ phòng đã đóng phòng. Hãy thử đổi mạng hoặc nhờ chủ phòng tạo phòng mới.');
+  }
+  function scheduleGuestRetry(subMsg) {
+    if (wantReconnect) { scheduleReconnect(); return; }
+    if (guestRetryTimer) return;
+    if (guestConnRetry >= guestRetryLimit()) { guestConnectFailed(); return; }
+    guestConnRetry++;
+    setStatus('Đang thử kết nối lại… (lần ' + guestConnRetry + ')', subMsg || 'Đang thử kết nối lại với chủ phòng…');
+    guestRetryTimer = setTimeout(function () {
+      guestRetryTimer = null;
+      connectToHost();
+    }, 3000);
+  }
+  function wireGuestConnection(c, att) {
+    var opened = false;
+    var goneHandled = false;
+    var watchdog = setTimeout(function () { onAttemptFail(); }, 12000);
+    function clearWatchdog() { if (watchdog) { clearTimeout(watchdog); watchdog = null; } }
+    function onAttemptFail() {
+      if (opened || att !== connectAttempt) return;
+      clearWatchdog();
+      connectAttempt++;
+      if (conn === c) conn = null;
+      try { c.close(); } catch (e) { /* bỏ qua */ }
+      scheduleGuestRetry('Kết nối tới chủ phòng chưa thông — đang thử lại…');
+    }
+    function onGone() {
+      if (goneHandled || att !== connectAttempt) return;
+      goneHandled = true;
+      clearWatchdog();
+      // Mất host giữa lúc chọn/đoán: hủy ván theo luật, rồi thử kết nối lại
+      if (!isSpectator && (phase === 'setup' || phase === 'guessing')) {
+        voidMatch('Đối thủ mất kết nối — ván hủy');
+      }
+      guestOnHostGone();
+    }
+    c.on('open', function () {
+      if (att !== connectAttempt) return;
+      opened = true;
+      clearWatchdog();
+      conn = c;
+      try { c.send({ type: 'hello', name: myName }); } catch (e) { /* bỏ qua */ }
+    });
+    c.on('data', function (data) {
+      if (att !== connectAttempt) return;
+      handleData(data);
+    });
+    c.on('close', function () {
+      if (att !== connectAttempt) return;
+      if (!opened) { onAttemptFail(); return; }
+      onGone();
+    });
+    c.on('error', function () {
+      if (att !== connectAttempt) return;
+      if (!opened) { onAttemptFail(); return; }
+      onGone();
+    });
+    try {
+      var pc = c.peerConnection;
+      if (pc && typeof pc.addEventListener === 'function') {
+        pc.addEventListener('iceconnectionstatechange', function () {
+          if (pc.iceConnectionState !== 'failed') return;
+          if (!opened) onAttemptFail(); else onGone();
+        });
+      }
+    } catch (e) { /* bỏ qua: watchdog 12 giây vẫn canh */ }
+  }
+  function connectToHost() {
+    if (!peer || peer.destroyed) return;
+    connectAttempt++;
+    var c = peer.connect('duogames-' + roomCode, { reliable: true });
+    wireGuestConnection(c, connectAttempt);
+  }
+
+  var hostRegRetry = 0;
+  function registerHost() {
+    peer = new Peer('duogames-' + roomCode);
+    peer.on('open', function () {
+      setStatus('Đang chờ đối thủ vào phòng…', 'Chia sẻ mã phòng hoặc link mời bên trên. Đối thủ vào phòng là cả hai cùng bấm Sẵn sàng để bắt đầu.');
+    });
+    peer.on('connection', function (c) { hostWireConnection(c); });
+    peer.on('error', function (err) {
+      if (err && err.type === 'unavailable-id') {
+        if (hostRegRetry < 15) {
+          hostRegRetry++;
+          setStatus('Đang đăng ký lại mã phòng…', 'Vui lòng chờ vài giây…');
+          setTimeout(function () {
+            try { peer.destroy(); } catch (e) {}
+            registerHost();
+          }, 2000);
+        } else {
+          setStatus('Mã phòng này đang được dùng.', 'Hãy tạo phòng khác với mã mới.');
+        }
+      } else {
+        setStatus('Lỗi kết nối: ' + (err && err.type ? err.type : 'không rõ') + '.', 'Hãy tải lại trang và thử lại.');
+      }
+    });
+  }
+  function startOnline() {
+    roomInfoEl.classList.remove('hidden');
+    roomCodeText.textContent = roomCode;
+    if (typeof Peer === 'undefined' || (window.Relay && !Relay.configured)) {
+      setStatus('Chưa cấu hình máy chủ trung chuyển (Firebase).', 'Trang chưa thể chơi online — cần điền cấu hình Firebase vào relay.js trước.');
+      return;
+    }
+    if (isHost) {
+      updateScoreUI();
+      document.getElementById('shareText').textContent = 'Gửi link mời này cho đối thủ để họ vào phòng:';
+      registerHost();
+    } else {
+      document.getElementById('shareText').textContent = 'Bạn đang vào phòng với tư cách khách.';
+      btnCopy.classList.add('hidden');
+      setStatus('Đang kết nối tới phòng…', 'Vui lòng chờ chủ phòng sẵn sàng.');
+      peer = new Peer();
+      peer.on('open', function () { connectToHost(); });
+      peer.on('error', function (err) {
+        if (err && err.type === 'peer-unavailable') {
+          if (wantReconnect) scheduleReconnect();
+          else setStatus('Không tìm thấy phòng ' + roomCode + '.', 'Có thể chủ phòng chưa tạo phòng hoặc mã phòng chưa đúng. Hãy tải lại trang và thử lại.');
+        } else {
+          setStatus('Lỗi kết nối: ' + (err && err.type ? err.type : 'không rõ') + '.', 'Hãy tải lại trang và thử lại.');
+        }
+      });
+    }
+  }
+
+  // ---------- Chế độ 2 người trên cùng máy (hot-seat) ----------
+  // Chọn nhân vật phải có màn che chuyền máy (nhân vật là bí mật); giai đoạn
+  // đoán thì không cần che — các lượt đoán và lịch sử đều công khai trên cùng màn hình.
+  function freshLocal() {
+    var first = localGamesStarted === 0 ? (Math.random() < 0.5 ? 0 : 1) : (1 - lastLocalFirst);
+    lastLocalFirst = first;
+    histSeenLocal = [0, 0];
+    return {
+      secrets: [null, null], setupFor: 0, phase: 'cover',
+      first: first, turn: first, round: 1, firstCompleted: false,
+      history: [[], []], winner: null, reason: null,
+      score: L ? L.score : [0, 0, 0]
+    };
+  }
+  function showCover(player) {
+    coverNext = { player: player };
+    coverTitleEl.textContent = 'Đưa máy cho Người chơi ' + (player + 1);
+    coverTextEl.textContent = 'Người chơi ' + (player + 1) + ' sẽ chọn nhân vật bí mật của mình. Người kia đừng nhìn nhé!';
+    btnCover.textContent = 'Tôi là Người chơi ' + (player + 1) + ' — chọn nhân vật';
+    coverOverlay.classList.remove('hidden');
+  }
+  function localConfirmPick() {
+    if (!L || L.phase !== 'setup' || !pickSel) return;
+    L.secrets[L.setupFor] = pickSel;
+    pickSel = null;
+    pickSearch.value = '';
+    guessSel = null;
+    if (L.setupFor === 0) {
+      L.setupFor = 1;
+      L.phase = 'cover';
+      renderAll();
+      showCover(1);
+    } else {
+      L.phase = 'guessing';
+      L.turn = L.first;
+      renderAll();
+      setStatus('Cả hai đã chọn nhân vật xong!', 'Người chơi ' + (L.first + 1) + ' đoán trước. Hai người thay nhau đoán trên cùng màn hình — không cần chuyền máy nữa.');
+    }
+  }
+  function localSubmitGuess(charId) {
+    if (!L || L.phase !== 'guessing') return;
+    if (!charById(charId)) return;
+    var atk = L.turn, def = 1 - atk;
+    if (charId === L.secrets[atk]) {
+      guessHint.textContent = 'Bạn không thể đoán nhân vật bí mật của chính mình.';
+      return;
+    }
+    if (alreadyGuessed(L.history[atk], charId)) {
+      guessHint.textContent = 'Nhân vật này đã được đoán rồi — hãy chọn nhân vật khác.';
+      return;
+    }
+    guessHint.textContent = '';
+    var pattern = computeFeedback(L.secrets[def], charId);
+    L.history[atk].push({ c: charId, p: pattern });
+    var complete = isCompletePattern(pattern);
+    var first = L.first, second = 1 - first;
+    if (atk === first) {
+      if (complete) L.firstCompleted = true;
+      L.turn = second;
+    } else {
+      if (complete && L.firstCompleted) localEnd('draw', 'draw');
+      else if (complete) localEnd(second, 'secondwin');
+      else if (L.firstCompleted) localEnd(first, 'firstwin');
+      else { L.round++; L.turn = first; }
+    }
+    guessSel = null;
+    guessChosenEl.textContent = '';
+    guessSearch.value = '';
+    renderAll();
+  }
+  function localEnd(w, r) {
+    L.phase = 'over';
+    L.winner = w;
+    L.reason = r;
+    if (w === 'draw') L.score[2]++; else L.score[w]++;
+    if (w === 'draw') setStatus('🤝 Hòa ván này!', 'Cả hai cùng đoán trúng trong vòng ' + L.round + '.');
+    else setStatus('🎉 Người chơi ' + (w + 1) + ' thắng!', 'Bấm "Ván mới" để chơi lại.');
+    renderAll();
+  }
+  function renderLocal() {
+    if (!L) return;
+    var inSetup = L.phase === 'setup';
+    pickPanel.classList.toggle('hidden', !inSetup);
+    if (inSetup) { renderPickGrid(); updatePickUI(); }
+    var inPlay = L.phase === 'guessing' || L.phase === 'over';
+    playPanel.classList.toggle('hidden', !inPlay);
+    if (inPlay) {
+      histTitleA.textContent = 'Lượt đoán của Người chơi 1' + (L.phase === 'guessing' && L.turn === 0 ? ' • đang đoán' : '');
+      histTitleB.textContent = 'Lượt đoán của Người chơi 2' + (L.phase === 'guessing' && L.turn === 1 ? ' • đang đoán' : '');
+      boardA.classList.toggle('mine', L.phase === 'guessing' && L.turn === 0);
+      boardB.classList.toggle('mine', L.phase === 'guessing' && L.turn === 1);
+      var animA = L.history[0].length > (histSeenLocal[0] || 0);
+      var animB = L.history[1].length > (histSeenLocal[1] || 0);
+      renderHistBody(histBodyA, L.history[0], animA);
+      renderHistBody(histBodyB, L.history[1], animB);
+      histSeenLocal[0] = L.history[0].length;
+      histSeenLocal[1] = L.history[1].length;
+      myPickPlayLine.textContent = '';
+      countLineEl.textContent = 'Người chơi 1 đã đoán ' + L.history[0].length + ' lượt · Người chơi 2 đã đoán ' + L.history[1].length + ' lượt';
+      guessArea.classList.remove('hidden');
+      var canGuess = L.phase === 'guessing';
+      guessSearch.disabled = !canGuess;
+      btnGuess.disabled = !canGuess || !guessSel;
+      if (!canGuess) guessHint.textContent = '';
+      if (L.phase === 'over') {
+        turnLineEl.textContent = L.winner === 'draw' ? '🤝 Ván đấu kết thúc: hòa!' : ('🏆 Ván đấu kết thúc: Người chơi ' + (L.winner + 1) + ' thắng!');
+      } else {
+        turnLineEl.textContent = '🎯 Vòng ' + L.round + ' — lượt đoán của Người chơi ' + (L.turn + 1) + (L.firstCompleted ? ' (lượt gỡ hòa!)' : '');
+        if (L.firstCompleted) {
+          setStatus('⚠️ Người chơi ' + (L.first + 1) + ' đã đoán trúng!', 'Đây là lượt gỡ hòa của Người chơi ' + (L.turn + 1) + ' ở vòng ' + L.round + ' — đoán trúng thì hòa, trượt là thua.');
+        } else {
+          setStatus('🔍 Lượt của Người chơi ' + (L.turn + 1) + ' — đoán nhân vật của Người chơi ' + (2 - L.turn), 'Gõ tên để tìm nhân vật, bấm chọn rồi bấm Đoán. Vòng ' + L.round + '.');
+        }
+      }
+    }
+  }
+  function resetLocal() {
+    hideEndPopup();
+    localGamesStarted++;
+    L = freshLocal();
+    pickSel = null;
+    guessSel = null;
+    guessChosenEl.textContent = '';
+    guessSearch.value = '';
+    pickSearch.value = '';
+    renderAll();
+    showCover(0);
+    setStatus('Chế độ 2 người trên cùng máy', 'Chuyền máy cho nhau để chọn nhân vật bí mật, rồi thay nhau đoán.');
+  }
+  function initLocal() {
+    L = freshLocal();
+    setStatus('Chế độ 2 người trên cùng máy', 'Chuyền máy cho nhau để chọn nhân vật bí mật, rồi thay nhau đoán.');
+    renderAll();
+    showCover(0);
+  }
+  btnCover.addEventListener('click', function () {
+    coverOverlay.classList.add('hidden');
+    if (!L || !coverNext) return;
+    L.phase = 'setup';
+    renderAll();
+    setStatus('Người chơi ' + (coverNext.player + 1) + ' chọn nhân vật bí mật', 'Tìm và bấm vào một nhân vật rồi bấm "🔒 Khóa nhân vật", sau đó chuyền máy cho người kia.');
+  });
+
+  // ---------- Nút bấm chung ----------
+  btnRestart.addEventListener('click', function () {
+    if (isSpectator) return;
+    if (isLocal) { resetLocal(); return; }
+    if (online) {
+      sendMsg({ type: 'restart' });
+      if (isHost) broadcastToSpectators({ type: 'restart' });
+    }
+    resetToLobby();
+  });
+  btnCopy.addEventListener('click', function () {
+    var link = shareLink();
+    function done() {
+      btnCopy.textContent = 'Đã sao chép ✓';
+      setTimeout(function () { btnCopy.textContent = 'Sao chép link mời'; }, 2000);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(link).then(done, function () { window.prompt('Sao chép link mời:', link); });
+    } else {
+      window.prompt('Sao chép link mời:', link);
+    }
+  });
+  btnChangeName.addEventListener('click', function () { openNameModal(); });
+  btnNameDice.addEventListener('click', function () {
+    nameGenerated = genRandomName();
+    nameInput.value = nameGenerated;
+  });
+  btnNameSave.addEventListener('click', function () { saveNameFromModal(); });
+
+  var btnCreate = document.getElementById('btnCreate');
+  if (btnCreate) {
+    btnCreate.addEventListener('click', function () {
+      var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      var code = 'D';
+      for (var i = 0; i < 5; i++) code += chars.charAt(Math.floor(Math.random() * chars.length));
+      location.href = 'nhanvat.html?room=' + code + '&host=1';
+    });
+  }
+  var btnJoin = document.getElementById('btnJoin');
+  if (btnJoin) {
+    btnJoin.addEventListener('click', function () {
+      var code = document.getElementById('joinCode').value.trim().toUpperCase();
+      if (code) location.href = 'nhanvat.html?room=' + encodeURIComponent(code);
+    });
+  }
+
+  // ---------- Khởi tạo ----------
+  myName = loadProfile();
+  if (isLocal) {
+    initLocal();
+  } else if (online) {
+    setStatus(isHost ? 'Đang chờ đối thủ vào phòng…' : 'Đang kết nối tới phòng…', '');
+    startOnline();
+  } else {
+    setupEl.classList.remove('hidden');
+    setStatus('Chọn cách chơi bên trên để bắt đầu.', '');
+  }
+  if (!myName) openNameModal();
+
+  // Móc kiểm thử tự động (harness) — không ảnh hưởng người chơi thường
+  window.NHANVAT_DEBUG = {
+    state: function () {
+      return {
+        online: online, isLocal: isLocal, isHost: isHost, isSpectator: isSpectator,
+        connected: connected, phase: phase, gameOver: gameOver, matchActive: matchActive,
+        myReady: myReady, oppReady: oppReady,
+        readyVisible: !readyOverlay.classList.contains('hidden'),
+        endVisible: !endOverlay.classList.contains('hidden'),
+        endTitle: endTitleEl.textContent, endSecrets: endSecretsEl.textContent,
+        status: statusEl.textContent,
+        secretSet: !!mySecret, mySetDone: mySetDone, pendingGuess: !!pendingGuess,
+        pickSel: pickSel, guessSel: guessSel,
+        pub: pub ? JSON.parse(JSON.stringify(pub)) : null,
+        gameToken: gameToken,
+        score: { host: score.host, guest: score.guest, draws: score.draws },
+        local: (isLocal && L) ? {
+          phase: L.phase, setupFor: L.setupFor, first: L.first, turn: L.turn, round: L.round,
+          firstCompleted: L.firstCompleted, winner: L.winner, reason: L.reason,
+          secrets: L.secrets.slice(), history: JSON.parse(JSON.stringify(L.history)),
+          score: L.score.slice(),
+          coverVisible: !coverOverlay.classList.contains('hidden')
+        } : null
+      };
+    },
+    computeFeedback: computeFeedback,
+    isValidPattern: isValidPattern,
+    chars: function () { return CHARS.length; },
+    ready: function () { btnReady.click(); },
+    pick: function (id) { pickSel = id; confirmPick(); },
+    guess: function (id) { guessSel = id; submitGuess(); },
+    cover: function () { btnCover.click(); },
+    rematch: function () { btnEndRematch.click(); },
+    restart: function () { btnRestart.click(); }
+  };
+})();
+</script>
+</body>
+</html>
