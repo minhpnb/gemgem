@@ -91,7 +91,7 @@
 <body>
 <main>
   <h1><img class="title-logo" src="logo.svg" alt="gemgem">🏴‍☠️ Đoán Nhân Vật</h1>
-  <p class="sub">Mỗi người bí mật chọn một nhân vật One Piece, rồi thay nhau đoán nhân vật của đối thủ. Mỗi lượt đoán được chấm 9 thuộc tính: xanh lá = khớp, cam = khớp một phần (trái ác quỷ cùng hệ khác tên, hoặc Haki trùng nhau một phần), đỏ = khác; mũi tên ↑/↓ ở Truy nã, Chiều cao và Arc đầu cho biết nhân vật bí mật cao hơn/thấp hơn (hoặc xuất hiện muộn/sớm hơn). Mỗi người cứ đoán cho đến khi đoán trúng thì dừng lại (khóa số lượt); một người đoán trúng trước thì người kia vẫn đoán tiếp một mình cho đến khi trúng nốt. Ai đoán trúng với ít lượt hơn là thắng, bằng lượt thì hòa.</p>
+  <p class="sub">Mỗi người bí mật chọn một nhân vật One Piece, rồi cả hai CÙNG đoán nhân vật của đối thủ cùng lúc — không phải thay phiên chờ lượt, cứ đoán theo nhịp của mình. Mỗi lượt đoán được chấm 9 thuộc tính: xanh lá = khớp, cam = khớp một phần (trái ác quỷ cùng hệ khác tên, hoặc Haki trùng nhau một phần), đỏ = khác; mũi tên ↑/↓ ở Truy nã, Chiều cao và Arc đầu cho biết nhân vật bí mật cao hơn/thấp hơn (hoặc xuất hiện muộn/sớm hơn). Mỗi người cứ đoán cho đến khi đoán trúng thì dừng lại (khóa số lượt); ai đoán trúng với ít lượt hơn là thắng, bằng lượt thì hòa. Thấy quá khó có thể bấm 🏳️ Chịu thua: người còn lại chỉ cần đoán trúng là thắng ván, còn cả hai cùng chịu thua thì hòa.</p>
 
   <!-- Cổng tải danh sách nhân vật: dữ liệu nằm hoàn toàn trên Firebase,
        trang phải tải được roster hợp lệ mới cho chơi -->
@@ -159,7 +159,7 @@
   <div id="playPanel" class="panel hidden">
     <div id="turnLine"></div>
     <div id="countLine"></div>
-    <p class="legend">Chú thích: <span style="color:#4ade80;">■</span> khớp · <span style="color:#fbbf24;">■</span> trái ác quỷ cùng hệ, khác tên · <span style="color:#f87171;">■</span> khác · ↑ bí mật cao/lớn/muộn hơn · ↓ bí mật thấp/nhỏ/sớm hơn lượt đoán.</p>
+    <p class="legend">Chú thích: <span style="color:#4ade80;">■</span> khớp · <span style="color:#fbbf24;">■</span> trái ác quỷ cùng hệ khác tên / Haki trùng nhau một phần · <span style="color:#f87171;">■</span> khác · ↑ bí mật cao/lớn/muộn hơn · ↓ bí mật thấp/nhỏ/sớm hơn lượt đoán.</p>
     <div id="myPickPlayLine" class="small" style="margin-bottom:10px;"></div>
     <div id="guessArea">
       <div><strong>🔍 Đoán nhân vật của đối thủ</strong> — gõ tên để tìm, bấm chọn một nhân vật rồi bấm Đoán:</div>
@@ -170,6 +170,7 @@
       <div id="guessChosen"></div>
       <div style="text-align:center;margin-top:8px;">
         <button id="btnGuess" type="button">🔍 Đoán</button>
+        <button id="btnGiveUp" type="button" class="danger hidden">🏳️ Chịu thua</button>
       </div>
       <div id="guessHint" class="small" style="text-align:center;margin-top:6px;"></div>
     </div>
@@ -441,6 +442,7 @@
   var myPickPlayLine = el('myPickPlayLine');
   var guessArea = el('guessArea'), guessSearch = el('guessSearch'), guessList = el('guessList');
   var guessChosenEl = el('guessChosen'), btnGuess = el('btnGuess'), guessHint = el('guessHint');
+  var btnGiveUp = el('btnGiveUp');
   var boardA = el('boardA'), histTitleA = el('histTitleA'), histBodyA = el('histBodyA');
   var boardB = el('boardB'), histTitleB = el('histTitleB'), histBodyB = el('histBodyB');
   var readyOverlay = el('readyOverlay'), countdownEl = el('readyCountdown'), readyTimeoutEl = el('readyTimeout');
@@ -561,14 +563,16 @@
   var mySecret = null;        // nhân vật bí mật của MÌNH — chỉ nằm trên máy này cho tới lúc hết ván
   var mySetDone = false;
   var secretSent = false;     // đã gửi nhân vật của mình cho host ở bước lộ bài cuối ván chưa
-  var pendingGuess = null;    // lượt đoán của mình đang chờ phản hồi/trạng thái mới
+  var pendingGuess = null;    // lượt đoán của mình đang chờ phản hồi/trạng thái mới (tối đa 1 lượt chờ)
   var pub = null;             // trạng thái CÔNG KHAI do host giữ & phát cho mọi người (không chứa nhân vật bí mật)
   var gameToken = null;
   var score = { host: 0, guest: 0, draws: 0 };
   var scoreCounted = false;
   var matchActive = false;    // ván đang diễn ra (người vào lại giữa ván chỉ được xem)
+  // Chịu thua: nút bấm 2 chạm (chạm 1 = "vũ trang" xác nhận, chạm 2 mới thực thi)
+  var giveUpArmed = false, giveUpArmTimer = null;
+  var giveUpSent = false;     // (khách) đã gửi yêu cầu chịu thua, đang chờ host áp vào pub
   // Chỉ phía host dùng:
-  var gamesStarted = 0, lastFirst = null, firstRole = null;
   var guestEndPick = null, revealTimer = null;
 
   // ---------- Trạng thái khán giả ----------
@@ -576,7 +580,7 @@
   var specReady = { host: false, guest: false };
 
   // ---------- Trạng thái local (2 người cùng máy) ----------
-  var L = null; // { secrets:[id0,id1], setupFor, phase:'cover'|'setup'|'guessing'|'over', first, turn, round, done:[null,null] (mỗi phía: null|'win'), history:[[],[]], winner, reason, score:[w0,w1,draws] }
+  var L = null; // { secrets:[id0,id1], setupFor, phase:'cover'|'setup'|'guessing'|'over', first, turn, round, done:[null,null] (mỗi phía: null|'win'|'giveup'), history:[[],[]], winner, reason, score:[w0,w1,draws] }
   var coverNext = null; // { player: 0|1 }
   var localGamesStarted = 0, lastLocalFirst = null;
 
@@ -597,12 +601,15 @@
     for (var i = 0; i < 10; i++) t += chars.charAt(Math.floor(Math.random() * chars.length));
     return t;
   }
-  function freshPub(first) {
+  // Trạng thái công khai KHÔNG còn khái niệm lượt/vòng: hai người đoán đồng
+  // thời theo nhịp riêng. done[role]: null (đang đoán) | 'win' (đã đoán
+  // trúng, khóa số lượt) | 'giveup' (đã chịu thua).
+  function freshPub() {
     return {
       ver: rosterVersion,
       phase: 'setup',
       setReady: { host: false, guest: false },
-      first: first, turn: first, round: 1, done: { host: null, guest: null },
+      done: { host: null, guest: null },
       history: { host: [], guest: [] },
       winner: null, reason: null, secrets: null
     };
@@ -619,14 +626,11 @@
       });
       return out;
     }
-    function normDone(v) { return v === 'win' ? v : null; }
+    function normDone(v) { return (v === 'win' || v === 'giveup') ? v : null; }
     return {
       ver: (typeof s.ver === 'string' && s.ver) ? s.ver : null,
       phase: (s.phase === 'guessing' || s.phase === 'over') ? s.phase : 'setup',
       setReady: { host: !!(s.setReady && s.setReady.host), guest: !!(s.setReady && s.setReady.guest) },
-      first: s.first === 'guest' ? 'guest' : 'host',
-      turn: s.turn === 'guest' ? 'guest' : 'host',
-      round: (typeof s.round === 'number' && s.round >= 1) ? Math.floor(s.round) : 1,
       done: { host: normDone(s.done && s.done.host), guest: normDone(s.done && s.done.guest) },
       history: { host: normHist(s.history && s.history.host), guest: normHist(s.history && s.history.guest) },
       winner: (s.winner === 'host' || s.winner === 'guest' || s.winner === 'draw') ? s.winner : null,
@@ -805,23 +809,34 @@
       })(entries[idx], idx === entries.length - 1);
     }
   }
-  // Quyết định kết quả khi CẢ HAI phía đều đã đoán trúng (ván chỉ kết thúc
-  // lúc đó). countX: số lượt đoán của phía X. Khác goiy: game này không có
-  // gợi ý để "hết" — danh sách nhân vật hữu hạn và không đoán trùng nên ai
-  // cũng luôn có thể đoán tới trúng, không có trạng thái thất bại.
-  // Trả { winner: 'A' | 'B' | 'draw', reason: 'fewer' | 'draw-equal' }
-  function decideResult(countA, countB) {
-    if (countA < countB) return { winner: 'A', reason: 'fewer' };
-    if (countB < countA) return { winner: 'B', reason: 'fewer' };
-    return { winner: 'draw', reason: 'draw-equal' };
+  // Quyết định kết quả khi CẢ HAI phía đều đã XONG (ván chỉ kết thúc lúc
+  // đó). doneX: 'win' (đoán trúng) | 'giveup' (chịu thua); countX: số lượt
+  // đoán của phía X. Cùng semantics với goiy: cả hai cùng trúng → ít lượt
+  // hơn thắng, bằng lượt hòa; chỉ một phía trúng → phía đó thắng; không
+  // phía nào trúng (cả hai chịu thua) → hòa.
+  // Trả { winner: 'A' | 'B' | 'draw', reason: 'fewer' | 'only' | 'draw-equal' | 'draw-giveup' }
+  function decideResult(doneA, doneB, countA, countB) {
+    var aWin = doneA === 'win', bWin = doneB === 'win';
+    if (aWin && bWin) {
+      if (countA < countB) return { winner: 'A', reason: 'fewer' };
+      if (countB < countA) return { winner: 'B', reason: 'fewer' };
+      return { winner: 'draw', reason: 'draw-equal' };
+    }
+    if (aWin) return { winner: 'A', reason: 'only' };
+    if (bWin) return { winner: 'B', reason: 'only' };
+    return { winner: 'draw', reason: 'draw-giveup' };
   }
   // Dòng kết quả của MỘT người chơi trong popup cuối ván.
-  function outcomeText(count) {
-    return 'đoán trúng sau ' + count + ' lượt';
+  function outcomeText(doneStatus, count) {
+    return doneStatus === 'win'
+      ? 'đoán trúng sau ' + count + ' lượt'
+      : 'bỏ cuộc sau ' + count + ' lượt đoán';
   }
   function resultReasonText(reason, wName, lName, wCount, lCount) {
     if (reason === 'fewer') return 'Cả hai đều đoán trúng! ' + wName + ' thắng vì chỉ mất ' + wCount + ' lượt đoán, ít hơn ' + lName + ' (' + lCount + ' lượt).';
+    if (reason === 'only') return 'Chỉ ' + wName + ' đoán trúng (sau ' + wCount + ' lượt); ' + lName + ' bỏ cuộc sau ' + lCount + ' lượt đoán.';
     if (reason === 'draw-equal') return 'Cả hai cùng đoán trúng sau ' + wCount + ' lượt — hòa!';
+    if (reason === 'draw-giveup') return 'Cả hai đều bỏ cuộc — hòa!';
     return '';
   }
 
@@ -848,7 +863,7 @@
         reason = resultReasonText(L.reason, wN, lN, L.history[L.winner].length, L.history[1 - L.winner].length);
       }
       secretsLine = 'Nhân vật của ' + n1 + ': ' + charLabel(L.secrets[0]) + ' • Nhân vật của ' + n2 + ': ' + charLabel(L.secrets[1]);
-      countsLine = 'Kết quả — ' + n1 + ': ' + outcomeText(c0) + ' · ' + n2 + ': ' + outcomeText(c1);
+      countsLine = 'Kết quả — ' + n1 + ': ' + outcomeText(L.done[0], c0) + ' · ' + n2 + ': ' + outcomeText(L.done[1], c1);
       scoreLine = 'Tỉ số — ' + n1 + ' ' + L.score[0] + ' : ' + L.score[1] + ' ' + n2 + ' • Hòa: ' + L.score[2];
     } else {
       if (!pub || pub.phase !== 'over' || !pub.secrets) { if (endPopupKey !== null || !endOverlay.classList.contains('hidden')) hideEndPopup(); return; }
@@ -862,7 +877,7 @@
         reason = resultReasonText(pub.reason, nameOfRole(pub.winner), nameOfRole(otherRole(pub.winner)), pub.history[pub.winner].length, pub.history[otherRole(pub.winner)].length);
       }
       secretsLine = 'Nhân vật của ' + nameOfRole('host') + ': ' + charLabel(pub.secrets.host) + ' • Nhân vật của ' + nameOfRole('guest') + ': ' + charLabel(pub.secrets.guest);
-      countsLine = 'Kết quả — ' + nameOfRole('host') + ': ' + outcomeText(hc) + ' · ' + nameOfRole('guest') + ': ' + outcomeText(gc);
+      countsLine = 'Kết quả — ' + nameOfRole('host') + ': ' + outcomeText(pub.done.host, hc) + ' · ' + nameOfRole('guest') + ': ' + outcomeText(pub.done.guest, gc);
       scoreLine = scoreEl.textContent;
     }
     if (key !== endPopupKey) { endPopupKey = key; endPopupDismissed = false; }
@@ -894,11 +909,18 @@
     if (showPlay) renderPlayOnline();
     syncEndPopup();
   }
+  // Hậu tố trạng thái của một phía trên tiêu đề bảng lịch sử.
+  function doneSuffix(role) {
+    if (!pub || pub.phase === 'setup') return '';
+    if (pub.done[role] === 'win') return ' • ✅ đã đoán trúng (' + pub.history[role].length + ' lượt)';
+    if (pub.done[role] === 'giveup') return ' • 🏳️ đã chịu thua (' + pub.history[role].length + ' lượt đoán)';
+    return pub.phase === 'guessing' ? ' • đang đoán' : '';
+  }
   function renderPlayOnline() {
     var roleA = isSpectator ? 'host' : myRole();
     var roleB = otherRole(roleA);
-    histTitleA.textContent = 'Lượt đoán của ' + nameOfRole(roleA) + (pub.turn === roleA && pub.phase === 'guessing' ? ' • đang đoán' : '');
-    histTitleB.textContent = 'Lượt đoán của ' + nameOfRole(roleB) + (pub.turn === roleB && pub.phase === 'guessing' ? ' • đang đoán' : '');
+    histTitleA.textContent = 'Lượt đoán của ' + nameOfRole(roleA) + doneSuffix(roleA);
+    histTitleB.textContent = 'Lượt đoán của ' + nameOfRole(roleB) + doneSuffix(roleB);
     boardA.classList.toggle('mine', !isSpectator && roleA === myRole());
     boardB.classList.toggle('mine', !isSpectator && roleB === myRole());
     var animA = pub.history[roleA].length > (histSeen[roleA] || 0);
@@ -914,22 +936,35 @@
     } else {
       countLineEl.textContent = 'Bạn đã đoán ' + pub.history[myRole()].length + ' lượt · Đối thủ đã đoán ' + pub.history[oppRole()].length + ' lượt';
     }
-    // Khu vực đoán
-    var myTurn = !isSpectator && pub.phase === 'guessing' && pub.turn === myRole() && !pendingGuess && !gameOver;
+    // Khu vực đoán: không còn chờ lượt — chỉ khóa khi MÌNH đã xong, đang có
+    // một lượt chờ phản hồi, hoặc ván đã kết thúc.
+    var myDone = isSpectator ? null : myDoneState();
+    if (myDone) disarmGiveUp();
+    var canGuess = !isSpectator && pub.phase === 'guessing' && !myDone && !pendingGuess && !gameOver;
     guessArea.classList.toggle('hidden', isSpectator);
-    guessSearch.disabled = !myTurn;
-    btnGuess.disabled = !myTurn || !guessSel;
+    guessSearch.disabled = !canGuess;
+    btnGuess.disabled = !canGuess || !guessSel;
+    btnGiveUp.classList.toggle('hidden', isSpectator || pub.phase !== 'guessing');
+    btnGiveUp.disabled = isSpectator || pub.phase !== 'guessing' || !!myDone || !!pendingGuess || gameOver;
     guessHint.textContent = pendingGuess ? 'Đã gửi lượt đoán — đang chờ phản hồi…' : guessHint.textContent;
-    if (!myTurn && !pendingGuess) renderGuessList();
-    // Dòng lượt đi
+    if (!canGuess && !pendingGuess) renderGuessList();
+    // Dòng trạng thái trực tiếp (thay cho dòng lượt đi cũ)
     if (pub.phase === 'over') {
       turnLineEl.textContent = pub.winner === 'draw' ? '🤝 Ván đấu kết thúc: hòa!' : ('🏆 Ván đấu kết thúc: ' + nameOfRole(pub.winner) + ' thắng!');
     } else if (pub.phase === 'guessing') {
-      var doneOther = pub.done[otherRole(pub.turn)];
-      if (doneOther === 'win') {
-        turnLineEl.textContent = '🎯 Lượt đoán của ' + nameOfRole(pub.turn) + ' — ' + nameOfRole(otherRole(pub.turn)) + ' đã đoán trúng sau ' + pub.history[otherRole(pub.turn)].length + ' lượt, ' + nameOfRole(pub.turn) + ' đoán nốt';
+      if (isSpectator) {
+        turnLineEl.textContent = '🔍 Cả hai đang cùng đoán — ' + nameOfRole('host') + ': ' + pub.history.host.length + ' lượt' + (pub.done.host === 'win' ? ' (✅ đã trúng)' : pub.done.host === 'giveup' ? ' (🏳️ chịu thua)' : '') + ' · ' + nameOfRole('guest') + ': ' + pub.history.guest.length + ' lượt' + (pub.done.guest === 'win' ? ' (✅ đã trúng)' : pub.done.guest === 'giveup' ? ' (🏳️ chịu thua)' : '');
+      } else if (myDone === 'win') {
+        turnLineEl.textContent = '✅ Bạn đã đoán trúng sau ' + pub.history[myRole()].length + ' lượt — chờ ' + dispOpp() + ' đoán nốt…';
+      } else if (myDone === 'giveup') {
+        turnLineEl.textContent = '🏳️ Bạn đã chịu thua sau ' + pub.history[myRole()].length + ' lượt đoán — chờ ' + dispOpp() + ' kết thúc ván…';
+      } else if (pub.done[oppRole()] === 'win') {
+        var oppWinCount = pub.history[oppRole()].length;
+        turnLineEl.textContent = '🎉 ' + dispOpp() + ' đã đoán trúng sau ' + oppWinCount + ' lượt! Bạn đoán trúng với ít hơn ' + oppWinCount + ' lượt thì thắng, đúng ' + oppWinCount + ' lượt thì hòa.';
+      } else if (pub.done[oppRole()] === 'giveup') {
+        turnLineEl.textContent = '🏳️ ' + dispOpp() + ' đã chịu thua sau ' + pub.history[oppRole()].length + ' lượt đoán — bạn chỉ cần đoán trúng là thắng ván này!';
       } else {
-        turnLineEl.textContent = '🎯 Vòng ' + pub.round + ' — lượt đoán của ' + nameOfRole(pub.turn);
+        turnLineEl.textContent = '🔍 Cả hai đang cùng đoán — ai đoán trúng với ít lượt hơn sẽ thắng.';
       }
     } else {
       turnLineEl.textContent = '🔒 Đang chọn nhân vật bí mật…';
@@ -940,7 +975,7 @@
     if (isSpectator) { spectatorStatus(); return; }
     if (!pub) return;
     if (pub.phase === 'over') {
-      if (pub.winner === 'draw') setStatus('🤝 Hòa ván này!', 'Cả hai cùng đoán trúng với số lượt bằng nhau. Bấm "Ván mới" để chơi lại.');
+      if (pub.winner === 'draw') setStatus('🤝 Hòa ván này!', pub.reason === 'draw-giveup' ? 'Cả hai đều chịu thua. Bấm "Ván mới" để chơi lại.' : 'Cả hai cùng đoán trúng với số lượt bằng nhau. Bấm "Ván mới" để chơi lại.');
       else if (pub.winner === myRole()) setStatus('🎉 ' + dispMy() + ' thắng!', 'Bấm "Ván mới" để chơi lại.');
       else setStatus(dispOpp() + ' thắng ván này.', 'Bấm "Ván mới" để chơi lại.');
       return;
@@ -954,14 +989,18 @@
       return;
     }
     if (pub.phase === 'guessing') {
-      if (pub.done[myRole()] === 'win') {
-        setStatus('✅ Bạn đã đoán trúng sau ' + pub.history[myRole()].length + ' lượt — chờ đối thủ đoán nốt…', dispOpp() + ' sẽ đoán liên tiếp cho đến khi trúng. Khi họ đoán nhân vật của bạn, máy của bạn vẫn tự chấm 9 thuộc tính như thường.');
-      } else if (pub.done[oppRole()] === 'win') {
-        setStatus('🎉 ' + dispOpp() + ' đã đoán trúng sau ' + pub.history[oppRole()].length + ' lượt!', 'Bạn đoán tiếp cho đến khi trúng: trúng với ít lượt hơn thì bạn thắng, bằng lượt thì hòa.');
-      } else if (pub.turn === myRole()) {
-        setStatus('🔍 Lượt của bạn — đoán nhân vật của ' + dispOpp(), 'Gõ tên để tìm nhân vật, bấm chọn rồi bấm Đoán. Xanh lá = khớp, cam = trái ác quỷ cùng hệ khác tên, ↑/↓ = bí mật cao/thấp hơn. Vòng ' + pub.round + '.');
+      var myD = myDoneState(), oppD = pub.done[oppRole()];
+      var myC = pub.history[myRole()].length, oppC = pub.history[oppRole()].length;
+      if (myD === 'win') {
+        setStatus('✅ Bạn đã đoán trúng sau ' + myC + ' lượt — chờ đối thủ đoán nốt…', dispOpp() + ' vẫn đang đoán theo nhịp của họ. Khi họ đoán nhân vật của bạn, máy của bạn vẫn tự chấm 9 thuộc tính như thường.');
+      } else if (myD === 'giveup') {
+        setStatus('🏳️ Bạn đã chịu thua sau ' + myC + ' lượt đoán — chờ đối thủ kết thúc…', dispOpp() + ' vẫn đang đoán; máy của bạn vẫn tự chấm các lượt đoán của họ cho tới khi ván kết thúc.');
+      } else if (oppD === 'win') {
+        setStatus('🎉 ' + dispOpp() + ' đã đoán trúng sau ' + oppC + ' lượt!', 'Bạn vẫn đang đoán: trúng với ít hơn ' + oppC + ' lượt thì bạn thắng, đúng ' + oppC + ' lượt thì hòa, nhiều hơn thì thua.');
+      } else if (oppD === 'giveup') {
+        setStatus('🏳️ ' + dispOpp() + ' đã chịu thua sau ' + oppC + ' lượt đoán', 'Bạn chỉ cần đoán trúng nhân vật của ' + dispOpp() + ' là thắng ván này — cứ thong thả.');
       } else {
-        setStatus('Chờ ' + dispOpp() + ' đoán…', dispOpp() + ' đang đoán nhân vật của bạn. Vòng ' + pub.round + '.');
+        setStatus('🔍 Cả hai đang cùng đoán nhân vật của nhau', 'Không cần chờ lượt: gõ tên để tìm nhân vật, bấm chọn rồi bấm Đoán ngay khi sẵn sàng. Ai đoán trúng với ít lượt hơn sẽ thắng; thấy quá khó thì bấm 🏳️ Chịu thua.');
       }
     }
   }
@@ -979,13 +1018,14 @@
     } else if (pub.phase === 'setup') {
       setStatus('👁 Bạn đang xem ván này', 'Hai người chơi đang chọn nhân vật bí mật (' + nameOfRole('host') + ': ' + (pub.setReady.host ? 'đã khóa ✓' : 'đang chọn…') + ', ' + nameOfRole('guest') + ': ' + (pub.setReady.guest ? 'đã khóa ✓' : 'đang chọn…') + '). Nhân vật của hai bên được giữ bí mật.');
     } else {
-      var doneSpec = pub.done.host || pub.done.guest;
-      var specNote = '';
-      if (doneSpec) {
-        var dnSpec = pub.done.host ? 'host' : 'guest';
-        specNote = ' ' + nameOfRole(dnSpec) + ' đã đoán trúng sau ' + pub.history[dnSpec].length + ' lượt — ' + nameOfRole(pub.turn) + ' đang đoán nốt.';
-      }
-      setStatus('👁 Bạn đang xem ván này', 'Vòng ' + pub.round + ' — lượt đoán của ' + nameOfRole(pub.turn) + '.' + specNote);
+      var specParts = ['host', 'guest'].map(function (r) {
+        var s = nameOfRole(r) + ': ' + pub.history[r].length + ' lượt';
+        if (pub.done[r] === 'win') s += ' (✅ đã đoán trúng)';
+        else if (pub.done[r] === 'giveup') s += ' (🏳️ đã chịu thua)';
+        else s += ' (đang đoán)';
+        return s;
+      });
+      setStatus('👁 Bạn đang xem ván này', 'Cả hai đang cùng đoán. ' + specParts.join(' · ') + '.');
     }
   }
 
@@ -1113,19 +1153,17 @@
     setStatus('Cả hai người chơi đã vào phòng!', 'Bấm "Sẵn sàng" trong cửa sổ đếm ngược để bắt đầu ván đấu.');
     renderAll();
   }
-  // Cả hai cùng sẵn sàng → bắt đầu giai đoạn chọn nhân vật. Host quyết định
-  // người đoán trước: ván đầu của trận bốc thăm, các ván sau luân phiên.
+  // Cả hai cùng sẵn sàng → bắt đầu giai đoạn chọn nhân vật. Không còn bốc
+  // thăm/luân phiên người đoán trước: đoán đồng thời nên ai đoán lúc nào
+  // cũng được ngay khi vào giai đoạn đoán.
   function maybeStartSetup() {
     if (phase !== 'ready' || !myReady || !oppReady) return;
     stopCountdown();
     readyOverlay.classList.add('hidden');
     if (isHost) {
-      firstRole = gamesStarted === 0 ? (Math.random() < 0.5 ? 'host' : 'guest') : otherRole(lastFirst);
-      lastFirst = firstRole;
-      gamesStarted++;
       gameToken = genToken();
       scoreCounted = false;
-      pub = freshPub(firstRole);
+      pub = freshPub();
       matchActive = true;
       mySecret = null; mySetDone = false; secretSent = false; pendingGuess = null;
       pickSel = null; guessSel = null;
@@ -1177,8 +1215,7 @@
   function maybeStartGuessing() {
     if (!pub || pub.phase !== 'setup') return;
     if (pub.setReady.host && pub.setReady.guest) {
-      pub.phase = 'guessing';
-      pub.turn = pub.first;
+      pub.phase = 'guessing'; // cả hai đoán ngay, không phân lượt
     }
   }
   function submitGuess() {
@@ -1188,7 +1225,7 @@
     }
     if (isLocal) { localSubmitGuess(guessSel); return; }
     if (isSpectator || !pub || pub.phase !== 'guessing' || gameOver) return;
-    if (pub.turn !== myRole() || pendingGuess) return;
+    if (myDoneState() || pendingGuess) return; // đã xong thì không đoán nữa; tối đa 1 lượt đang chờ phản hồi
     if (guessSel === mySecret) {
       guessHint.textContent = 'Bạn không thể đoán nhân vật bí mật của chính mình.';
       return;
@@ -1198,6 +1235,7 @@
       return;
     }
     guessHint.textContent = '';
+    disarmGiveUp();
     var g = guessSel;
     pendingGuess = { char: g };
     sendMsg({ type: 'guess', char: g }); // gửi cho phía phòng thủ qua kết nối với host
@@ -1209,37 +1247,81 @@
   btnGuess.addEventListener('click', submitGuess);
 
   // Host áp dụng một lượt đoán đã có phản hồi vào trạng thái công khai.
-  // Luật kết ván: mỗi người đoán ĐỘC LẬP cho đến khi đoán TRÚNG — đoán trúng
-  // thì khóa số lượt và dừng đoán (done='win') nhưng ván CHƯA kết thúc; phía
-  // còn lại đoán LIÊN TIẾP cho đến khi trúng nốt. Phía đã xong vẫn chấm điểm
-  // (tính phản hồi 9 thuộc tính) cho các lượt đoán nhắm vào nhân vật của mình
-  // như thường. Ván chỉ kết thúc khi CẢ HAI phía đều đã đoán trúng: ít lượt
-  // hơn thắng, bằng lượt thì hòa.
+  // Luật chơi: hai người đoán ĐỒNG THỜI, độc lập nhau — không chờ lượt.
+  // Mỗi người đoán cho đến khi đoán TRÚNG (done='win', khóa số lượt) hoặc
+  // CHỊU THUA (done='giveup'). Phía đã xong vẫn chấm điểm (tính phản hồi 9
+  // thuộc tính) cho các lượt đoán nhắm vào nhân vật của mình như thường,
+  // cho tới khi ván kết thúc. Ván chỉ kết thúc khi CẢ HAI phía đều đã xong:
+  // cả hai cùng trúng → ít lượt hơn thắng, bằng lượt hòa; chỉ một phía
+  // trúng → phía đó thắng; cả hai chịu thua → hòa.
   function applyGuess(role, charId, pattern) {
+    if (!pub || pub.phase !== 'guessing' || gameOver) return;
+    if (pub.done[role]) return; // phía đã xong không đoán thêm (chặn cả tin đến muộn/trùng)
     if (!charById(charId) || !isValidPattern(pattern)) return;
     if (alreadyGuessed(pub.history[role], charId)) return; // không đoán trùng
     pub.history[role].push({ c: charId, p: pattern });
-    var defRole = otherRole(role);
     if (isCompletePattern(pattern)) pub.done[role] = 'win';
     if (pub.done.host && pub.done.guest) { endPub(); renderAll(); return; }
-    // Người đoán tiếp theo: phía chưa xong; cả hai chưa xong thì luân phiên.
-    var next;
-    if (pub.done[role]) next = defRole;
-    else if (pub.done[defRole]) next = role;
-    else next = defRole;
-    if (next === pub.first && role !== pub.first) pub.round++;
-    pub.turn = next;
+    broadcastState();
+    renderAll();
+  }
+  // Host áp dụng việc chịu thua của một phía.
+  function applyGiveUp(role) {
+    if (!pub || pub.phase !== 'guessing' || gameOver) return;
+    if (pub.done[role]) return;
+    pub.done[role] = 'giveup';
+    if (pub.done.host && pub.done.guest) { endPub(); renderAll(); return; }
     broadcastState();
     renderAll();
   }
   function endPub() {
-    var res = decideResult(pub.history.host.length, pub.history.guest.length);
+    var res = decideResult(pub.done.host, pub.done.guest, pub.history.host.length, pub.history.guest.length);
     pub.winner = res.winner === 'A' ? 'host' : (res.winner === 'B' ? 'guest' : 'draw');
     pub.reason = res.reason;
     gameOver = true;
     countScorePub(pub.winner);
     beginEndReveal();
   }
+
+  // ---------- Chịu thua (nút bấm 2 chạm để tránh bấm nhầm) ----------
+  // Trạng thái "đã xong" của CHÍNH MÌNH theo góc nhìn máy này: lấy từ pub,
+  // phía khách cộng thêm cờ giveUpSent trong lúc chờ host áp yêu cầu.
+  function myDoneState() {
+    if (isLocal || isSpectator || !pub) return null;
+    return pub.done[myRole()] || (giveUpSent ? 'giveup' : null);
+  }
+  function disarmGiveUp() {
+    giveUpArmed = false;
+    if (giveUpArmTimer) { clearTimeout(giveUpArmTimer); giveUpArmTimer = null; }
+    if (btnGiveUp) btnGiveUp.textContent = '🏳️ Chịu thua';
+  }
+  function canGiveUpNow() {
+    if (isLocal) return !!(L && L.phase === 'guessing' && !L.done[L.turn]);
+    return !isSpectator && !!pub && pub.phase === 'guessing' && !gameOver && !myDoneState() && !pendingGuess;
+  }
+  function requestGiveUp() {
+    if (!canGiveUpNow()) return;
+    if (!giveUpArmed) {
+      // Chạm 1: chuyển nút sang trạng thái chờ xác nhận trong 4 giây.
+      giveUpArmed = true;
+      btnGiveUp.textContent = '🏳️ Bấm lần nữa để xác nhận chịu thua';
+      giveUpArmTimer = setTimeout(disarmGiveUp, 4000);
+      return;
+    }
+    disarmGiveUp();
+    executeGiveUp();
+  }
+  function executeGiveUp() {
+    if (isLocal) { localGiveUp(); return; }
+    // QUYẾT ĐỊNH: không cho chịu thua khi lượt đoán của mình đang chờ phản
+    // hồi (canGiveUpNow đã chặn) — nên không tồn tại phản hồi "đến muộn"
+    // sau khi bỏ cuộc ở luồng thường; phía host vẫn phòng thủ thêm ở bộ xử
+    // lý 'verdict'/'guess' (bỏ qua mọi thứ thuộc về phía đã xong).
+    giveUpSent = true;
+    if (isHost) applyGiveUp('host');
+    else { sendMsg({ type: 'giveup' }); renderAll(); }
+  }
+  btnGiveUp.addEventListener('click', requestGiveUp);
   // Cuối ván: hai bên mới lộ nhân vật cho nhau. Host chờ nhân vật của khách
   // (khách gửi 'mysecret' khi thấy ván đã kết thúc) rồi mới phát trạng thái
   // cuối có đủ 2 nhân vật.
@@ -1271,6 +1353,8 @@
     mySetDone = false;
     secretSent = false;
     pendingGuess = null;
+    giveUpSent = false;
+    disarmGiveUp();
     pickSel = null;
     guessSel = null;
     guessChosenEl.textContent = '';
@@ -1529,6 +1613,7 @@
       if (data.score) score = { host: data.score.host | 0, guest: data.score.guest | 0, draws: data.score.draws | 0 };
       var myHistBefore = pub ? pub.history[myRole()].length : 0;
       pub = st;
+      if (pub.done[myRole()]) giveUpSent = false; // host đã áp trạng thái xong của mình vào pub
       noteHostVer(pub.ver);
       if (pub.phase === 'setup' || pub.phase === 'guessing') phase = pub.phase;
       if (pub.phase === 'over') {
@@ -1559,29 +1644,38 @@
       pub.setReady.guest = !!data.set;
       afterSetReady();
     } else if (data.type === 'guess') {
-      // Phía phòng thủ nhận lượt đoán của đối thủ và tự chấm điểm bằng nhân vật của mình.
+      // Phía phòng thủ nhận lượt đoán của đối thủ và tự chấm điểm bằng nhân vật
+      // của mình. Đoán đồng thời nên KHÔNG còn kiểm tra lượt; phía phòng thủ
+      // vẫn phải chấm kể cả khi chính mình đã xong (trúng/chịu thua) — chỉ
+      // dừng khi ván đã kết thúc. Phía tấn công đã xong thì bỏ qua (không
+      // được đoán thêm).
       if (isSpectator || !pub || pub.phase !== 'guessing' || gameOver) return;
       if (!charById(data.char) || !mySecret) return;
-      if (alreadyGuessed(pub.history[isHost ? 'guest' : 'host'], data.char)) return;
+      var atkRole = isHost ? 'guest' : 'host';
+      if (pub.done[atkRole]) return;
+      if (alreadyGuessed(pub.history[atkRole], data.char)) return;
       if (isHost) {
         // Khách đoán nhân vật của host: host vừa là phòng thủ vừa là người giữ trạng thái
-        if (pub.turn !== 'guest') return;
         applyGuess('guest', data.char, computeFeedback(mySecret, data.char));
       } else {
         // Host đoán nhân vật của khách: khách chấm điểm rồi gửi về cho host áp dụng.
         // Host chỉ kiểm tra được ĐÚNG ĐỊNH DẠNG chuỗi phản hồi (18 ký tự) — không có
         // cơ chế chống gian lận, đúng tinh thần các game gemgem khác.
-        if (pub.turn !== 'host') return;
         sendMsg({ type: 'verdict', char: data.char, pattern: computeFeedback(mySecret, data.char) });
       }
     } else if (data.type === 'verdict') {
       if (!isHost || isSpectator) return;
       if (!pub || pub.phase !== 'guessing' || gameOver) return;
+      if (pub.done.host) { pendingGuess = null; return; } // phản hồi đến muộn sau khi host đã xong — bỏ qua
       if (!pendingGuess || data.char !== pendingGuess.char) return;
       if (!isValidPattern(data.pattern)) return; // chỉ kiểm tra định dạng, không kiểm chứng được đúng/sai
       var g = pendingGuess.char;
       pendingGuess = null;
       applyGuess('host', g, data.pattern);
+    } else if (data.type === 'giveup') {
+      // Khách chịu thua: chỉ host (người giữ trạng thái) mới áp dụng.
+      if (!isHost || isSpectator) return;
+      applyGiveUp('guest');
     } else if (data.type === 'mysecret') {
       // Chỉ nhận ở cuối ván, khi ván đã kết thúc — phục vụ lộ bài hai bên trong popup.
       if (!isHost || isSpectator) return;
@@ -1831,13 +1925,32 @@
     guessSearch.value = '';
     renderAll();
   }
+  // Người chơi đang cầm lượt bấm chịu thua (qua nút 🏳️ 2 chạm): khóa số
+  // lượt ở done='giveup', lượt chuyển hẳn cho người còn lại đoán tiếp.
+  function localGiveUp() {
+    if (!L || L.phase !== 'guessing') return;
+    var atk = L.turn, def = 1 - atk;
+    if (L.done[atk]) return;
+    guessHint.textContent = '';
+    L.done[atk] = 'giveup';
+    if (L.done[0] && L.done[1]) {
+      localEnd();
+    } else {
+      if (def === L.first && atk !== L.first) L.round++;
+      L.turn = def;
+    }
+    guessSel = null;
+    guessChosenEl.textContent = '';
+    guessSearch.value = '';
+    renderAll();
+  }
   function localEnd() {
-    var res = decideResult(L.history[0].length, L.history[1].length);
+    var res = decideResult(L.done[0], L.done[1], L.history[0].length, L.history[1].length);
     L.phase = 'over';
     L.winner = res.winner === 'A' ? 0 : (res.winner === 'B' ? 1 : 'draw');
     L.reason = res.reason;
     if (L.winner === 'draw') L.score[2]++; else L.score[L.winner]++;
-    if (L.winner === 'draw') setStatus('🤝 Hòa ván này!', 'Cả hai cùng đoán trúng với số lượt bằng nhau.');
+    if (L.winner === 'draw') setStatus('🤝 Hòa ván này!', L.reason === 'draw-giveup' ? 'Cả hai đều bỏ cuộc.' : 'Cả hai cùng đoán trúng với số lượt bằng nhau.');
     else setStatus('🎉 Người chơi ' + (L.winner + 1) + ' thắng!', 'Bấm "Ván mới" để chơi lại.');
     renderAll();
   }
@@ -1849,8 +1962,13 @@
     var inPlay = L.phase === 'guessing' || L.phase === 'over';
     playPanel.classList.toggle('hidden', !inPlay);
     if (inPlay) {
-      histTitleA.textContent = 'Lượt đoán của Người chơi 1' + (L.phase === 'guessing' && L.turn === 0 ? ' • đang đoán' : '');
-      histTitleB.textContent = 'Lượt đoán của Người chơi 2' + (L.phase === 'guessing' && L.turn === 1 ? ' • đang đoán' : '');
+      function localSuffix(i) {
+        if (L.done[i] === 'win') return ' • ✅ đã đoán trúng (' + L.history[i].length + ' lượt)';
+        if (L.done[i] === 'giveup') return ' • 🏳️ đã chịu thua (' + L.history[i].length + ' lượt đoán)';
+        return (L.phase === 'guessing' && L.turn === i) ? ' • đang đoán' : '';
+      }
+      histTitleA.textContent = 'Lượt đoán của Người chơi 1' + localSuffix(0);
+      histTitleB.textContent = 'Lượt đoán của Người chơi 2' + localSuffix(1);
       boardA.classList.toggle('mine', L.phase === 'guessing' && L.turn === 0);
       boardB.classList.toggle('mine', L.phase === 'guessing' && L.turn === 1);
       var animA = L.history[0].length > (histSeenLocal[0] || 0);
@@ -1865,7 +1983,9 @@
       var canGuess = L.phase === 'guessing';
       guessSearch.disabled = !canGuess;
       btnGuess.disabled = !canGuess || !guessSel;
-      if (!canGuess) guessHint.textContent = '';
+      btnGiveUp.classList.toggle('hidden', !canGuess);
+      btnGiveUp.disabled = !canGuess;
+      if (!canGuess) { guessHint.textContent = ''; disarmGiveUp(); }
       if (L.phase === 'over') {
         turnLineEl.textContent = L.winner === 'draw' ? '🤝 Ván đấu kết thúc: hòa!' : ('🏆 Ván đấu kết thúc: Người chơi ' + (L.winner + 1) + ' thắng!');
       } else {
@@ -1873,6 +1993,9 @@
         if (doneOtherL === 'win') {
           turnLineEl.textContent = '🎯 Lượt đoán của Người chơi ' + (L.turn + 1) + ' — Người chơi ' + (2 - L.turn) + ' đã đoán trúng sau ' + L.history[1 - L.turn].length + ' lượt, Người chơi ' + (L.turn + 1) + ' đoán nốt';
           setStatus('🎉 Người chơi ' + (2 - L.turn) + ' đã đoán trúng sau ' + L.history[1 - L.turn].length + ' lượt!', 'Người chơi ' + (L.turn + 1) + ' đoán tiếp cho đến khi trúng: trúng với ít lượt hơn thì thắng, bằng lượt thì hòa.');
+        } else if (doneOtherL === 'giveup') {
+          turnLineEl.textContent = '🎯 Lượt đoán của Người chơi ' + (L.turn + 1) + ' — Người chơi ' + (2 - L.turn) + ' đã chịu thua sau ' + L.history[1 - L.turn].length + ' lượt đoán, Người chơi ' + (L.turn + 1) + ' chỉ cần đoán trúng là thắng';
+          setStatus('🏳️ Người chơi ' + (2 - L.turn) + ' đã chịu thua sau ' + L.history[1 - L.turn].length + ' lượt đoán!', 'Người chơi ' + (L.turn + 1) + ' cứ đoán tiếp — chỉ cần đoán trúng là thắng ván này.');
         } else {
           turnLineEl.textContent = '🎯 Vòng ' + L.round + ' — lượt đoán của Người chơi ' + (L.turn + 1);
           setStatus('🔍 Lượt của Người chơi ' + (L.turn + 1) + ' — đoán nhân vật của Người chơi ' + (2 - L.turn), 'Gõ tên để tìm nhân vật, bấm chọn rồi bấm Đoán. Vòng ' + L.round + '.');
@@ -1997,6 +2120,9 @@
         endTitle: endTitleEl.textContent, endSecrets: endSecretsEl.textContent,
         status: statusEl.textContent,
         secretSet: !!mySecret, mySetDone: mySetDone, pendingGuess: !!pendingGuess,
+        giveUpArmed: giveUpArmed, giveUpSent: giveUpSent,
+        giveUpVisible: !btnGiveUp.classList.contains('hidden'), giveUpDisabled: btnGiveUp.disabled,
+        turnLine: turnLineEl.textContent, countLine: countLineEl.textContent,
         pickSel: pickSel, guessSel: guessSel,
         pub: pub ? JSON.parse(JSON.stringify(pub)) : null,
         gameToken: gameToken,
@@ -2021,6 +2147,8 @@
     ready: function () { btnReady.click(); },
     pick: function (id) { pickSel = id; confirmPick(); },
     guess: function (id) { guessSel = id; submitGuess(); },
+    giveUp: function () { btnGiveUp.click(); btnGiveUp.click(); }, // 2 chạm: vũ trang + xác nhận
+    giveUpTap: function () { btnGiveUp.click(); },
     cover: function () { btnCover.click(); },
     rematch: function () { btnEndRematch.click(); },
     restart: function () { btnRestart.click(); }
