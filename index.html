@@ -157,9 +157,10 @@
 
   <div class="card">
     <h2>🏴‍☠️ Đoán nhân vật</h2>
-    <p>Đối đầu 2 người: mỗi người bí mật chọn một nhân vật One Piece, lần lượt đoán nhân vật của đối thủ qua 8 thuộc tính được chấm xanh/cam/đỏ — đoán trúng với ít lượt hơn là thắng.</p>
+    <p>Hai chế độ: ⚔️ Đối đầu — mỗi người bí mật chọn một nhân vật, cả hai cùng đoán qua 9 thuộc tính chấm xanh/cam/đỏ, ít lượt hơn là thắng; 🎯 Nhân vật bí ẩn — máy chọn một nhân vật bí mật có mã băm cam kết, hai người thay nhau đoán chung, ai trúng trước là thắng.</p>
     <div class="row">
       <button class="btn-primary" onclick="createRoom('D','nhanvat.html')">Tạo phòng</button>
+      <button class="btn btn-ghost" onclick="createRoom('D','nhanvat.html','&mode=mystery')">🎯 Phòng bí ẩn</button>
       <a class="btn btn-ghost" href="nhanvat.html?local=1">Chơi 2 người cùng máy</a>
     </div>
   </div>
@@ -201,8 +202,8 @@
     for (var i = 0; i < 5; i++) s += ALPHABET[Math.floor(Math.random() * ALPHABET.length)];
     return s;
   }
-  function createRoom(prefix, page) {
-    location.href = page + '?room=' + randomCode(prefix) + '&host=1';
+  function createRoom(prefix, page, extra) {
+    location.href = page + '?room=' + randomCode(prefix) + '&host=1' + (extra || '');
   }
   function joinRoom() {
     var code = document.getElementById('code').value.trim().toUpperCase();
