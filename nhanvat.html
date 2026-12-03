@@ -105,6 +105,13 @@
   #btnGiveUp.armed { background: #dc2626; color: #fff; border-color: #f87171; }
   #countLine { font-weight: 600; margin-bottom: 12px; }
   #endVerify { margin: 0 0 10px; font-weight: 600; }
+  /* Khối lộ diện nhân vật bí ẩn ở popup cuối ván (chỉ chế độ bí ẩn) */
+  #endReveal { text-align: center; margin: 4px 0 10px; }
+  #endReveal .endRevealCap { color: #94a3b8; font-size: .9rem; margin-bottom: 8px; }
+  #endReveal .rpic { width: 84px; height: 84px; object-fit: cover; border-radius: 12px; display: block; margin: 0 auto; }
+  #endReveal .remo { width: 84px; height: 84px; display: flex; align-items: center; justify-content: center; font-size: 3.2rem; line-height: 1; margin: 0 auto; }
+  #endRevealName { font-size: 1.35rem; font-weight: 800; margin-top: 8px; }
+  #endResult1, #endResult2 { margin: 0 0 6px; font-weight: 600; }
 
   /* Bộ chọn chế độ chơi khi tạo phòng */
   .modePick { display: grid; gap: 8px; margin: 12px 0 4px; }
@@ -240,8 +247,15 @@
     <div class="modal">
       <h2 id="endTitle">🏆 Thắng!</h2>
       <p id="endReason"></p>
+      <div id="endReveal" class="hidden">
+        <div class="endRevealCap">🎯 Nhân vật bí ẩn là</div>
+        <div id="endRevealVisual"></div>
+        <div id="endRevealName"></div>
+      </div>
       <p id="endSecrets"></p>
       <p id="endCounts"></p>
+      <p id="endResult1" style="display:none;"></p>
+      <p id="endResult2" style="display:none;"></p>
       <p id="endVerify"></p>
       <p id="endScore"></p>
       <div class="toolbar" style="justify-content:center;">
@@ -563,6 +577,8 @@
   var endOverlay = el('endOverlay'), endTitleEl = el('endTitle'), endReasonEl = el('endReason');
   var endSecretsEl = el('endSecrets'), endCountsEl = el('endCounts'), endScoreEl = el('endScore');
   var endVerifyEl = el('endVerify');
+  var endRevealEl = el('endReveal'), endRevealVisualEl = el('endRevealVisual'), endRevealNameEl = el('endRevealName');
+  var endResult1El = el('endResult1'), endResult2El = el('endResult2');
   var btnEndRematch = el('btnEndRematch'), btnEndClose = el('btnEndClose');
   var coverOverlay = el('coverOverlay'), coverTitleEl = el('coverTitle'), coverTextEl = el('coverText'), btnCover = el('btnCover');
   var nameOverlay = el('nameOverlay'), nameInput = el('nameInput'), btnNameDice = el('btnNameDice'), btnNameSave = el('btnNameSave');
@@ -781,8 +797,9 @@
     // Các trường riêng của chế độ bí ẩn chỉ tồn tại khi mode='mystery' —
     // trạng thái của ván Đối đầu giữ nguyên hình dạng cũ (không turn/commit).
     // turn: phía đang được đoán ('host'|'guest'); commit: mã băm cam kết
-    // công khai từ đầu ván; reveal: {secret, salt} chỉ có ở trạng thái cuối.
-    if (roomMode === 'mystery') { p.turn = null; p.commit = null; p.reveal = null; }
+    // công khai từ đầu ván; reveal: {secret, salt} chỉ có ở trạng thái cuối;
+    // rematchAsk: {by, until} lời hỏi ván mới sau khi ván kết thúc (null = chưa ai hỏi).
+    if (roomMode === 'mystery') { p.turn = null; p.commit = null; p.reveal = null; p.rematchAsk = null; }
     return p;
   }
   // Chuẩn hóa trạng thái nhận từ mạng: Firebase RTDB tự xóa mảng/đối tượng rỗng
@@ -817,6 +834,9 @@
       out.reveal = (s.reveal && typeof s.reveal === 'object' && charById(s.reveal.secret)
         && typeof s.reveal.salt === 'string' && s.reveal.salt.length <= 128)
         ? { secret: s.reveal.secret, salt: s.reveal.salt } : null;
+      out.rematchAsk = (s.rematchAsk && (s.rematchAsk.by === 'host' || s.rematchAsk.by === 'guest')
+        && typeof s.rematchAsk.until === 'number' && isFinite(s.rematchAsk.until))
+        ? { by: s.rematchAsk.by, until: s.rematchAsk.until } : null;
     }
     return out;
   }
@@ -1034,6 +1054,7 @@
   // ---------- Popup kết thúc ván ----------
   var endPopupKey = null, endPopupDismissed = false;
   var verifyKey = null; // bộ (commit|secret|salt) đã/đang kiểm chứng ở popup hiện tại
+  var endRevealKey = null; // ván mà khối lộ diện nhân vật bí ẩn đang hiển thị
   function hideEndPopup() {
     endOverlay.classList.add('hidden');
     endPopupKey = null;
@@ -1041,6 +1062,8 @@
     verifyKey = null;
     endVerifyEl.textContent = '';
     endVerifyEl.style.display = 'none';
+    endRevealEl.classList.add('hidden');
+    endRevealKey = null;
   }
   // Dòng kiểm chứng cam kết (chỉ chế độ bí ẩn): băm lại nhân vật vừa lộ kèm
   // salt và đối chiếu với mã cam kết đã công bố từ đầu ván. Băm là bất đồng
@@ -1070,6 +1093,7 @@
   }
   function syncEndPopup() {
     var key = null, title = '', reason = '', secretsLine = '', countsLine = '', scoreLine = '';
+    var resultLine1 = '', resultLine2 = '';
     if (isLocal) {
       if (!L || L.phase !== 'over') { if (endPopupKey !== null || !endOverlay.classList.contains('hidden')) hideEndPopup(); return; }
       var n1 = 'Người chơi 1', n2 = 'Người chơi 2';
@@ -1097,7 +1121,18 @@
         reason = '🎯 ' + nameOfRole(pub.winner) + ' đã đoán trúng sau ' + pub.history[pub.winner].length + ' lượt!';
       }
       secretsLine = 'Nhân vật bí ẩn: ' + charLabel(pub.reveal.secret);
-      countsLine = 'Kết quả — ' + nameOfRole('host') + ': ' + pub.history.host.length + ' lượt đoán · ' + nameOfRole('guest') + ': ' + pub.history.guest.length + ' lượt đoán';
+      // Hai dòng kết quả riêng từng người (thay dòng counts gộp): ai thắng,
+      // vì sao, sau bao nhiêu lượt — đọc là hiểu ngay, không phải tự đối chiếu.
+      var wNameM = nameOfRole(pub.winner), lNameM = nameOfRole(loserM);
+      var wCntM = pub.history[pub.winner].length, lCntM = pub.history[loserM].length;
+      if (pub.reason === 'mystery-giveup') {
+        resultLine1 = '🏆 ' + wNameM + ': thắng vì đối thủ đầu hàng';
+        resultLine2 = '🏳️ ' + lNameM + ': đã đầu hàng sau ' + lCntM + ' lượt đoán';
+      } else {
+        resultLine1 = '🏆 ' + wNameM + ': đoán trúng sau ' + wCntM + ' lượt';
+        resultLine2 = lNameM + ': ' + lCntM + ' lượt đoán';
+      }
+      countsLine = '';
       scoreLine = scoreEl.textContent;
     } else {
       if (!pub || pub.phase !== 'over' || !pub.secrets) { if (endPopupKey !== null || !endOverlay.classList.contains('hidden')) hideEndPopup(); return; }
@@ -1120,6 +1155,32 @@
     endReasonEl.textContent = reason;
     endSecretsEl.textContent = secretsLine;
     endCountsEl.textContent = countsLine;
+    endCountsEl.style.display = countsLine ? '' : 'none';
+    if (resultLine1) {
+      endResult1El.textContent = resultLine1;
+      endResult2El.textContent = resultLine2;
+      endResult1El.style.display = '';
+      endResult2El.style.display = '';
+    } else {
+      endResult1El.style.display = 'none';
+      endResult2El.style.display = 'none';
+    }
+    // Khối lộ diện LỚN (chỉ chế độ bí ẩn): ảnh + tên nhân vật bí ẩn ở giữa
+    // popup; dựng lại phần tử ảnh khi sang ván/bí mật khác (theo endRevealKey).
+    if (!isLocal && pub && pub.mode === 'mystery' && pub.phase === 'over' && pub.reveal) {
+      endRevealEl.classList.remove('hidden');
+      var rKey = (gameToken || 'g') + '|reveal|' + pub.reveal.secret;
+      if (endRevealKey !== rKey) {
+        endRevealKey = rKey;
+        endRevealVisualEl.innerHTML = '';
+        var rch = charById(pub.reveal.secret);
+        if (rch) endRevealVisualEl.appendChild(charVisual(rch, 'rpic', 'remo'));
+        endRevealNameEl.textContent = rch ? rch.name : '';
+      }
+    } else {
+      endRevealEl.classList.add('hidden');
+      endRevealKey = null;
+    }
     endScoreEl.textContent = scoreLine;
     endScoreEl.style.display = scoreLine ? '' : 'none';
     updateEndVerify();
@@ -1129,11 +1190,67 @@
   btnEndClose.addEventListener('click', function () { endPopupDismissed = true; endOverlay.classList.add('hidden'); });
   btnEndRematch.addEventListener('click', function () { btnRestart.click(); });
 
+  // ---------- Hỏi ván mới (chỉ bí ẩn + online) ----------
+  // Bấm "Ván mới" sau khi ván bí ẩn kết thúc KHÔNG đấu lại ngay: người bấm
+  // chỉ đặt lời hỏi kèm hạn REMATCH_ASK_SECS giây (pub.rematchAsk do host
+  // công bố), popup kết quả giữ nguyên cho cả hai xem tiếp. Phía còn lại
+  // bấm "Ván mới" = đồng ý → đấu lại như cũ; hết hạn mà chưa đồng ý thì
+  // host tự đấu lại. Đối đầu + local giữ nguyên: bấm là đấu lại ngay.
+  var REMATCH_ASK_SECS = 30;
+  var rematchTick = null;
+  function rematchAskActive() {
+    return !isLocal && !!online && !!pub && pub.mode === 'mystery' && pub.phase === 'over' && !!pub.rematchAsk;
+  }
+  function updateRematchButtons() {
+    if (isSpectator) return;
+    if (!rematchAskActive()) {
+      btnEndRematch.disabled = false;
+      btnEndRematch.textContent = 'Ván mới';
+      btnRestart.disabled = false;
+      btnRestart.textContent = 'Ván mới';
+      return;
+    }
+    var n = Math.max(0, Math.ceil((pub.rematchAsk.until - Date.now()) / 1000));
+    if (pub.rematchAsk.by === myRole()) {
+      btnEndRematch.disabled = true;
+      btnEndRematch.textContent = '⏳ Đã chọn ván mới — chờ đối thủ… (' + n + ')';
+      btnRestart.disabled = true;
+      btnRestart.textContent = '⏳ Đã chọn ván mới — chờ đối thủ… (' + n + ')';
+    } else {
+      btnEndRematch.disabled = false;
+      btnEndRematch.textContent = 'Ván mới (' + n + ')';
+      btnRestart.disabled = false;
+      btnRestart.textContent = 'Ván mới (' + n + ')';
+    }
+  }
+  function rematchTickFn() {
+    if (!rematchAskActive()) { manageRematchTick(); return; }
+    if (isHost && Date.now() >= pub.rematchAsk.until) { doRestart(); return; }
+    updateRematchButtons();
+  }
+  function manageRematchTick() {
+    if (rematchAskActive()) {
+      if (!rematchTick) rematchTick = setInterval(rematchTickFn, 500);
+    } else if (rematchTick) {
+      clearInterval(rematchTick);
+      rematchTick = null;
+    }
+    updateRematchButtons();
+  }
+  // Luồng đấu lại như cũ: báo cho phía bên kia + khán giả rồi về sảnh sẵn sàng.
+  function doRestart() {
+    if (online) {
+      sendMsg({ type: 'restart' });
+      if (isHost) broadcastToSpectators({ type: 'restart' });
+    }
+    resetToLobby();
+  }
+
   // ---------- Vẽ toàn bộ theo trạng thái ----------
   function renderAll() {
     updateScoreUI();
     updateModeUI();
-    if (isLocal) { renderLocal(); syncEndPopup(); return; }
+    if (isLocal) { renderLocal(); syncEndPopup(); manageRematchTick(); return; }
     if (!online) return;
     // Panel chọn nhân vật: chỉ người chơi, ở giai đoạn chọn
     var showPick = !isSpectator && phase === 'setup' && !!pub;
@@ -1144,6 +1261,7 @@
     playPanel.classList.toggle('hidden', !showPlay);
     if (showPlay) renderPlayOnline();
     syncEndPopup();
+    manageRematchTick();
   }
   // Hậu tố trạng thái của một phía trên tiêu đề bảng lịch sử.
   function doneSuffix(role) {
@@ -2115,6 +2233,22 @@
       if (!charById(data.char)) return;
       guestEndPick = data.char;
       finishReveal();
+    } else if (data.type === 'rematchAsk') {
+      // Khách xin ván mới (chỉ bí ẩn, chỉ host xử lý): chưa có lời hỏi →
+      // ghi nhận lời hỏi của khách + công bố lại trạng thái. Đã có lời hỏi
+      // của HOST → khách bấm "Ván mới" nghĩa là ĐỒNG Ý (kể cả khi trạng
+      // thái chứa lời hỏi chưa kịp tới máy khách, máy khách vẫn gửi
+      // rematchAsk thay vì restart) → đấu lại ngay. Lời hỏi trùng của
+      // chính khách (bấm hai lần trước khi trạng thái về) → bỏ qua.
+      if (!isHost || isSpectator) return;
+      if (!pub || pub.mode !== 'mystery' || pub.phase !== 'over') return;
+      if (!pub.rematchAsk) {
+        pub.rematchAsk = { by: 'guest', until: Date.now() + REMATCH_ASK_SECS * 1000 };
+        broadcastState();
+        renderAll();
+      } else if (pub.rematchAsk.by !== 'guest') {
+        doRestart();
+      }
     } else if (data.type === 'restart') {
       if (isSpectator) { resetToLobby(); return; }
       if (isHost) broadcastToSpectators({ type: 'restart' });
@@ -2469,11 +2603,24 @@
   btnRestart.addEventListener('click', function () {
     if (isSpectator) return;
     if (isLocal) { resetLocal(); return; }
-    if (online) {
-      sendMsg({ type: 'restart' });
-      if (isHost) broadcastToSpectators({ type: 'restart' });
+    // Bí ẩn + online + ván đã kết thúc: "Ván mới" là LỜI HỎI có hạn 30s,
+    // không đấu lại ngay (để phía bên kia kịp xem kết quả ván vừa xong).
+    if (online && pub && pub.mode === 'mystery' && pub.phase === 'over') {
+      var ask = pub.rematchAsk;
+      if (!ask) {
+        if (isHost) {
+          pub.rematchAsk = { by: 'host', until: Date.now() + REMATCH_ASK_SECS * 1000 };
+          broadcastState();
+          renderAll();
+        } else {
+          sendMsg({ type: 'rematchAsk' });
+        }
+        return;
+      }
+      if (ask.by === myRole()) return; // mình đã hỏi rồi — chờ đối thủ bấm hoặc hết hạn
+      // mình là phía còn lại → đồng ý: rơi xuống luồng đấu lại như cũ
     }
-    resetToLobby();
+    doRestart();
   });
   btnCopy.addEventListener('click', function () {
     var link = shareLink();
