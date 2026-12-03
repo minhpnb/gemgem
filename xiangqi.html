@@ -16,6 +16,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="relay.js"></script>
 <script src="chat.js"></script>
+<script src="favdot.js"></script>
 <style>
   * { box-sizing: border-box; }
   body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0; background: #0f172a; color: #e2e8f0; line-height: 1.5; }
@@ -323,6 +324,7 @@ function resetGame(){
 }
 function setStatus(msg){ statusEl.textContent=msg; }
 function updateStatus(extra){
+  FavDot.set(!localMode && phase === 'playing' && !gameOver && !isSpectator && turn === myColor);
   if(extra){ setStatus(extra); return; }
   if(isSpectator){
     if(gameOver && overInfo){ setStatus('👁 Ván đấu đã kết thúc — ' + resultText()); return; }
@@ -429,6 +431,7 @@ function dispPos(x,y){ /* board coords → % position on screen */
   return { left: ((5+dx*10)/90*100), top: (5+dy*10) };
 }
 function render(){
+  FavDot.set(!localMode && phase === 'playing' && !gameOver && !isSpectator && turn === myColor);
   boardEl.querySelectorAll('.piece,.dot').forEach(function(el){ el.remove(); });
   var checkColor = (!gameOver && isInCheck(board,turn)) ? turn : null;
   for(var y=0;y<10;y++) for(var x=0;x<9;x++){

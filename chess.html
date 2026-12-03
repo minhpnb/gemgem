@@ -16,6 +16,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="relay.js"></script>
 <script src="chat.js"></script>
+<script src="favdot.js"></script>
 <style>
   * { box-sizing: border-box; }
   body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0; background: #0f172a; color: #e2e8f0; line-height: 1.5; }
@@ -601,6 +602,7 @@ btnEndClose.addEventListener('click', () => { endPopupDismissed = true; endOverl
 btnEndRematch.addEventListener('click', () => { document.getElementById('btnRestart').click(); });
 
 function updateStatus() {
+  FavDot.set(ONLINE && phase === 'playing' && !gameOver && !isSpectator && S.turn === myColor);
   if (gameOver) {
     if (endReason === 'checkmate') setStatus(ONLINE
       ? '🏆 Chiếu hết! ' + playerNameForColor(winner) + ' thắng!'

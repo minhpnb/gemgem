@@ -16,6 +16,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="relay.js"></script>
 <script src="chat.js"></script>
+<script src="favdot.js"></script>
 <script src="wordlist.js"></script>
 <style>
   * { box-sizing: border-box; }
@@ -860,6 +861,7 @@
   btnEndRematch.addEventListener('click', function () { btnRematch.click(); });
 
   function renderAll() {
+    FavDot.set(online && !isSpectator && myPid !== null && !!view && view.phase === 'play' && !view.validating && view.turnPid === myPid);
     renderTurn();
     renderChain();
     renderPlayers();
