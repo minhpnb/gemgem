@@ -85,6 +85,8 @@
   .brow .cell:nth-child(5) { white-space: nowrap; }
   .brow:last-child { margin-bottom: 0; }
   .cell { border-radius: 6px; padding: 5px 3px; font-size: .72rem; line-height: 1.25; text-align: center; background: #7f1d1d; color: #fecaca; display: flex; align-items: center; justify-content: center; word-break: break-word; min-height: 34px; }
+  .cell .hpic { width: 42px; height: 42px; object-fit: cover; border-radius: 6px; display: block; }
+  .cell .hemo { width: 42px; height: 42px; display: flex; align-items: center; justify-content: center; font-size: 1.55rem; line-height: 1; }
   .cell.ok { background: #15803d; color: #dcfce7; }
   .cell.part { background: #d97706; color: #fff7ed; }
   .cell.head { background: transparent; color: #94a3b8; font-weight: 700; min-height: 0; padding: 2px 3px; }
@@ -294,6 +296,37 @@
     var c = charById(id);
     return c ? (c.emoji + ' ' + c.name) : '—';
   }
+  // Phần tử hiển thị nhân vật kèm chuỗi dự phòng: ảnh chính (img) → ảnh phụ
+  // (img2) → ô emoji như roster cũ. Dùng cho bảng lịch sử đoán và list gợi ý
+  // dưới ô tìm kiếm; ảnh lỗi không bao giờ để lại biểu tượng ảnh vỡ hay lỗ
+  // trống, kích thước cố định nên hàng không bị xô lệch.
+  function charVisual(ch, picCls, emoCls) {
+    var urls = [];
+    if (ch.img) urls.push(ch.img);
+    if (ch.img2 && ch.img2 !== ch.img) urls.push(ch.img2);
+    if (!urls.length) {
+      var em = document.createElement('span');
+      em.className = emoCls;
+      em.textContent = ch.emoji;
+      return em;
+    }
+    var im = document.createElement('img');
+    im.className = picCls;
+    im.alt = ch.name;
+    im.title = ch.name;
+    try { im.loading = 'lazy'; } catch (e) { /* bỏ qua */ }
+    var step = 0;
+    im.addEventListener('error', function () {
+      step++;
+      if (step < urls.length) { im.src = urls[step]; return; }
+      var em2 = document.createElement('span');
+      em2.className = emoCls;
+      em2.textContent = ch.emoji;
+      if (im.parentNode) im.parentNode.replaceChild(em2, im);
+    });
+    im.src = urls[0];
+    return im;
+  }
   function fmtBounty(n) {
     if (!n) return '—';
     return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
@@ -311,6 +344,12 @@
   var rosterLoadError = null;     // lý do lần tải gần nhất thất bại (hiện ở panel lỗi)
   var hostRosterVer = null;       // phiên bản chủ phòng công bố trong trạng thái phòng
 
+  // URL ảnh nhân vật (img chính / img2 dự phòng): chỉ chấp nhận chuỗi bắt
+  // đầu bằng "https://"; khác (thiếu, sai kiểu, http://…) → rỗng, và trang
+  // tự rơi về ô emoji như roster cũ. Roster cũ không có img2 vẫn hợp lệ.
+  function cleanImgUrl(v) {
+    return (typeof v === 'string' && v.indexOf('https://') === 0) ? v : '';
+  }
   // Kiểm tra định dạng roster tải về; đạt thì thay CHARS/ARCS và trả true.
   function applyRemoteRoster(data) {
     if (!data || typeof data !== 'object') return false;
@@ -353,7 +392,7 @@
         gender: c.gender, aff: c.aff, fruit: c.fruit, ftype: c.ftype,
         haki: haki,
         bounty: c.bounty, height: c.height, origin: c.origin, arc: c.arc,
-        img: typeof c.img === 'string' ? c.img : ''
+        img: cleanImgUrl(c.img), img2: cleanImgUrl(c.img2)
       });
     }
     if (newChars.length < 10) return false;
@@ -657,6 +696,12 @@
   // relay, không đưa vào DOM trước khi ván kết thúc (lúc đó mới lộ kèm salt
   // để mọi máy kiểm chứng với cam kết đã công bố từ đầu ván).
   var mysterySecret = null, mysterySalt = null;
+  // Người đi trước ở ván bí ẩn TRƯỚC trong cùng trận (chỉ host dùng): ván 1
+  // của trận bốc thăm, từ ván 2 trở đi luân phiên phía còn lại đi trước.
+  // Biến này sống cùng tuổi với tỉ số trận — KHÔNG xóa ở clearGameVars (đó
+  // là đường "Ván mới"/đấu lại) — chỉ xóa khi ván bị hủy (voidMatch) để
+  // trận mới lại bốc thăm từ đầu.
+  var mysteryLastFirst = null;
 
   // ---------- Trạng thái khán giả ----------
   var isSpectator = false;
@@ -904,7 +949,14 @@
           var state = en.p.charAt(f * 2), arrow = en.p.charAt(f * 2 + 1);
           var cell = document.createElement('div');
           cell.className = 'cell' + (state === '1' ? ' ok' : (state === '2' ? ' part' : ''));
-          cell.textContent = vals[f];
+          if (f === 0) {
+            // Ô nhân vật: ảnh chân dung (chuỗi dự phòng img → img2 → emoji),
+            // tên chỉ còn trong tooltip, không hiện chữ cạnh ảnh.
+            cell.appendChild(charVisual(ch, 'hpic', 'hemo'));
+            cell.title = ch.name;
+          } else {
+            cell.textContent = vals[f];
+          }
           if (f === 4) cell.title = hakiTitle(ch);
           if (arrow === 'u' || arrow === 'd') {
             var a = document.createElement('span');
@@ -1268,18 +1320,7 @@
       var b = document.createElement('button');
       b.type = 'button';
       b.className = 'acItem';
-      if (ch.img) {
-        var im = document.createElement('img');
-        im.className = 'pic';
-        im.src = ch.img;
-        im.alt = ch.name;
-        b.appendChild(im);
-      } else {
-        var em = document.createElement('span');
-        em.className = 'emo';
-        em.textContent = ch.emoji;
-        b.appendChild(em);
-      }
+      b.appendChild(charVisual(ch, 'pic', 'emo'));
       var nm = document.createElement('span');
       nm.textContent = ch.name;
       b.appendChild(nm);
@@ -1395,8 +1436,9 @@
   // Host khởi động một ván Nhân vật bí ẩn: tự chọn 1 nhân vật trong roster
   // + salt ngẫu nhiên, tính cam kết SHA-256 rồi mới công bố trạng thái bắt
   // đầu (phase 'guessing' ngay — không có giai đoạn chọn nhân vật). Lượt
-  // đoán đầu tiên bốc thăm ngẫu nhiên. Bí mật + salt ở lại trong bộ nhớ
-  // của host (mysterySecret/mysterySalt), không đi đâu cả.
+  // đoán đầu tiên: ván 1 của trận bốc thăm ngẫu nhiên; từ ván 2 trở đi
+  // luân phiên — phía KHÔNG đi trước ở ván trước sẽ đi trước. Bí mật + salt
+  // ở lại trong bộ nhớ của host (mysterySecret/mysterySalt), không đi đâu cả.
   function startMysteryMatch(done) {
     mysterySecret = CHARS[Math.floor(Math.random() * CHARS.length)].id;
     mysterySalt = genSaltHex();
@@ -1404,7 +1446,9 @@
     sha256Hex(sec + '|' + salt).then(function (h) {
       if (!pub || pub.mode !== 'mystery' || !matchActive) return; // ván đã bị hủy trong lúc chờ băm
       pub.commit = h;
-      pub.turn = Math.random() < 0.5 ? 'host' : 'guest';
+      pub.turn = mysteryLastFirst ? otherRole(mysteryLastFirst)
+        : (Math.random() < 0.5 ? 'host' : 'guest');
+      mysteryLastFirst = pub.turn;
       pub.phase = 'guessing';
       done();
     });
@@ -1707,6 +1751,7 @@
   }
   function voidMatch(msg) {
     clearGameVars();
+    mysteryLastFirst = null; // ván hủy = đứt trận: ván bí ẩn sau bốc thăm lại từ đầu
     phase = 'waiting';
     myReady = false; oppReady = false;
     stopCountdown();
