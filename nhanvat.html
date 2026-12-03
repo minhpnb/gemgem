@@ -63,6 +63,7 @@
   .acList { position: absolute; left: 0; right: 0; top: calc(100% + 4px); background: #0f172a; border: 1px solid #334155; border-radius: 10px; max-height: 260px; overflow-y: auto; z-index: 20; text-align: left; }
   .acItem { display: flex; align-items: center; gap: 10px; width: 100%; background: transparent; color: #e2e8f0; border: none; border-bottom: 1px solid #1e293b; border-radius: 0; padding: 8px 12px; font-weight: 500; text-align: left; cursor: pointer; }
   .acItem:hover { background: #1e293b; }
+  .acItem.hl { background: #164e63; }
   .acItem .emo { font-size: 1.3rem; }
   .acItem .pic { width: 32px; height: 32px; object-fit: cover; border-radius: 6px; }
   .acEmpty { padding: 10px 12px; color: #64748b; font-size: .92rem; }
@@ -85,7 +86,12 @@
   .cell.flip { animation: cellIn .35s ease both; }
   .hempty { color: #64748b; font-size: .92rem; padding: 4px 2px; }
   .legend { color: #94a3b8; font-size: .9rem; margin: 0 0 12px; }
-  #turnLine { font-weight: 700; color: #facc15; margin-bottom: 6px; }
+  #turnLine { font-weight: 700; color: #facc15; margin-bottom: 6px; padding-right: 132px; }
+  /* Nút chịu thua ghim ở góc trên-phải của panel chơi (áp dụng cho cả online
+     lẫn local vì dùng chung #playPanel/#btnGiveUp) */
+  #playPanel { position: relative; }
+  #btnGiveUp { position: absolute; top: 10px; right: 10px; z-index: 5; padding: 4px 10px; font-size: .8rem; font-weight: 600; border-radius: 999px; background: rgba(127, 29, 29, .45); color: #fecaca; border: 1px solid rgba(248, 113, 113, .35); }
+  #btnGiveUp.armed { background: #dc2626; color: #fff; border-color: #f87171; }
   #countLine { font-weight: 600; margin-bottom: 12px; }
 </style>
 </head>
@@ -158,6 +164,7 @@
 
   <!-- Khu vực đoán + lịch sử -->
   <div id="playPanel" class="panel hidden">
+    <button id="btnGiveUp" type="button" class="danger hidden">🏳️ Chịu thua</button>
     <div id="turnLine"></div>
     <div id="countLine"></div>
     <p class="legend">Chú thích: <span style="color:#4ade80;">■</span> khớp · <span style="color:#fbbf24;">■</span> trái ác quỷ cùng hệ khác tên / Haki trùng nhau một phần · <span style="color:#f87171;">■</span> khác · ↑ bí mật cao/lớn/muộn hơn · ↓ bí mật thấp/nhỏ/sớm hơn lượt đoán.</p>
@@ -172,7 +179,6 @@
       <div id="guessChosen"></div>
       <div style="text-align:center;margin-top:8px;">
         <button id="btnGuess" type="button">🔍 Đoán</button>
-        <button id="btnGiveUp" type="button" class="danger hidden">🏳️ Chịu thua</button>
       </div>
       <div id="guessHint" class="small" style="text-align:center;margin-top:6px;"></div>
     </div>
@@ -589,6 +595,8 @@
   // Lựa chọn đang thao tác trên giao diện (chưa khóa / chưa gửi)
   var pickSel = null;   // nhân vật đang chọn ở panel chọn bí mật
   var guessSel = null;  // nhân vật đang chọn để đoán
+  var acItems = [];     // các nút .acItem của lần render gợi ý gần nhất
+  var acHighlight = -1; // chỉ số mục đang được làm nổi bật trong acItems (-1 = không có)
   // Số lượt đã "thấy" của mỗi bảng — để chỉ chạy hiệu ứng lật ô cho hàng mới nhất
   var histSeen = { host: 0, guest: 0 };
   var histSeenLocal = [0, 0];
@@ -1052,9 +1060,19 @@
     if (isLocal) return L ? L.secrets[L.turn] : null;
     return mySecret;
   }
+  // Đặt mục nổi bật trong danh sách gợi ý (điều hướng bằng phím mũi tên /
+  // di chuột). Vượt quá hai đầu thì VÒNG (wrap) sang đầu còn lại.
+  function setAcHighlight(i) {
+    if (!acItems.length) { acHighlight = -1; return; }
+    acHighlight = ((i % acItems.length) + acItems.length) % acItems.length;
+    acItems.forEach(function (b, j) { b.classList.toggle('hl', j === acHighlight); });
+    var it = acItems[acHighlight];
+    if (it && typeof it.scrollIntoView === 'function') it.scrollIntoView({ block: 'nearest' });
+  }
   function renderGuessList() {
     if (!rosterReady) {
       guessList.innerHTML = '';
+      acItems = []; acHighlight = -1;
       var loading = document.createElement('div');
       loading.className = 'acEmpty';
       loading.textContent = 'Đang tải dữ liệu nhân vật…';
@@ -1065,6 +1083,7 @@
     var guessed = myGuessedIds();
     var own = myOwnSecretId();
     guessList.innerHTML = '';
+    var items = [];
     var shown = 0;
     CHARS.forEach(function (ch) {
       if (guessed.indexOf(ch.id) !== -1) return;   // không đoán lại nhân vật đã đoán
@@ -1090,6 +1109,10 @@
       nm.textContent = ch.name;
       b.appendChild(nm);
       b.addEventListener('click', function () { selectGuess(ch.id); });
+      (function (btn, idx) {
+        btn.addEventListener('mouseenter', function () { setAcHighlight(idx); });
+      })(b, items.length);
+      items.push(b);
       guessList.appendChild(b);
     });
     if (!shown) {
@@ -1098,6 +1121,9 @@
       none.textContent = 'Không còn nhân vật nào khớp để đoán.';
       guessList.appendChild(none);
     }
+    // Mỗi lần render lại (gõ chữ, focus…): mục đầu tiên được nổi bật mặc định.
+    acItems = items;
+    setAcHighlight(items.length ? 0 : -1);
     guessList.classList.toggle('hidden', document.activeElement !== guessSearch && !guessSel);
   }
   function selectGuess(id) {
@@ -1120,9 +1146,31 @@
     guessList.classList.remove('hidden');
   });
   guessSearch.addEventListener('keydown', function (ev) {
-    if (ev.key === 'Enter') {
-      var first = guessList.querySelector('.acItem');
-      if (first) first.click();
+    var listOpen = !guessList.classList.contains('hidden');
+    if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+      ev.preventDefault();
+      if (!listOpen) {
+        // Danh sách đang đóng: mở lại theo nội dung ô tìm kiếm hiện tại.
+        renderGuessList();
+        guessList.classList.remove('hidden');
+        return;
+      }
+      if (!acItems.length) return;
+      setAcHighlight(acHighlight + (ev.key === 'ArrowDown' ? 1 : -1));
+    } else if (ev.key === 'Enter') {
+      if (listOpen && acItems.length) {
+        // Danh sách đang mở: Enter = chọn mục đang nổi bật (như bấm chuột).
+        // Chỉ chọn, KHÔNG gửi lượt đoán trong cùng một lần Enter.
+        ev.preventDefault();
+        var idx = (acHighlight >= 0 && acHighlight < acItems.length) ? acHighlight : 0;
+        acItems[idx].click();
+      } else if (!listOpen && guessSel) {
+        // Danh sách đã đóng và đã có nhân vật được chọn: Enter = bấm Đoán.
+        ev.preventDefault();
+        submitGuess();
+      }
+    } else if (ev.key === 'Escape') {
+      guessList.classList.add('hidden');
     }
   });
   document.addEventListener('click', function (ev) {
@@ -1306,7 +1354,7 @@
   function disarmGiveUp() {
     giveUpArmed = false;
     if (giveUpArmTimer) { clearTimeout(giveUpArmTimer); giveUpArmTimer = null; }
-    if (btnGiveUp) btnGiveUp.textContent = '🏳️ Chịu thua';
+    if (btnGiveUp) { btnGiveUp.textContent = '🏳️ Chịu thua'; btnGiveUp.classList.remove('armed'); }
   }
   function canGiveUpNow() {
     if (isLocal) return !!(L && L.phase === 'guessing' && !L.done[L.turn]);
@@ -1315,9 +1363,11 @@
   function requestGiveUp() {
     if (!canGiveUpNow()) return;
     if (!giveUpArmed) {
-      // Chạm 1: chuyển nút sang trạng thái chờ xác nhận trong 4 giây.
+      // Chạm 1: chuyển nút sang trạng thái chờ xác nhận trong 4 giây
+      // (nền đỏ + class .armed + chữ "Chắc chắn?" cho gọn ở góc panel).
       giveUpArmed = true;
-      btnGiveUp.textContent = '🏳️ Bấm lần nữa để xác nhận chịu thua';
+      btnGiveUp.textContent = '🏳️ Chắc chắn?';
+      btnGiveUp.classList.add('armed');
       giveUpArmTimer = setTimeout(disarmGiveUp, 4000);
       return;
     }
@@ -2136,7 +2186,7 @@
         giveUpArmed: giveUpArmed, giveUpSent: giveUpSent,
         giveUpVisible: !btnGiveUp.classList.contains('hidden'), giveUpDisabled: btnGiveUp.disabled,
         turnLine: turnLineEl.textContent, countLine: countLineEl.textContent,
-        pickSel: pickSel, guessSel: guessSel,
+        pickSel: pickSel, guessSel: guessSel, acHighlight: acHighlight,
         pub: pub ? JSON.parse(JSON.stringify(pub)) : null,
         gameToken: gameToken,
         score: { host: score.host, guest: score.guest, draws: score.draws },
