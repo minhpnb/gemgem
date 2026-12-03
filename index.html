@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GemGem — Phòng game online: Cờ vua · Cờ tướng · Caro · Cá ngựa · Bắn tàu · Xì dách</title>
 <link rel="icon" type="image/svg+xml" href="logo.svg">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="gemgem">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
   body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0; background: #0f172a; color: #e2e8f0; line-height: 1.6; }
   main { max-width: 680px; margin: 0 auto; padding: 48px 20px 64px; }
@@ -41,6 +48,8 @@
   <h1><img class="title-logo" src="logo.svg" alt="gemgem">🎲 Phòng Game Online</h1>
   <p class="lead">Tạo phòng, gửi <b>mã phòng</b> hoặc <b>link mời</b> cho bạn bè — vào là chơi cùng nhau, không cần đăng ký.</p>
   <p class="profile">👤 Tên của bạn: <b id="myNameLabel">(chưa đặt)</b> <button class="linkbtn" id="editNameBtn" type="button">Đổi tên</button></p>
+  <p id="installRow" style="display:none; margin: 12px 0 0;"><button class="btn btn-ghost" id="installBtn" type="button">📲 Cài app</button></p>
+  <p id="iosInstallTip" style="display:none; color: #94a3b8; margin: 8px 0 0;">Để cài app gemgem: bấm nút <b>Chia sẻ ⬆️</b> trên thanh công cụ Safari, rồi chọn <b>“Thêm vào Màn hình chính”</b>.</p>
 
   <div class="overlay hidden" id="nameOverlay">
     <div class="dialog">
@@ -259,6 +268,44 @@
   document.getElementById('editNameBtn').addEventListener('click', openNameDialog);
   refreshNameLabel();
   if (!loadName()) openNameDialog(); // lần đầu truy cập: hỏi tên ngay
+</script>
+<script>
+(function () {
+  var row = document.getElementById('installRow');
+  var btn = document.getElementById('installBtn');
+  var tip = document.getElementById('iosInstallTip');
+  if (!row || !btn) return;
+  var standalone = window.matchMedia('(display-mode: standalone)').matches ||
+    window.navigator.standalone === true;
+  if (standalone) return; // already installed — stay hidden
+  var isIOS = /iphone|ipad|ipod/i.test(window.navigator.userAgent || '');
+  var deferred = null;
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    deferred = e;
+    row.style.display = '';
+  });
+  if (isIOS) row.style.display = '';
+  btn.addEventListener('click', function () {
+    if (deferred) {
+      deferred.prompt();
+      deferred.userChoice.then(function (choice) {
+        if (choice && choice.outcome === 'accepted') row.style.display = 'none';
+        deferred = null;
+      });
+    } else if (isIOS && tip) {
+      tip.style.display = tip.style.display === 'none' ? '' : 'none';
+    }
+  });
+  window.addEventListener('appinstalled', function () { row.style.display = 'none'; });
+})();
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('./sw.js').catch(function () {});
+  });
+}
 </script>
 </body>
 </html>

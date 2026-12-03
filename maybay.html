@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Máy bay giấy · GemGem</title>
 <link rel="icon" type="image/svg+xml" href="logo.svg">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="gemgem">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
   body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0; background: #0f172a; color: #e2e8f0; line-height: 1.6; }
   main { max-width: 560px; margin: 0 auto; padding: 20px 14px 40px; }
@@ -616,6 +623,13 @@ document.getElementById('resumeBtn').addEventListener('click', function () {
 if (best > 0) bestLine.textContent = '🏆 Kỷ lục của bạn: ' + best + ' điểm';
 resize();
 resetGame();
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('./sw.js').catch(function () {});
+  });
+}
 </script>
 </body>
 </html>
