@@ -41,11 +41,13 @@
   .dialog .row { justify-content: space-between; }
 
   .title-logo { width: 28px; height: 28px; vertical-align: -6px; margin-right: 8px; }
+  .logoLink { display: inline-flex; vertical-align: -6px; line-height: 0; text-decoration: none; cursor: pointer; }
+  .logoLink:hover { opacity: .85; }
 </style>
 </head>
 <body>
 <main>
-  <h1><img class="title-logo" src="logo.svg" alt="gemgem">🎲 Phòng Game Online</h1>
+  <h1><a class="logoLink" href="index.html" aria-label="Về trang chủ" title="Về trang chủ"><img class="title-logo" src="logo.svg" alt="gemgem"></a>🎲 Phòng Game Online</h1>
   <p class="lead">Tạo phòng, gửi <b>mã phòng</b> hoặc <b>link mời</b> cho bạn bè — vào là chơi cùng nhau, không cần đăng ký.</p>
   <p class="profile">👤 Tên của bạn: <b id="myNameLabel">(chưa đặt)</b> <button class="linkbtn" id="editNameBtn" type="button">Đổi tên</button></p>
   <p id="installRow" style="display:none; margin: 12px 0 0;"><button class="btn btn-ghost" id="installBtn" type="button">📲 Cài app</button></p>

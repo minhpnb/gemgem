@@ -17,6 +17,8 @@
   main { max-width: 560px; margin: 0 auto; padding: 20px 14px 40px; }
   h1 { font-size: 1.55rem; margin: 0 0 4px; }
   .title-logo { width: 28px; height: 28px; vertical-align: -6px; margin-right: 8px; }
+  .logoLink { display: inline-flex; vertical-align: -6px; line-height: 0; text-decoration: none; cursor: pointer; }
+  .logoLink:hover { opacity: .85; }
   .back { margin: 0 0 10px; }
   a { color: #38bdf8; }
   .hud { display: flex; gap: 10px; flex-wrap: wrap; margin: 10px 0; }
@@ -38,7 +40,7 @@
 <body>
 <main>
   <p class="back"><a href="index.html">← Tất cả game</a></p>
-  <h1><img class="title-logo" src="logo.svg" alt="gemgem">✈️ Máy bay giấy</h1>
+  <h1><a class="logoLink" href="index.html" aria-label="Về trang chủ" title="Về trang chủ"><img class="title-logo" src="logo.svg" alt="gemgem"></a>✈️ Máy bay giấy</h1>
 
   <div class="hud">
     <div class="stat"><span>Quãng đường</span><b id="hudDist">0 m</b></div>

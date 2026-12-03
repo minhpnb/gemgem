@@ -49,6 +49,8 @@
   .hidden { display: none; }
   a { color: #38bdf8; }
   .title-logo { width: 28px; height: 28px; vertical-align: -6px; margin-right: 8px; }
+  .logoLink { display: inline-flex; vertical-align: -6px; line-height: 0; text-decoration: none; cursor: pointer; }
+  .logoLink:hover { opacity: .85; }
 
   /* Ô nhập mã PIN 6 số */
   .pinRow { display: flex; gap: 8px; justify-content: center; margin: 14px 0; flex-wrap: nowrap; }
@@ -81,7 +83,7 @@
 </head>
 <body>
 <main>
-  <h1><img class="title-logo" src="logo.svg" alt="gemgem">🔢 Đoán Mã Số</h1>
+  <h1><a class="logoLink" href="index.html" aria-label="Về trang chủ" title="Về trang chủ"><img class="title-logo" src="logo.svg" alt="gemgem"></a>🔢 Đoán Mã Số</h1>
   <p class="sub">Mỗi người bí mật đặt một mã 6 số, rồi thay nhau đoán mã của đối thủ. Trong lịch sử đoán: xanh dương = đúng số đúng vị trí, vàng = có số này nhưng sai vị trí, mờ = không có số này. Ai mở đủ 6 số trước là thắng, nhưng người đi sau vẫn còn lượt gỡ hòa trong cùng vòng!</p>
 
   <!-- Màn hình thiết lập khi mở trực tiếp không có tham số -->

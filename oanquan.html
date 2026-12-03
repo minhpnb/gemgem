@@ -72,11 +72,13 @@
   a { color: #38bdf8; }
 
   .title-logo { width: 28px; height: 28px; vertical-align: -6px; margin-right: 8px; }
+  .logoLink { display: inline-flex; vertical-align: -6px; line-height: 0; text-decoration: none; cursor: pointer; }
+  .logoLink:hover { opacity: .85; }
 </style>
 </head>
 <body>
 <main>
-  <h1><img class="title-logo" src="logo.svg" alt="gemgem">🪨 Ô Ăn Quan</h1>
+  <h1><a class="logoLink" href="index.html" aria-label="Về trang chủ" title="Về trang chủ"><img class="title-logo" src="logo.svg" alt="gemgem"></a>🪨 Ô Ăn Quan</h1>
   <p class="sub">Trò chơi dân gian Việt Nam: rải quân quanh bàn, ăn quân và ăn quan (10 điểm). Ăn hết cả hai quan là kết thúc ván — ai nhiều điểm hơn thì thắng.</p>
 
   <!-- Màn hình thiết lập khi mở trực tiếp không có tham số -->

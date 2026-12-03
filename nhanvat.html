@@ -50,6 +50,8 @@
   .hidden { display: none; }
   a { color: #38bdf8; }
   .title-logo { width: 28px; height: 28px; vertical-align: -6px; margin-right: 8px; }
+  .logoLink { display: inline-flex; vertical-align: -6px; line-height: 0; text-decoration: none; cursor: pointer; }
+  .logoLink:hover { opacity: .85; }
 
   /* Lưới chọn nhân vật bí mật */
   .pickSearch { width: 100%; margin: 10px 0; }
@@ -115,7 +117,7 @@
 </head>
 <body>
 <main>
-  <h1><img class="title-logo" src="logo.svg" alt="gemgem">🏴‍☠️ Đoán Nhân Vật</h1>
+  <h1><a class="logoLink" href="index.html" aria-label="Về trang chủ" title="Về trang chủ"><img class="title-logo" src="logo.svg" alt="gemgem"></a>🏴‍☠️ Đoán Nhân Vật</h1>
   <p class="sub">Mỗi người bí mật chọn một nhân vật One Piece, rồi cả hai CÙNG đoán nhân vật của đối thủ cùng lúc — không phải thay phiên chờ lượt, cứ đoán theo nhịp của mình. Mỗi lượt đoán được chấm 9 thuộc tính: xanh lá = khớp, cam = khớp một phần (trái ác quỷ cùng hệ khác tên, hoặc Haki trùng nhau một phần), đỏ = khác; mũi tên ↑/↓ ở Truy nã, Chiều cao và Arc đầu cho biết nhân vật bí mật cao hơn/thấp hơn (hoặc xuất hiện muộn/sớm hơn). Mỗi người cứ đoán cho đến khi đoán trúng thì dừng lại (khóa số lượt); ai đoán trúng với ít lượt hơn là thắng, bằng lượt thì hòa. Thấy quá khó có thể bấm 🏳️ Chịu thua: người còn lại chỉ cần đoán trúng là thắng ván, còn cả hai cùng chịu thua thì hòa. Ngoài chế độ ⚔️ Đối đầu này, khi tạo phòng còn có chế độ 🎯 Nhân vật bí ẩn: máy chủ tự chọn MỘT nhân vật bí mật (và cam kết bằng mã băm SHA-256 công khai ngay từ đầu ván để không ai đổi được), hai người THAY NHAU đoán chung nhân vật đó — ai đoán trúng trước là thắng; cuối ván nhân vật được lộ diện kèm mã kiểm chứng để đối chiếu với cam kết ban đầu.</p>
 
   <!-- Cổng tải danh sách nhân vật: dữ liệu nằm hoàn toàn trên Firebase,
@@ -297,9 +299,15 @@
     return c ? (c.emoji + ' ' + c.name) : '—';
   }
   // Phần tử hiển thị nhân vật kèm chuỗi dự phòng: ảnh chính (img) → ảnh phụ
-  // (img2) → ô emoji như roster cũ. Dùng cho bảng lịch sử đoán và list gợi ý
-  // dưới ô tìm kiếm; ảnh lỗi không bao giờ để lại biểu tượng ảnh vỡ hay lỗ
-  // trống, kích thước cố định nên hàng không bị xô lệch.
+  // (img2) → ô emoji như roster cũ. Dùng cho bảng lịch sử đoán, list gợi ý
+  // dưới ô tìm kiếm và lưới chọn nhân vật; ảnh lỗi không bao giờ để lại biểu
+  // tượng ảnh vỡ hay lỗ trống, kích thước cố định nên hàng không bị xô lệch.
+  // Chuỗi dự phòng có HAI ngòi kích hoạt: (1) sự kiện 'error' — handler gắn
+  // TRƯỚC khi gán src; (2) kiểm tra chủ động complete && naturalWidth === 0
+  // ngay sau khi gán src, một nhịp sau khi phần tử được chèn vào DOM (rAF),
+  // và bất cứ lúc nào qua im._nvCheck() — vì trên trình duyệt thật, ảnh lỗi
+  // sẵn (CDN chặn hotlink, trả 403…) có thể đã "tải xong trong trạng thái
+  // lỗi" trước khi sự kiện error đến được handler, khiến ảnh vỡ nằm lại.
   function charVisual(ch, picCls, emoCls) {
     var urls = [];
     if (ch.img) urls.push(ch.img);
@@ -314,17 +322,43 @@
     im.className = picCls;
     im.alt = ch.name;
     im.title = ch.name;
+    im.setAttribute('referrerpolicy', 'no-referrer');
+    try { im.referrerPolicy = 'no-referrer'; } catch (e) { /* bỏ qua */ }
     try { im.loading = 'lazy'; } catch (e) { /* bỏ qua */ }
     var step = 0;
-    im.addEventListener('error', function () {
-      step++;
-      if (step < urls.length) { im.src = urls[step]; return; }
+    var settled = false;
+    function toEmoji() {
+      if (settled) return;
+      settled = true;
       var em2 = document.createElement('span');
       em2.className = emoCls;
       em2.textContent = ch.emoji;
       if (im.parentNode) im.parentNode.replaceChild(em2, im);
-    });
+    }
+    function advance() {
+      if (settled) return;
+      step++;
+      if (step < urls.length) {
+        im.src = urls[step];
+        checkBroken(); // ảnh thay thế cũng có thể đã lỗi sẵn → đi tiếp ngay
+        return;
+      }
+      toEmoji();
+    }
+    function checkBroken() {
+      if (!settled && im.complete && im.naturalWidth === 0) advance();
+    }
+    im.addEventListener('error', advance);
+    im._nvCheck = checkBroken;
     im.src = urls[0];
+    checkBroken();
+    // Caller chèn phần tử vào DOM đồng bộ ngay sau khi nhận; một nhịp sau
+    // (rAF) kiểm tra lại: ảnh có thể đã lỗi trong khoảng chèn đó.
+    if (typeof requestAnimationFrame === 'function') {
+      try { requestAnimationFrame(function () { checkBroken(); }); } catch (e) { /* bỏ qua */ }
+    } else if (typeof setTimeout === 'function') {
+      setTimeout(checkBroken, 0);
+    }
     return im;
   }
   function fmtBounty(n) {
@@ -831,18 +865,10 @@
       b.type = 'button';
       b.className = 'tile' + (pickSel === ch.id ? ' sel' : '');
       b.disabled = locked;
-      if (ch.img) {
-        var im = document.createElement('img');
-        im.className = 'pic';
-        im.src = ch.img;
-        im.alt = ch.name;
-        b.appendChild(im);
-      } else {
-        var em = document.createElement('span');
-        em.className = 'emo';
-        em.textContent = ch.emoji;
-        b.appendChild(em);
-      }
+      // Ô nhân vật qua charVisual: cùng chuỗi dự phòng img → img2 → emoji
+      // như bảng lịch sử/dropdown (trước đây tile dùng <img> thô, ảnh lỗi
+      // là để lại ảnh vỡ). Class .pic/.emo giữ nguyên kích thước/bố cục.
+      b.appendChild(charVisual(ch, 'pic', 'emo'));
       var nm = document.createElement('span');
       nm.className = 'nm';
       nm.textContent = ch.name;

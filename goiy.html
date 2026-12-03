@@ -50,6 +50,8 @@
   .hidden { display: none; }
   a { color: #38bdf8; }
   .title-logo { width: 28px; height: 28px; vertical-align: -6px; margin-right: 8px; }
+  .logoLink { display: inline-flex; vertical-align: -6px; line-height: 0; text-decoration: none; cursor: pointer; }
+  .logoLink:hover { opacity: .85; }
 
   /* Form tạo nhân vật bí mật + gợi ý */
   #secretNameInput { width: 100%; margin: 6px 0 14px; }
@@ -113,7 +115,7 @@
 </head>
 <body>
 <main>
-  <h1><img class="title-logo" src="logo.svg" alt="gemgem">💡 Đoán Nhân Vật Qua Gợi Ý</h1>
+  <h1><a class="logoLink" href="index.html" aria-label="Về trang chủ" title="Về trang chủ"><img class="title-logo" src="logo.svg" alt="gemgem"></a>💡 Đoán Nhân Vật Qua Gợi Ý</h1>
   <p class="sub">Mỗi người tự nghĩ ra một nhân vật One Piece bất kỳ và viết ít nhất 10 gợi ý về nhân vật đó (từ mơ hồ đến cụ thể). Gợi ý đầu tiên được lộ ngay khi bắt đầu; mỗi lần đối thủ đoán sai, một gợi ý nữa lại lộ ra. Đoán trúng khớp hoàn toàn tên thì máy tự tính đúng; các trường hợp còn lại do chính chủ nhân của nhân vật làm trọng tài xác nhận. Mỗi người cứ đoán cho đến khi đoán trúng (dừng lại, khóa số lượt) hoặc đoán sai khi gợi ý đã lộ hết (thất bại); một người xong trước thì người kia đoán tiếp một mình cho đến khi xong nốt. Cả hai cùng trúng: ít lượt hơn là thắng, bằng lượt thì hòa. Chỉ một người trúng: người đó thắng. Cả hai đều thất bại: hòa.</p>
 
   <!-- Màn hình thiết lập khi mở trực tiếp không có tham số -->

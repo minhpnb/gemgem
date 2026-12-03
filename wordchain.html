@@ -46,6 +46,8 @@
   .hidden { display: none; }
   a { color: #38bdf8; }
   .title-logo { width: 28px; height: 28px; vertical-align: -6px; margin-right: 8px; }
+  .logoLink { display: inline-flex; vertical-align: -6px; line-height: 0; text-decoration: none; cursor: pointer; }
+  .logoLink:hover { opacity: .85; }
 
   /* Chữ cái cần nối + đồng hồ lượt */
   .letterBanner { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
@@ -86,7 +88,7 @@
 </head>
 <body>
 <main>
-  <h1><img class="title-logo" src="logo.svg" alt="gemgem">🔤 Nối Chữ — Word Chain</h1>
+  <h1><a class="logoLink" href="index.html" aria-label="Về trang chủ" title="Về trang chủ"><img class="title-logo" src="logo.svg" alt="gemgem"></a>🔤 Nối Chữ — Word Chain</h1>
   <p class="sub">2–6 người chơi, nối từ tiếng Anh: từ của bạn phải <strong>bắt đầu bằng chữ cái cuối</strong> của từ trước, dài ít nhất 3 chữ cái và <strong>không được lặp lại từ đã dùng</strong>. Mỗi người có 3 ❤ — nối sai, lặp từ, từ không có trong từ điển hoặc hết 30 giây mỗi lượt đều mất 1 ❤. Hết tim là bị loại; người sống sót cuối cùng thắng!</p>
 
   <!-- Màn hình thiết lập khi mở trực tiếp không có tham số -->

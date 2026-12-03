@@ -76,11 +76,13 @@
   a { color: #38bdf8; }
 
   .title-logo { width: 28px; height: 28px; vertical-align: -6px; margin-right: 8px; }
+  .logoLink { display: inline-flex; vertical-align: -6px; line-height: 0; text-decoration: none; cursor: pointer; }
+  .logoLink:hover { opacity: .85; }
 </style>
 </head>
 <body>
 <main>
-  <h1><img class="title-logo" src="logo.svg" alt="gemgem">🐎 Cờ Cá Ngựa</h1>
+  <h1><a class="logoLink" href="index.html" aria-label="Về trang chủ" title="Về trang chủ"><img class="title-logo" src="logo.svg" alt="gemgem"></a>🐎 Cờ Cá Ngựa</h1>
   <p class="sub">2–4 người chơi. Màu ngựa được bốc thăm mỗi ván (2 người chơi luôn ngồi đối diện nhau). Đổ 6 để ra quân, đá ngựa đối thủ về chuồng — kể cả ở ô xuất phát; mỗi ô chỉ chứa 1 ngựa và không được nhảy qua ngựa đứng trước. Đưa cả 4 ngựa về đích trước để thắng.</p>
 
   <!-- Màn hình thiết lập khi mở trực tiếp không có tham số -->

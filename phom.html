@@ -45,6 +45,8 @@
   .hidden { display: none; }
   a { color: #38bdf8; }
   .title-logo { width: 28px; height: 28px; vertical-align: -6px; margin-right: 8px; }
+  .logoLink { display: inline-flex; vertical-align: -6px; line-height: 0; text-decoration: none; cursor: pointer; }
+  .logoLink:hover { opacity: .85; }
 
   /* Hàng người chơi trên bàn */
   .prow { border: 1px solid #334155; border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; background: #16213a; }
@@ -86,7 +88,7 @@
 </head>
 <body>
 <main>
-  <h1><img class="title-logo" src="logo.svg" alt="gemgem">🃏 Phỏm (Tá lả)</h1>
+  <h1><a class="logoLink" href="index.html" aria-label="Về trang chủ" title="Về trang chủ"><img class="title-logo" src="logo.svg" alt="gemgem"></a>🃏 Phỏm (Tá lả)</h1>
   <p class="sub">2–4 người chơi. Người đi trước được chia 10 lá, những người còn lại 9 lá. Mỗi lượt: <strong>ăn</strong> lá đối thủ vừa thả (nếu tạo thành phỏm thì hạ ngay) hoặc <strong>bốc nọc</strong>, có thể hạ thêm phỏm, rồi <strong>thả</strong> 1 lá. Hết rác là <strong>Ù</strong> (ăn 20 xu từ mỗi người; ù do ăn bài thì người thả đền tất cả; ù khan ăn 40). Sau 4 vòng thả bài thì hạ bài tính điểm rác: nhất ăn 5 xu từ mỗi người, ai <strong>móm</strong> (không có phỏm nào) phải đền thêm 10 xu. Hết xu được cứu trợ về 100 ở đầu ván sau.</p>
 
   <!-- Màn hình thiết lập khi mở trực tiếp không có tham số -->
