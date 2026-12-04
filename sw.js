@@ -4,7 +4,7 @@
    online; cache is only the offline fallback). Same-origin assets:
    stale-while-revalidate. Cross-origin traffic (Firebase, dictionary API…)
    is never intercepted. Bump CACHE_VERSION on breaking shell changes. */
-const CACHE_VERSION = 'gemgem-pwa-v5';
+const CACHE_VERSION = 'gemgem-pwa-v7';
 
 const CORE = [
   './',
@@ -89,4 +89,47 @@ self.addEventListener('fetch', (event) => {
       return hit || network;
     })
   );
+});
+
+/* ---- Web Push: thông báo tin nhắn mới của phòng chat cộng đồng (Matrix) ---- */
+self.addEventListener('push', (event) => {
+  let payload = {};
+  if (event.data) {
+    try { payload = event.data.json(); }
+    catch (e) { payload = { body: event.data.text() }; }
+  }
+  const jobs = [
+    self.registration.showNotification(payload.title || 'gemgem Chat', {
+      body: payload.body || '',
+      icon: './icon-192.png',
+      badge: './icon-192.png',
+      tag: 'gemgem-matrix-chat',
+      data: { url: './chat.html' }
+    })
+  ];
+  if (typeof payload.unread === 'number' && self.navigator && self.navigator.setAppBadge) {
+    jobs.push(Promise.resolve().then(() => self.navigator.setAppBadge(payload.unread)).catch(() => {}));
+  }
+  event.waitUntil(Promise.all(jobs));
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const jobs = [];
+  if (self.navigator && self.navigator.clearAppBadge) {
+    jobs.push(Promise.resolve().then(() => self.navigator.clearAppBadge()).catch(() => {}));
+  }
+  jobs.push(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {
+      for (let i = 0; i < windowClients.length; i++) {
+        const client = windowClients[i];
+        if (client.url && client.url.indexOf('chat.html') !== -1 && 'focus' in client) {
+          return client.focus();
+        }
+      }
+      if (self.clients.openWindow) return self.clients.openWindow('./chat.html');
+      return null;
+    })
+  );
+  event.waitUntil(Promise.all(jobs));
 });

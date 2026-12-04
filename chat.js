@@ -221,8 +221,16 @@
     }
 
     /* ---------------- Gửi tin ---------------- */
+    /* Bộ gõ tiếng Việt (IME): khi đang gõ, Enter chỉ chốt từ chứ không gửi —
+       nếu gửi luôn, input bị xoá rồi IME commit nốt từ cuối vào ô trống,
+       từ đó bị gửi thành một tin riêng. */
+    var composing = false;
+    input.addEventListener('compositionstart', function () { composing = true; });
+    input.addEventListener('compositionend', function () { composing = false; });
+
     var lastSendAt = 0;
     function doSend() {
+      if (composing) return;
       var text = String(input.value == null ? '' : input.value).trim().slice(0, MAX_LEN);
       if (!text) return;
       var now = Date.now();
@@ -241,7 +249,10 @@
     ['keydown', 'keyup', 'keypress'].forEach(function (evt) {
       input.addEventListener(evt, function (e) {
         e.stopPropagation();
-        if (evt === 'keydown' && (e.key === 'Enter' || e.keyCode === 13)) doSend();
+        // Đang gõ IME (isComposing / cờ composing / keyCode 229) thì Enter chỉ
+        // chốt từ — không gửi (và không preventDefault để IME xử lý bình thường).
+        if (evt === 'keydown' && (e.key === 'Enter' || e.keyCode === 13) &&
+            !e.isComposing && !composing && e.keyCode !== 229) doSend();
       });
     });
 
