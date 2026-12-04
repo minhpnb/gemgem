@@ -30,6 +30,13 @@
   button { display: inline-block; padding: 10px 16px; background: #38bdf8; color: #082f49; border: none; border-radius: 8px; font-weight: 600; font-size: 1rem; cursor: pointer; }
   button.secondary { background: #334155; color: #e2e8f0; }
   button:disabled { opacity: .45; cursor: not-allowed; }
+  .iconBtn { width: 36px; height: 36px; padding: 0; display: inline-flex; align-items: center; justify-content: center; background: transparent; border: 1px solid transparent; border-radius: 8px; color: #cbd5e1; line-height: 0; }
+  .iconBtn:hover:not(:disabled) { background: #334155; }
+  .iconBtn svg { width: 20px; height: 20px; display: block; }
+  .iconBtn.pushOn { color: #38bdf8; }
+  .iconBtn.pushBusy { animation: bellPulse 1.1s ease-in-out infinite; }
+  .iconBtn.hidden { display: none; }
+  @keyframes bellPulse { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }
   .btn-google { background: #ffffff; color: #1f2937; font-size: 1.05rem; padding: 12px 22px; }
   .note { color: #94a3b8; font-size: .92rem; margin-top: 12px; }
   .err { color: #f87171; min-height: 1.4em; margin-top: 8px; }
@@ -73,7 +80,7 @@
         <div class="myId" id="myId"></div>
       </div>
       <div class="headBtns">
-        <button class="secondary hidden" id="btnPush" type="button">🔔 Bật thông báo</button>
+        <button class="iconBtn hidden" id="btnPush" type="button" title="Bật thông báo" aria-label="Bật thông báo"></button>
         <button class="secondary" id="logoutBtn" type="button">Đăng xuất</button>
       </div>
     </div>
@@ -98,6 +105,10 @@
   var PUSH_GATEWAY_URL = 'https://gemgem-push.minh-pnb.workers.dev';
   var PUSH_APP_ID = 'com.gemgem.chat';
   var PUSH_KEY = 'gemgem-push';
+  // Icon nút thông báo (SVG tĩnh, tin cậy — không chứa dữ liệu người dùng):
+  // chuông trơn khi đang bật, chuông gạch chéo khi đang tắt/bị chặn.
+  var BELL_ON_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>';
+  var BELL_OFF_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/><line x1="4" y1="4" x2="20" y2="20"/></svg>';
 
   var loginView = document.getElementById('loginView');
   var roomView = document.getElementById('roomView');
@@ -286,10 +297,31 @@
     // enablePush vẫn giữ làm lớp phòng thủ thứ hai.
     if (!gatewayReady() || !pushSupported()) { btnPush.classList.add('hidden'); return; }
     btnPush.classList.remove('hidden');
-    if (state === 'on') { btnPush.textContent = '🔔 Đã bật thông báo ✓'; btnPush.disabled = false; }
-    else if (state === 'busy') { btnPush.textContent = '🔔 Đang xử lý…'; btnPush.disabled = true; }
-    else if (state === 'blocked') { btnPush.textContent = '🔔 Thông báo đã bị chặn'; btnPush.disabled = true; }
-    else { btnPush.textContent = '🔔 Bật thông báo'; btnPush.disabled = false; }
+    btnPush.classList.remove('pushOn');
+    btnPush.classList.remove('pushBusy');
+    if (state === 'on') {
+      btnPush.innerHTML = BELL_ON_SVG;
+      btnPush.title = 'Tắt thông báo';
+      btnPush.setAttribute('aria-label', 'Tắt thông báo');
+      btnPush.disabled = false;
+      btnPush.classList.add('pushOn');
+    } else if (state === 'busy') {
+      btnPush.innerHTML = BELL_ON_SVG;
+      btnPush.title = 'Đang xử lý…';
+      btnPush.setAttribute('aria-label', 'Đang xử lý…');
+      btnPush.disabled = true;
+      btnPush.classList.add('pushBusy');
+    } else if (state === 'blocked') {
+      btnPush.innerHTML = BELL_OFF_SVG;
+      btnPush.title = 'Thông báo đã bị chặn';
+      btnPush.setAttribute('aria-label', 'Thông báo đã bị chặn');
+      btnPush.disabled = true;
+    } else {
+      btnPush.innerHTML = BELL_OFF_SVG;
+      btnPush.title = 'Bật thông báo';
+      btnPush.setAttribute('aria-label', 'Bật thông báo');
+      btnPush.disabled = false;
+    }
   }
   function showPushBlocked() {
     setPushState('blocked');
