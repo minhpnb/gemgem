@@ -38,10 +38,11 @@
   .myId { color: #94a3b8; font-size: .9rem; word-break: break-all; }
   .roomStatus { color: #94a3b8; font-size: .92rem; min-height: 1.3em; margin-bottom: 8px; }
   .msgs { height: 52vh; overflow-y: auto; background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 12px 14px; }
-  .msg { margin: 5px 0; overflow-wrap: anywhere; }
-  .mtime { color: #64748b; font-size: .8rem; margin-right: 7px; }
+  .msg { margin: 0 0 12px; overflow-wrap: anywhere; }
+  .mtime { color: #64748b; font-size: .8rem; }
   .msender { font-weight: 700; color: #38bdf8; margin-right: 7px; }
-  .msg.emote { color: #94a3b8; font-style: italic; }
+  .mbody { display: block; }
+  .msg.emote .mbody { color: #94a3b8; font-style: italic; }
   .sendRow { display: flex; gap: 8px; margin-top: 12px; }
   .sendRow input { flex: 1; padding: 10px 14px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #e2e8f0; font-size: 1rem; }
   footer { margin-top: 24px; color: #64748b; font-size: .9rem; }
@@ -310,35 +311,24 @@
     var c = ev.content || {};
     var name = nameStr[ev.sender] || localpart(ev.sender);
     var line = document.createElement('div');
-    if (c.msgtype === 'm.emote') {
-      line.className = 'msg emote';
-      var star = document.createElement('span');
-      star.textContent = '* ';
-      var eSender = document.createElement('span');
-      eSender.className = 'msender';
-      eSender.style.color = colorFor(ev.sender);
-      eSender.style.marginRight = '0';
-      eSender.textContent = name;
-      var eBody = document.createElement('span');
-      eBody.textContent = ' ' + (c.body || '');
-      line.appendChild(star);
-      line.appendChild(eSender);
-      line.appendChild(eBody);
-      return line;
-    }
-    line.className = 'msg';
-    var time = document.createElement('span');
-    time.className = 'mtime';
-    time.textContent = fmtTime(ev.origin_server_ts);
+    line.className = (c.msgtype === 'm.emote') ? 'msg emote' : 'msg';
+    // Dòng 1 (header): tên người gửi (màu riêng) + giờ HH:MM
+    var head = document.createElement('div');
+    head.className = 'mhead';
     var sender = document.createElement('span');
     sender.className = 'msender';
     sender.style.color = colorFor(ev.sender);
     sender.textContent = name;
-    var body = document.createElement('span');
+    var time = document.createElement('span');
+    time.className = 'mtime';
+    time.textContent = fmtTime(ev.origin_server_ts);
+    head.appendChild(sender);
+    head.appendChild(time);
+    // Dòng 2: nội dung tin nhắn (emote = chỉ phần hành động, không lặp lại tên)
+    var body = document.createElement('div');
     body.className = 'mbody';
     body.textContent = (c.msgtype === 'm.image') ? '🖼 [hình ảnh]' : (c.body || '');
-    line.appendChild(time);
-    line.appendChild(sender);
+    line.appendChild(head);
     line.appendChild(body);
     return line;
   }
