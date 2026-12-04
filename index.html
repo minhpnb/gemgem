@@ -40,6 +40,10 @@
   .dialog input { width: 100%; box-sizing: border-box; letter-spacing: normal; text-transform: none; margin-bottom: 12px; }
   .dialog .row { justify-content: space-between; }
 
+  .tabs { display: flex; gap: 8px; margin: 0 0 20px; }
+  .tabs a { padding: 8px 16px; border-radius: 999px; border: 1px solid #334155; background: #1e293b; color: #cbd5e1; text-decoration: none; font-weight: 600; font-size: .95rem; }
+  .tabs a.active { background: #38bdf8; color: #082f49; border-color: #38bdf8; }
+
   .title-logo { width: 28px; height: 28px; vertical-align: -6px; margin-right: 8px; }
   .logoLink { display: inline-flex; vertical-align: -6px; line-height: 0; text-decoration: none; cursor: pointer; }
   .logoLink:hover { opacity: .85; }
@@ -48,6 +52,10 @@
 <body>
 <main>
   <h1><a class="logoLink" href="index.html" aria-label="Về trang chủ" title="Về trang chủ"><img class="title-logo" src="logo.svg" alt="gemgem"></a>🎲 Phòng Game Online</h1>
+  <nav class="tabs">
+    <a href="index.html" class="active">🎮 Phòng game</a>
+    <a href="chat.html">💬 Chat cộng đồng</a>
+  </nav>
   <p class="lead">Tạo phòng, gửi <b>mã phòng</b> hoặc <b>link mời</b> cho bạn bè — vào là chơi cùng nhau, không cần đăng ký.</p>
   <p class="profile">👤 Tên của bạn: <b id="myNameLabel">(chưa đặt)</b> <button class="linkbtn" id="editNameBtn" type="button">Đổi tên</button></p>
   <p id="installRow" style="display:none; margin: 12px 0 0;"><button class="btn btn-ghost" id="installBtn" type="button">📲 Cài app</button></p>

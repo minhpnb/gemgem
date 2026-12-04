@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chat cộng đồng — gemgem</title>
+<link rel="icon" type="image/svg+xml" href="logo.svg">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="gemgem">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0; background: #0f172a; color: #e2e8f0; line-height: 1.5; }
+  main { max-width: 860px; margin: 0 auto; padding: 20px 16px 48px; }
+  h1 { font-size: 1.6rem; margin: 0 0 10px; }
+  .title-logo { width: 28px; height: 28px; vertical-align: -6px; margin-right: 8px; }
+  .logoLink { display: inline-flex; vertical-align: -6px; line-height: 0; text-decoration: none; cursor: pointer; }
+  .logoLink:hover { opacity: .85; }
+  .tabs { display: flex; gap: 8px; margin: 0 0 20px; }
+  .tabs a { padding: 8px 16px; border-radius: 999px; border: 1px solid #334155; background: #1e293b; color: #cbd5e1; text-decoration: none; font-weight: 600; font-size: .95rem; }
+  .tabs a.active { background: #38bdf8; color: #082f49; border-color: #38bdf8; }
+  .panel { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+  .panel h2 { margin: 0 0 8px; font-size: 1.25rem; }
+  .panel p { margin: 0 0 14px; color: #cbd5e1; }
+  .hidden { display: none; }
+  button { display: inline-block; padding: 10px 16px; background: #38bdf8; color: #082f49; border: none; border-radius: 8px; font-weight: 600; font-size: 1rem; cursor: pointer; }
+  button.secondary { background: #334155; color: #e2e8f0; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  .btn-google { background: #ffffff; color: #1f2937; font-size: 1.05rem; padding: 12px 22px; }
+  .note { color: #94a3b8; font-size: .92rem; margin-top: 12px; }
+  .err { color: #f87171; min-height: 1.4em; margin-top: 8px; }
+  .roomHead { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 6px; }
+  .roomName { font-size: 1.2rem; font-weight: 700; }
+  .myId { color: #94a3b8; font-size: .9rem; word-break: break-all; }
+  .roomStatus { color: #94a3b8; font-size: .92rem; min-height: 1.3em; margin-bottom: 8px; }
+  .msgs { height: 52vh; overflow-y: auto; background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 12px 14px; }
+  .msg { margin: 5px 0; overflow-wrap: anywhere; }
+  .mtime { color: #64748b; font-size: .8rem; margin-right: 7px; }
+  .msender { font-weight: 700; color: #38bdf8; margin-right: 7px; }
+  .msg.emote { color: #94a3b8; font-style: italic; }
+  .sendRow { display: flex; gap: 8px; margin-top: 12px; }
+  .sendRow input { flex: 1; padding: 10px 14px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #e2e8f0; font-size: 1rem; }
+  footer { margin-top: 24px; color: #64748b; font-size: .9rem; }
+  a { color: #38bdf8; }
+</style>
+</head>
+<body>
+<main>
+  <h1><a class="logoLink" href="index.html" aria-label="Về trang chủ" title="Về trang chủ"><img class="title-logo" src="logo.svg" alt="gemgem"></a>💬 Chat cộng đồng</h1>
+  <nav class="tabs">
+    <a href="index.html">🎮 Phòng game</a>
+    <a href="chat.html" class="active">💬 Chat cộng đồng</a>
+  </nav>
+
+  <section class="panel" id="loginView">
+    <h2>Phòng chat cộng đồng trên Matrix</h2>
+    <p>Đây là phòng chat chung của gemgem trên mạng Matrix (<b>#halalo:matrix.org</b>) — cùng một phòng với ứng dụng Element. Đăng nhập bằng tài khoản Google để vào phòng; phiên đăng nhập được lưu trên trình duyệt này nên lần sau bạn vào thẳng phòng chat.</p>
+    <button class="btn-google" id="googleBtn" type="button">Đăng nhập bằng Google</button>
+    <p class="note">Bạn sẽ được chuyển tới trang đăng nhập Matrix — hãy chọn Google. Chưa có tài khoản? Đăng nhập lần đầu bằng Google sẽ tự tạo tài khoản Matrix cho bạn.</p>
+    <p class="err" id="loginError"></p>
+  </section>
+
+  <section class="panel hidden" id="roomView">
+    <div class="roomHead">
+      <div>
+        <div class="roomName" id="roomName">#halalo</div>
+        <div class="myId" id="myId"></div>
+      </div>
+      <button class="secondary" id="logoutBtn" type="button">Đăng xuất</button>
+    </div>
+    <div class="roomStatus" id="roomStatus"></div>
+    <div class="msgs" id="msgs"></div>
+    <div class="sendRow">
+      <input id="msgInput" type="text" placeholder="Nhắn gì đó…" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" disabled>
+      <button id="sendBtn" type="button" disabled>Gửi</button>
+    </div>
+  </section>
+
+  <footer>Phòng chat chạy trên mạng <a href="https://matrix.org" target="_blank" rel="noopener">Matrix</a> (homeserver matrix.org) — bạn cũng có thể vào cùng phòng này bằng ứng dụng Element.</footer>
+</main>
+<script>
+(function () {
+  'use strict';
+  var HS = 'https://matrix.org';
+  var ROOM_ALIAS = '#halalo:matrix.org';
+  var AUTH_KEY = 'gemgem-matrix-auth';
+
+  var loginView = document.getElementById('loginView');
+  var roomView = document.getElementById('roomView');
+  var loginError = document.getElementById('loginError');
+  var googleBtn = document.getElementById('googleBtn');
+  var roomNameEl = document.getElementById('roomName');
+  var myIdEl = document.getElementById('myId');
+  var roomStatus = document.getElementById('roomStatus');
+  var msgsEl = document.getElementById('msgs');
+  var msgInput = document.getElementById('msgInput');
+  var sendBtn = document.getElementById('sendBtn');
+  var logoutBtn = document.getElementById('logoutBtn');
+
+  var auth = null;        // {accessToken, userId, deviceId} — lưu vĩnh viễn, không hết hạn phía client
+  var roomId = null;
+  var roomReady = false;
+  var syncRunning = false;
+  var namePromises = {};  // userId -> Promise<string>
+  var nameStr = {};       // userId -> display name đã resolve
+  var seenEvents = {};    // eventId -> true (chống trùng giữa history và /sync)
+
+  function pageUrl() { return location.origin + location.pathname; }
+  function localpart(userId) {
+    var s = String(userId || '');
+    if (s.charAt(0) === '@') s = s.slice(1);
+    var i = s.indexOf(':');
+    return i >= 0 ? s.slice(0, i) : s;
+  }
+  function fmtTime(ts) {
+    var d = new Date(ts || 0);
+    var hh = d.getHours(), mm = d.getMinutes();
+    return (hh < 10 ? '0' : '') + hh + ':' + (mm < 10 ? '0' : '') + mm;
+  }
+
+  // ----- Lưu phiên đăng nhập (vĩnh viễn trên trình duyệt này) -----
+  function saveAuth() {
+    try { localStorage.setItem(AUTH_KEY, JSON.stringify(auth)); } catch (e) {}
+  }
+  function loadAuth() {
+    try {
+      var raw = localStorage.getItem(AUTH_KEY);
+      if (!raw) return null;
+      var obj = JSON.parse(raw);
+      if (obj && typeof obj.accessToken === 'string' && obj.accessToken) return obj;
+    } catch (e) {}
+    return null;
+  }
+  function clearAuth() {
+    try { localStorage.removeItem(AUTH_KEY); } catch (e) {}
+  }
+
+  // ----- Gọi API Matrix -----
+  function mxFetch(path, options) {
+    options = options || {};
+    var headers = { 'Content-Type': 'application/json' };
+    if (auth && auth.accessToken) headers['Authorization'] = 'Bearer ' + auth.accessToken;
+    var init = { method: options.method || 'GET', headers: headers };
+    if (options.body !== undefined) init.body = JSON.stringify(options.body);
+    return fetch(HS + path, init);
+  }
+  function okJson(res) {
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    return res.json();
+  }
+
+  // ----- Chuyển view -----
+  function showLogin(msg) {
+    roomView.classList.add('hidden');
+    loginView.classList.remove('hidden');
+    loginError.textContent = msg || '';
+  }
+  function showRoom() {
+    loginView.classList.add('hidden');
+    roomView.classList.remove('hidden');
+  }
+  function forceLogout(msg) {
+    syncRunning = false;
+    roomReady = false;
+    auth = null;
+    roomId = null;
+    clearAuth();
+    showLogin(msg || '');
+  }
+
+  // ----- Đăng nhập -----
+  googleBtn.addEventListener('click', function () {
+    location.href = HS + '/_matrix/client/v3/login/sso/redirect?redirectUrl=' + encodeURIComponent(pageUrl());
+  });
+
+  function loginWithToken(token) {
+    return mxFetch('/_matrix/client/v3/login', {
+      method: 'POST',
+      body: { type: 'm.login.token', token: token, initial_device_display_name: 'gemgem — Chat' }
+    }).then(okJson).then(function (data) {
+      auth = { accessToken: data.access_token, userId: data.user_id, deviceId: data.device_id };
+      saveAuth();
+      history.replaceState(null, '', pageUrl());
+      return enterRoom();
+    });
+  }
+
+  function validateSaved() {
+    return mxFetch('/_matrix/client/v3/account/whoami').then(function (res) {
+      if (res.status === 401) { forceLogout(); return null; }
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.json();
+    }).then(function (data) {
+      if (data) {
+        if (data.user_id) auth.userId = data.user_id;
+        return enterRoom();
+      }
+      return null;
+    }).catch(function () {
+      showLogin('Không kết nối được tới matrix.org — kiểm tra mạng rồi tải lại trang.');
+    });
+  }
+
+  logoutBtn.addEventListener('click', function () {
+    syncRunning = false;
+    roomReady = false;
+    var done = function () { forceLogout(); };
+    mxFetch('/_matrix/client/v3/logout', { method: 'POST', body: {} }).then(done).catch(done);
+  });
+
+  // ----- Vào phòng -----
+  function enterRoom() {
+    showRoom();
+    myIdEl.textContent = auth.userId || '';
+    roomStatus.textContent = 'Đang vào phòng…';
+    msgInput.disabled = true;
+    sendBtn.disabled = true;
+    return mxFetch('/_matrix/client/v3/directory/room/' + encodeURIComponent(ROOM_ALIAS))
+      .then(okJson)
+      .then(function (data) {
+        roomId = data.room_id;
+        return mxFetch('/_matrix/client/v3/rooms/' + encodeURIComponent(roomId) + '/join', { method: 'POST', body: {} })
+          .then(function (res) {
+            if (res.ok) return null;
+            return res.json().catch(function () { return null; }).then(function (err) {
+              var txt = (err && (err.error || err.errcode)) || '';
+              if (res.status === 403 && /already/i.test(String(txt))) return null; // đã ở trong phòng rồi
+              throw new Error('join HTTP ' + res.status);
+            });
+          });
+      })
+      .then(function () {
+        return mxFetch('/_matrix/client/v3/rooms/' + encodeURIComponent(roomId) + '/state/m.room.name')
+          .then(function (res) { return res.ok ? res.json() : null; })
+          .then(function (data) {
+            roomNameEl.textContent = (data && data.name) ? data.name : '#halalo';
+          })
+          .catch(function () { roomNameEl.textContent = '#halalo'; });
+      })
+      .then(function () { return loadHistory(); })
+      .then(function () {
+        roomReady = true;
+        msgInput.disabled = false;
+        sendBtn.disabled = false;
+        roomStatus.textContent = '';
+        startSync();
+      })
+      .catch(function () {
+        roomStatus.textContent = 'Không vào được phòng chat — thử tải lại trang.';
+      });
+  }
+
+  // ----- Hiển thị tin nhắn (chỉ dùng textContent, không innerHTML) -----
+  function isMessageEvent(ev) {
+    return ev && ev.type === 'm.room.message' && ev.content && typeof ev.content.msgtype === 'string';
+  }
+  function resolveName(userId) {
+    if (!namePromises[userId]) {
+      namePromises[userId] = mxFetch('/_matrix/client/v3/profile/' + encodeURIComponent(userId) + '/displayname')
+        .then(function (res) { return res.ok ? res.json() : null; })
+        .then(function (data) {
+          var n = (data && data.displayname) ? String(data.displayname) : localpart(userId);
+          nameStr[userId] = n;
+          return n;
+        })
+        .catch(function () {
+          nameStr[userId] = localpart(userId);
+          return nameStr[userId];
+        });
+    }
+    return namePromises[userId];
+  }
+  function buildMessageEl(ev) {
+    var c = ev.content || {};
+    var name = nameStr[ev.sender] || localpart(ev.sender);
+    var line = document.createElement('div');
+    if (c.msgtype === 'm.emote') {
+      line.className = 'msg emote';
+      var action = document.createElement('span');
+      action.textContent = '* ' + name + ' ' + (c.body || '');
+      line.appendChild(action);
+      return line;
+    }
+    line.className = 'msg';
+    var time = document.createElement('span');
+    time.className = 'mtime';
+    time.textContent = fmtTime(ev.origin_server_ts);
+    var sender = document.createElement('span');
+    sender.className = 'msender';
+    sender.textContent = name;
+    var body = document.createElement('span');
+    body.className = 'mbody';
+    body.textContent = (c.msgtype === 'm.image') ? '🖼 [hình ảnh]' : (c.body || '');
+    line.appendChild(time);
+    line.appendChild(sender);
+    line.appendChild(body);
+    return line;
+  }
+  function isNearBottom() {
+    return (msgsEl.scrollHeight - msgsEl.scrollTop - msgsEl.clientHeight) < 140;
+  }
+  function scrollToBottom() { msgsEl.scrollTop = msgsEl.scrollHeight; }
+  function appendEvents(events) {
+    var fresh = [];
+    events.forEach(function (ev) {
+      if (!isMessageEvent(ev) || !ev.event_id || seenEvents[ev.event_id]) return;
+      seenEvents[ev.event_id] = true;
+      fresh.push(ev);
+    });
+    if (!fresh.length) return Promise.resolve();
+    var nearBottom = isNearBottom();
+    var jobs = [];
+    var senders = {};
+    fresh.forEach(function (ev) { senders[ev.sender] = true; });
+    Object.keys(senders).forEach(function (uid) { jobs.push(resolveName(uid)); });
+    return Promise.all(jobs).then(function () {
+      fresh.forEach(function (ev) { msgsEl.appendChild(buildMessageEl(ev)); });
+      if (nearBottom) scrollToBottom();
+    });
+  }
+
+  function loadHistory() {
+    return mxFetch('/_matrix/client/v3/rooms/' + encodeURIComponent(roomId) + '/messages?dir=b&limit=60')
+      .then(okJson)
+      .then(function (data) {
+        var events = (data.chunk || []).slice().reverse(); // dir=b trả mới→cũ, đảo lại thành cũ→mới
+        return appendEvents(events).then(function () { scrollToBottom(); });
+      });
+  }
+
+  // ----- Đồng bộ tin mới (/sync long-polling) -----
+  function startSync() {
+    if (syncRunning) return;
+    syncRunning = true;
+    mxFetch('/_matrix/client/v3/sync?timeout=0').then(function (res) {
+      if (res.status === 401) { forceLogout('Phiên đăng nhập đã hết hạn — đăng nhập lại nhé.'); return null; }
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.json();
+    }).then(function (data) {
+      if (syncRunning && data) syncStep(data.next_batch);
+    }).catch(function () {
+      if (syncRunning) setTimeout(startSyncRetry, 3000);
+    });
+  }
+  function startSyncRetry() {
+    syncRunning = false;
+    startSync();
+  }
+  function syncStep(since) {
+    if (!syncRunning) return;
+    var path = '/_matrix/client/v3/sync?timeout=30000' + (since ? '&since=' + encodeURIComponent(since) : '');
+    mxFetch(path).then(function (res) {
+      if (res.status === 401) { forceLogout('Phiên đăng nhập đã hết hạn — đăng nhập lại nhé.'); return null; }
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.json();
+    }).then(function (data) {
+      if (!syncRunning || !data) return;
+      var join = data.rooms && data.rooms.join && data.rooms.join[roomId];
+      var events = (join && join.timeline && join.timeline.events) || [];
+      appendEvents(events);
+      setTimeout(function () { syncStep(data.next_batch); }, 0);
+    }).catch(function () {
+      if (syncRunning) setTimeout(function () { syncStep(since); }, 3000);
+    });
+  }
+
+  // ----- Gửi tin -----
+  function sendCurrent() {
+    if (!roomReady || !roomId) return;
+    var text = msgInput.value.trim();
+    if (!text) return;
+    msgInput.value = ''; // xoá ô nhập ngay khi gửi (giống chat.js); gửi lỗi thì khôi phục
+    var txnId = 'gem' + Date.now() + '.' + Math.random().toString(36).slice(2, 10);
+    mxFetch('/_matrix/client/v3/rooms/' + encodeURIComponent(roomId) + '/send/m.room.message/' + encodeURIComponent(txnId), {
+      method: 'PUT',
+      body: { msgtype: 'm.text', body: text }
+    }).then(function (res) {
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+    }).catch(function () {
+      if (!msgInput.value) msgInput.value = text;
+      roomStatus.textContent = 'Gửi tin thất bại — thử lại nhé.';
+    });
+  }
+  sendBtn.addEventListener('click', sendCurrent);
+  msgInput.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') sendCurrent();
+  });
+
+  // ----- Khởi động -----
+  (function boot() {
+    var params = new URLSearchParams(location.search || '');
+    var loginToken = params.get('loginToken');
+    if (loginToken) {
+      showLogin('Đang hoàn tất đăng nhập…');
+      googleBtn.disabled = true;
+      loginWithToken(loginToken).catch(function () {
+        googleBtn.disabled = false;
+        showLogin('Đăng nhập thất bại — thử lại nhé.');
+      });
+      return;
+    }
+    auth = loadAuth();
+    if (auth && auth.accessToken) validateSaved();
+    else showLogin();
+  })();
+})();
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('./sw.js').catch(function () {});
+  });
+}
+</script>
+</body>
+</html>
