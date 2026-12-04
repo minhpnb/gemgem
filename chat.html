@@ -93,10 +93,9 @@
   var HS = 'https://matrix.org';
   var ROOM_ALIAS = '#halalo:matrix.org';
   var AUTH_KEY = 'gemgem-matrix-auth';
-  // Thông báo đẩy: khoá VAPID công khai + địa chỉ cổng đẩy (Worker trên Cloudflare).
-  // PUSH_GATEWAY_URL đang là token chờ thay bằng URL Worker thật trước khi lên live.
+  // Thông báo đẩy: khoá VAPID công khai + địa chỉ cổng đẩy (Worker trên Cloudflare, đã live).
   var VAPID_PUBLIC_KEY = 'BJHf1aN7ocY_fnNFF4iUbCPGcLXr72v2RDL4OvX5KXXki5RFFyDE_2Rh-DIM1HdBNsBI8_uWFqDvbP-r00pOyys';
-  var PUSH_GATEWAY_URL = '__PUSH_GATEWAY_URL__';
+  var PUSH_GATEWAY_URL = 'https://gemgem-push.minh-pnb.workers.dev';
   var PUSH_APP_ID = 'com.gemgem.chat';
   var PUSH_KEY = 'gemgem-push';
 
@@ -260,7 +259,7 @@
   });
 
   // ----- Thông báo đẩy (Web Push qua cổng đẩy riêng + Matrix pusher) -----
-  var pushState = 'off'; // 'off' | 'on' | 'busy'
+  var pushState = 'off'; // 'off' | 'on' | 'busy' | 'blocked'
   function pushSupported() {
     return ('serviceWorker' in navigator) && ('PushManager' in window) && ('Notification' in window);
   }
@@ -289,7 +288,20 @@
     btnPush.classList.remove('hidden');
     if (state === 'on') { btnPush.textContent = '🔔 Đã bật thông báo ✓'; btnPush.disabled = false; }
     else if (state === 'busy') { btnPush.textContent = '🔔 Đang xử lý…'; btnPush.disabled = true; }
+    else if (state === 'blocked') { btnPush.textContent = '🔔 Thông báo đã bị chặn'; btnPush.disabled = true; }
     else { btnPush.textContent = '🔔 Bật thông báo'; btnPush.disabled = false; }
+  }
+  function showPushBlocked() {
+    setPushState('blocked');
+    roomStatus.textContent = 'Thông báo đang bị trình duyệt chặn — hãy cho phép trong cài đặt trang.';
+  }
+  function clearAppBadge() {
+    if (navigator.clearAppBadge) {
+      try {
+        var bp = navigator.clearAppBadge();
+        if (bp && bp.catch) bp.catch(function () {});
+      } catch (e) {}
+    }
   }
   function urlB64ToUint8Array(base64String) {
     var padding = '='.repeat((4 - (base64String.length % 4)) % 4);
@@ -308,26 +320,17 @@
     return out;
   }
 
-  function enablePush() {
-    if (!gatewayReady()) {
-      roomStatus.textContent = 'Thông báo đẩy chưa được cấu hình';
-      return Promise.resolve();
-    }
+  // Lõi đăng ký im lặng: GIẢ ĐỊNH quyền thông báo đã 'granted' (không tự xin quyền).
+  // subscribe → POST gateway /register (chỉ khi endpoint thay đổi) → POST pushers/set.
+  // Thành công: lưu store + setPushState('on'). Thất bại: promise reject, caller tự xử lý hiển thị.
+  function registerPushSubscription() {
     setPushState('busy');
-    return Notification.requestPermission().then(function (perm) {
-      if (perm !== 'granted') {
-        setPushState('off');
-        roomStatus.textContent = 'Bạn chưa cho phép thông báo — hãy bật quyền thông báo cho trang này trong trình duyệt rồi thử lại.';
-        return null;
-      }
-      return navigator.serviceWorker.ready.then(function (reg) {
-        return reg.pushManager.subscribe({
-          userVisibleOnly: true,
-          applicationServerKey: urlB64ToUint8Array(VAPID_PUBLIC_KEY)
-        });
+    return navigator.serviceWorker.ready.then(function (reg) {
+      return reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlB64ToUint8Array(VAPID_PUBLIC_KEY)
       });
     }).then(function (sub) {
-      if (!sub) return null;
       var store = loadPushStore();
       if (store && store.endpoint === sub.endpoint) return { pushkey: store.pushkey, sub: sub };
       var pushkey = 'g' + randomPushkey();
@@ -340,7 +343,6 @@
         return { pushkey: pushkey, sub: sub };
       });
     }).then(function (ctx) {
-      if (!ctx) return null;
       return mxFetch('/_matrix/client/v3/pushers/set', {
         method: 'POST',
         body: {
@@ -358,9 +360,55 @@
         savePushStore({ pushkey: ctx.pushkey, endpoint: ctx.sub.endpoint });
         setPushState('on');
       });
+    });
+  }
+
+  function enablePush() {
+    if (!gatewayReady()) {
+      roomStatus.textContent = 'Thông báo đẩy chưa được cấu hình';
+      return Promise.resolve();
+    }
+    setPushState('busy');
+    return Notification.requestPermission().then(function (perm) {
+      if (perm !== 'granted') {
+        setPushState('off');
+        roomStatus.textContent = 'Bạn chưa cho phép thông báo — hãy bật quyền thông báo cho trang này trong trình duyệt rồi thử lại.';
+        return null;
+      }
+      return registerPushSubscription();
     }).catch(function () {
       setPushState('off');
       roomStatus.textContent = 'Bật thông báo thất bại — thử lại nhé.';
+    });
+  }
+
+  // Kiểm tra đăng ký đã đầy đủ chưa: có store + quyền granted + subscription khớp
+  // endpoint đã lưu + homeserver đang có pusher của mình. Mọi lỗi → false.
+  function detectPushRegistered() {
+    var store = loadPushStore();
+    if (!store || Notification.permission !== 'granted') return Promise.resolve(false);
+    return navigator.serviceWorker.ready.then(function (reg) {
+      return reg.pushManager.getSubscription();
+    }).then(function (sub) {
+      if (!sub || sub.endpoint !== store.endpoint) return false;
+      return mxFetch('/_matrix/client/v3/pushers').then(function (res) {
+        return res.ok ? res.json() : null;
+      }).then(function (data) {
+        var list = (data && data.pushers) || [];
+        var found = false;
+        list.forEach(function (p) { if (p.app_id === PUSH_APP_ID && p.pushkey === store.pushkey) found = true; });
+        return found;
+      });
+    }).catch(function () { return false; });
+  }
+
+  // Đảm bảo đã đăng ký mà không xin quyền, không báo lỗi ồn ào (dùng cho tự khởi tạo).
+  function ensurePushRegistered() {
+    return detectPushRegistered().then(function (found) {
+      if (found) { setPushState('on'); return null; }
+      return registerPushSubscription();
+    }).catch(function () {
+      try { setPushState('off'); } catch (e) {}
     });
   }
 
@@ -409,12 +457,7 @@
 
   // Khi vào phòng: xoá badge số tin chưa đọc trên icon app + xác định trạng thái nút thông báo
   function refreshPushState() {
-    if (navigator.clearAppBadge) {
-      try {
-        var bp = navigator.clearAppBadge();
-        if (bp && bp.catch) bp.catch(function () {});
-      } catch (e) {}
-    }
+    clearAppBadge();
     if (!pushSupported()) {
       btnPush.classList.add('hidden');
       if (!roomStatus.textContent) {
@@ -422,21 +465,52 @@
       }
       return;
     }
-    var store = loadPushStore();
-    if (!store || Notification.permission !== 'granted') { setPushState('off'); return; }
-    navigator.serviceWorker.ready.then(function (reg) {
-      return reg.pushManager.getSubscription();
-    }).then(function (sub) {
-      if (!sub || sub.endpoint !== store.endpoint) { setPushState('off'); return null; }
-      return mxFetch('/_matrix/client/v3/pushers').then(function (res) {
-        return res.ok ? res.json() : null;
-      }).then(function (data) {
-        var list = (data && data.pushers) || [];
-        var found = false;
-        list.forEach(function (p) { if (p.app_id === PUSH_APP_ID && p.pushkey === store.pushkey) found = true; });
-        setPushState(found ? 'on' : 'off');
+    if (Notification.permission === 'denied') { showPushBlocked(); return; }
+    detectPushRegistered().then(function (found) { setPushState(found ? 'on' : 'off'); });
+  }
+
+  // ----- Tự khởi tạo thông báo đẩy: chạy MỘT lần khi phòng đã sẵn sàng -----
+  // Đã 'granted' → tự đăng ký im lặng (đã đủ thì không gọi thừa).
+  // Đang 'default' → tự xin quyền, tối đa 1 lần mỗi phiên trình duyệt
+  //   (cờ sessionStorage 'gemgem-push-asked'); được cấp thì đăng ký luôn,
+  //   bị bỏ qua thì để nút bấm thủ công làm đường dự phòng, không báo lỗi.
+  // Đang 'denied' → hiện gợi ý bị chặn. Mọi lỗi đều nuốt: không bao giờ
+  //   làm hỏng việc vào phòng, vòng /sync hay gửi tin.
+  var pushAutoDone = false;
+  function pushAskedBefore() {
+    try { return !!sessionStorage.getItem('gemgem-push-asked'); } catch (e) { return false; }
+  }
+  function markPushAsked() {
+    try { sessionStorage.setItem('gemgem-push-asked', '1'); } catch (e) {}
+  }
+  function autoInitPush() {
+    if (pushAutoDone) return;
+    pushAutoDone = true;
+    try {
+      if (!pushSupported() || !gatewayReady()) { refreshPushState(); return; }
+      clearAppBadge();
+      var perm = Notification.permission;
+      if (perm === 'denied') { showPushBlocked(); return; }
+      if (perm === 'granted') { ensurePushRegistered(); return; }
+      // perm === 'default'
+      if (pushAskedBefore()) { setPushState('off'); return; }
+      markPushAsked();
+      var rp = null;
+      try { rp = Notification.requestPermission(); } catch (e) { setPushState('off'); return; }
+      if (!rp || typeof rp.then !== 'function') { setPushState('off'); return; }
+      rp.then(function (result) {
+        try {
+          var now = (typeof result === 'string') ? result : Notification.permission;
+          if (now === 'granted') ensurePushRegistered();
+          else if (now === 'denied') showPushBlocked();
+          else setPushState('off'); // vẫn 'default': người dùng bỏ qua hộp thoại — nút bấm là dự phòng
+        } catch (e) {}
+      }).catch(function () {
+        try { setPushState('off'); } catch (e) {}
       });
-    }).catch(function () { setPushState('off'); });
+    } catch (e) {
+      try { refreshPushState(); } catch (e2) {}
+    }
   }
 
   // ----- Vào phòng -----
@@ -475,7 +549,7 @@
         sendBtn.disabled = false;
         roomStatus.textContent = '';
         startSync();
-        refreshPushState();
+        autoInitPush();
       })
       .catch(function () {
         roomStatus.textContent = 'Không vào được phòng chat — thử tải lại trang.';
