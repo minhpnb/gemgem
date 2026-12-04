@@ -109,6 +109,38 @@
   var nameStr = {};       // userId -> display name đã resolve
   var seenEvents = {};    // eventId -> true (chống trùng giữa history và /sync)
 
+  // ----- Màu tên người gửi: suy ra từ hash của user ID (ổn định giữa các phiên),
+  //       người mới mà trùng màu với người đã có thì dò sang màu trống kế tiếp -----
+  var NAME_COLORS = [
+    '#f87171', '#fb923c', '#fbbf24', '#facc15', '#a3e635', '#4ade80',
+    '#34d399', '#2dd4bf', '#22d3ee', '#38bdf8', '#60a5fa', '#818cf8',
+    '#a78bfa', '#c084fc', '#e879f9', '#f472b6', '#fb7185', '#fda4af',
+    '#fdba74', '#bef264', '#6ee7b7', '#67e8f9', '#93c5fd', '#d8b4fe'
+  ];
+  var userColors = {};    // userId -> màu đã gán trong phiên trang này
+  var usedColors = {};    // màu -> userId đang giữ
+  function hashStr(s) {
+    var h = 0x811c9dc5; // FNV-1a 32-bit
+    for (var i = 0; i < s.length; i++) {
+      h = Math.imul(h ^ s.charCodeAt(i), 0x01000193) >>> 0;
+    }
+    return h >>> 0;
+  }
+  function colorFor(userId) {
+    var uid = String(userId || '');
+    if (Object.prototype.hasOwnProperty.call(userColors, uid)) return userColors[uid];
+    var start = hashStr(uid) % NAME_COLORS.length;
+    var chosen = null;
+    for (var k = 0; k < NAME_COLORS.length; k++) {
+      var cand = NAME_COLORS[(start + k) % NAME_COLORS.length];
+      if (!usedColors[cand]) { chosen = cand; break; }
+    }
+    if (chosen === null) chosen = NAME_COLORS[start]; // hết palette → quay về màu hash
+    userColors[uid] = chosen;
+    if (!usedColors[chosen]) usedColors[chosen] = uid;
+    return chosen;
+  }
+
   function pageUrl() { return location.origin + location.pathname; }
   function localpart(userId) {
     var s = String(userId || '');
@@ -280,9 +312,18 @@
     var line = document.createElement('div');
     if (c.msgtype === 'm.emote') {
       line.className = 'msg emote';
-      var action = document.createElement('span');
-      action.textContent = '* ' + name + ' ' + (c.body || '');
-      line.appendChild(action);
+      var star = document.createElement('span');
+      star.textContent = '* ';
+      var eSender = document.createElement('span');
+      eSender.className = 'msender';
+      eSender.style.color = colorFor(ev.sender);
+      eSender.style.marginRight = '0';
+      eSender.textContent = name;
+      var eBody = document.createElement('span');
+      eBody.textContent = ' ' + (c.body || '');
+      line.appendChild(star);
+      line.appendChild(eSender);
+      line.appendChild(eBody);
       return line;
     }
     line.className = 'msg';
@@ -291,6 +332,7 @@
     time.textContent = fmtTime(ev.origin_server_ts);
     var sender = document.createElement('span');
     sender.className = 'msender';
+    sender.style.color = colorFor(ev.sender);
     sender.textContent = name;
     var body = document.createElement('span');
     body.className = 'mbody';
