@@ -1480,11 +1480,18 @@
     syncEndPopup();
     manageRematchTick();
   }
+  // Ván bí ẩn: người thắng do ĐOÁN TRÚNG hay do là người cuối cùng còn
+  // lại (mọi đối thủ bỏ cuộc/mất kết nối)? — cùng cách tính như popup
+  // kết thúc (syncEndPopup) để nhãn trạng thái trong ván không nói sai:
+  // thắng "last" thì KHÔNG được ghi "đã đoán trúng".
+  function mysteryWonByGuess() {
+    return !!pub && (pub.winReason === 'guess' || pub.reason === 'mystery-hit');
+  }
   // Hậu tố trạng thái của một phía trên tiêu đề bảng lịch sử.
   function doneSuffix(role) {
     if (!pub || pub.phase === 'setup') return '';
     if (pub.mode === 'mystery') {
-      if (pub.done[role] === 'win') return ' • ✅ đã đoán trúng (' + pub.history[role].length + ' lượt)';
+      if (pub.done[role] === 'win') return mysteryWonByGuess() ? ' • ✅ đã đoán trúng (' + pub.history[role].length + ' lượt)' : ' • 🏆 thắng vì đối thủ bỏ cuộc';
       if (pub.done[role] === 'giveup') return ' • 🏳️ đã chịu thua (' + pub.history[role].length + ' lượt đoán)';
       return (pub.phase === 'guessing' && pub.turn === role) ? ' • 🎯 đang tới lượt' : '';
     }
@@ -1495,7 +1502,7 @@
   // Hậu tố trạng thái của một NGƯỜI CHƠI trên tiêu đề bảng (ván bí ẩn).
   function doneSuffixM(pid) {
     if (!pub) return '';
-    if (pub.done[pid] === 'win') return ' • ✅ đã đoán trúng (' + pub.history[pid].length + ' lượt)';
+    if (pub.done[pid] === 'win') return mysteryWonByGuess() ? ' • ✅ đã đoán trúng (' + pub.history[pid].length + ' lượt)' : ' • 🏆 thắng vì đối thủ bỏ cuộc';
     if (pub.done[pid] === 'giveup') return ' • 🏳️ đã bỏ cuộc (' + pub.history[pid].length + ' lượt đoán)';
     if (pub.done[pid] === 'left') return ' • 🔌 mất kết nối (' + pub.history[pid].length + ' lượt đoán)';
     return (pub.phase === 'guessing' && pub.turn === pid) ? ' • 🎯 đang tới lượt' : '';
@@ -1535,7 +1542,7 @@
       if (pub.phase === 'guessing' && pub.turn === pid && !pub.done[pid]) cls += ' turn';
       if (pub.done[pid]) cls += ' done';
       chip.className = cls;
-      var stTxt = pub.done[pid] === 'win' ? 'đã đoán trúng'
+      var stTxt = pub.done[pid] === 'win' ? (mysteryWonByGuess() ? 'đã đoán trúng' : 'thắng vì đối thủ bỏ cuộc')
         : pub.done[pid] === 'giveup' ? 'đã bỏ cuộc'
         : pub.done[pid] === 'left' ? 'mất kết nối'
         : (pub.phase === 'guessing' && pub.turn === pid) ? 'đang tới lượt' : 'đang chơi';
@@ -2878,7 +2885,14 @@
       noteHostVer(pub.ver);
       histSeen = {};
       Object.keys(pub.history).forEach(function (k) { histSeen[k] = pub.history[k].length; });
-      if (pub.phase === 'over') gameOver = true;
+      // Gương phase cục bộ theo pub như handler 'state': thiếu bước này,
+      // khán giả vào GIỮA ván kẹt ở phase 'waiting' → panel chơi bị ẩn,
+      // chỉ thấy dòng tóm tắt cho tới khi có tin 'state' tiếp theo.
+      if (pub.phase === 'setup' || pub.phase === 'guessing') phase = pub.phase;
+      if (pub.phase === 'over') {
+        gameOver = true;
+        phase = 'guessing'; // giữ nguyên panel chơi phía dưới popup kết thúc
+      }
     }
     // Khán giả vào phòng bí ẩn đang ở sảnh: hiện danh sách sảnh (chỉ xem).
     if (isMystery() && !pub && data.ready && data.ready.inReady) enterMysteryLobby();
