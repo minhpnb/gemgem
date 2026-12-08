@@ -139,7 +139,7 @@
 <body>
 <main>
   <h1><a class="logoLink" href="index.html" aria-label="Về trang chủ" title="Về trang chủ"><img class="title-logo" src="logo.svg" alt="gemgem"></a>🏴‍☠️ Đoán Nhân Vật</h1>
-  <p class="sub">Mỗi người bí mật chọn một nhân vật One Piece, rồi cả hai CÙNG đoán nhân vật của đối thủ cùng lúc — không phải thay phiên chờ lượt, cứ đoán theo nhịp của mình. Mỗi lượt đoán được chấm 9 thuộc tính: xanh lá = khớp, cam = khớp một phần (trái ác quỷ cùng hệ khác tên, hoặc Haki trùng nhau một phần), đỏ = khác; mũi tên ↑/↓ ở Truy nã, Chiều cao và Arc đầu cho biết nhân vật bí mật cao hơn/thấp hơn (hoặc xuất hiện muộn/sớm hơn). Mỗi người cứ đoán cho đến khi đoán trúng thì dừng lại (khóa số lượt); ai đoán trúng với ít lượt hơn là thắng, bằng lượt thì hòa. Thấy quá khó có thể bấm 🏳️ Chịu thua: người còn lại chỉ cần đoán trúng là thắng ván, còn cả hai cùng chịu thua thì hòa. Ngoài chế độ ⚔️ Đối đầu này, khi tạo phòng còn có chế độ 🎯 Nhân vật bí ẩn: máy chủ tự chọn MỘT nhân vật bí mật (và cam kết bằng mã băm SHA-256 công khai ngay từ đầu ván để không ai đổi được), 2–4 người THAY NHAU đoán chung nhân vật đó — ai đoán trúng trước là thắng; cuối ván nhân vật được lộ diện kèm mã kiểm chứng để đối chiếu với cam kết ban đầu.</p>
+  <p class="sub">Mỗi người bí mật chọn một nhân vật One Piece, rồi cả hai CÙNG đoán nhân vật của đối thủ cùng lúc — không phải thay phiên chờ lượt, cứ đoán theo nhịp của mình. Mỗi lượt đoán được chấm 9 thuộc tính: xanh lá = khớp, cam = khớp một phần (trái ác quỷ cùng hệ khác tên, hoặc Haki trùng nhau một phần), đỏ = khác; mũi tên ↑/↓ ở Truy nã, Chiều cao và Arc đầu cho biết nhân vật bí mật cao hơn/thấp hơn (hoặc xuất hiện muộn/sớm hơn). Mỗi người cứ đoán cho đến khi đoán trúng thì dừng lại (khóa số lượt); ai đoán trúng với ít lượt hơn là thắng, bằng lượt thì hòa. Thấy quá khó có thể bấm 🏳️ Chịu thua: người còn lại chỉ cần đoán trúng là thắng ván, còn cả hai cùng chịu thua thì hòa. Ngoài chế độ ⚔️ Đối đầu này, khi tạo phòng còn có chế độ 🎯 Nhân vật bí ẩn: máy chủ tự chọn MỘT nhân vật bí mật (và cam kết bằng mã băm SHA-256 công khai ngay từ đầu ván để không ai đổi được), 2–4 người THAY NHAU đoán chung nhân vật đó — ai đoán trúng trước là thắng; cuối ván nhân vật được lộ diện kèm mã kiểm chứng để đối chiếu với cam kết ban đầu. Thêm chế độ 🔮 Bí ẩn của bí ẩn: vẫn một nhân vật bí mật có cam kết, nhưng 2–4 người đoán ĐỒNG THỜI và mỗi người một bảng đoán riêng tư — đối thủ không thấy lượt đoán, phản hồi hay số lượt của bạn cho tới khi ván kết thúc; ai đoán trúng với ít lượt hơn thì thắng.</p>
 
   <!-- Cổng tải danh sách nhân vật: dữ liệu nằm hoàn toàn trên Firebase,
        trang phải tải được roster hợp lệ mới cho chơi -->
@@ -159,6 +159,7 @@
     <div class="modePick" id="modePick">
       <label><input type="radio" name="gamemode" value="pvp" checked>⚔️ Đối đầu<span class="modeDesc">Mỗi người bí mật chọn một nhân vật, cả hai cùng đoán nhân vật của nhau — ai trúng với ít lượt hơn thì thắng.</span></label>
       <label><input type="radio" name="gamemode" value="mystery">🎯 Nhân vật bí ẩn<span class="modeDesc">Máy chủ tự chọn MỘT nhân vật bí mật và cam kết bằng mã băm ngay từ đầu ván. 2–4 người thay nhau đoán chung nhân vật đó — ai đoán trúng trước là thắng. Ván bắt đầu khi tất cả người chơi trong sảnh đều sẵn sàng.</span></label>
+      <label><input type="radio" name="gamemode" value="mystery2">🔮 Bí ẩn của bí ẩn<span class="modeDesc">Vẫn một nhân vật bí mật có cam kết bằng mã băm, nhưng 2–4 người đoán ĐỒNG THỜI và mỗi người chỉ thấy bảng đoán của mình — đối thủ không thấy lượt đoán, phản hồi hay số lượt của bạn. Cuối ván mới lộ toàn bộ bảng; ai đoán trúng với ít lượt hơn thì thắng. Mọi người sẵn sàng rồi chủ phòng bấm "Bắt đầu" mới vào ván.</span></label>
     </div>
     <div class="toolbar">
       <button id="btnCreate" type="button">Tạo phòng mới</button>
@@ -264,6 +265,7 @@
       <div id="readyList" class="ready-lines hidden"></div>
       <p id="readyHint" class="small hidden" style="margin:0 0 12px;">2–4 người — ván bắt đầu khi tất cả người chơi sẵn sàng</p>
       <button id="btnReady" type="button">✅ Sẵn sàng</button>
+      <button id="btnStartGame" type="button" class="hidden">▶ Bắt đầu</button>
       <div class="toolbar" style="justify-content:center;margin:10px 0 0;">
         <button id="btnReadyCopy" type="button" class="secondary hidden">Sao chép link mời</button>
       </div>
@@ -576,12 +578,14 @@
   var isHost = params.get('host') === '1';
   var isLocal = params.get('local') === '1';
   var online = !isLocal && !!roomCode;
-  // Chế độ phòng: 'pvp' (đối đầu — mỗi người một bí mật, đoán đồng thời) hoặc
-  // 'mystery' (nhân vật bí ẩn — máy chủ chọn 1 bí mật chung, đoán theo lượt).
+  // Chế độ phòng: 'pvp' (đối đầu — mỗi người một bí mật, đoán đồng thời),
+  // 'mystery' (nhân vật bí ẩn — máy chủ chọn 1 bí mật chung, đoán theo lượt)
+  // hoặc 'mystery2' (bí ẩn của bí ẩn — 1 bí mật chung, đoán đồng thời, bảng
+  // đoán của mỗi người là RIÊNG TƯ cho tới khi ván kết thúc).
   // Host quyết định lúc tạo phòng (tham số &mode= trên URL); khách/khán giả
   // nhận chế độ qua tin welcome/sync và qua trường mode của trạng thái công
   // khai. Chế độ không đổi trong suốt một phòng (đấu lại giữ nguyên).
-  var roomMode = (!isLocal && isHost && params.get('mode') === 'mystery') ? 'mystery' : 'pvp';
+  var roomMode = (!isLocal && isHost && (params.get('mode') === 'mystery' || params.get('mode') === 'mystery2')) ? params.get('mode') : 'pvp';
 
   // ---------- Phần tử DOM ----------
   function el(id) { return document.getElementById(id); }
@@ -611,6 +615,7 @@
   var readyTitleEl = el('readyTitle'), readyListEl = el('readyList'), readyHintEl = el('readyHint'), btnReadyCopy = el('btnReadyCopy');
   var readyOverlay = el('readyOverlay'), countdownEl = el('readyCountdown'), readyTimeoutEl = el('readyTimeout');
   var myReadyLine = el('myReadyLine'), oppReadyLine = el('oppReadyLine'), btnReady = el('btnReady');
+  var btnStartGame = el('btnStartGame');
   var endOverlay = el('endOverlay'), endTitleEl = el('endTitle'), endReasonEl = el('endReason');
   var endSecretsEl = el('endSecrets'), endCountsEl = el('endCounts'), endScoreEl = el('endScore');
   var endVerifyEl = el('endVerify');
@@ -627,7 +632,7 @@
   }
 
   // ---------- Huy hiệu chế độ phòng ----------
-  function modeName(m) { return m === 'mystery' ? '🎯 Nhân vật bí ẩn' : '⚔️ Đối đầu'; }
+  function modeName(m) { return m === 'mystery' ? '🎯 Nhân vật bí ẩn' : (m === 'mystery2' ? '🔮 Bí ẩn của bí ẩn' : '⚔️ Đối đầu'); }
   function updateModeUI() {
     if (isLocal || !online) { modeLineEl.classList.add('hidden'); return; }
     modeLineEl.textContent = 'Chế độ phòng: ' + modeName(roomMode);
@@ -680,7 +685,7 @@
   }
   function announceName() {
     if (!online || isSpectator) return;
-    if (isHost && isMystery()) {
+    if (isHost && isMysteryFamily()) {
       // Phòng bí ẩn: tên của host nằm ở ghế đầu — cập nhật rồi phát lại sảnh.
       var hs = seatById('host');
       if (hs) hs.name = myName;
@@ -812,12 +817,23 @@
   var mStarting = false; // (host) đang khởi động ván bí ẩn (đang chờ băm cam kết)
 
   function isMystery() { return roomMode === 'mystery'; }
+  function isMystery2() { return roomMode === 'mystery2'; }
+  // Cả hai chế độ bí ẩn dùng chung bộ máy sảnh/nhiều người/trạng thái theo id ghế.
+  function isMysteryFamily() { return roomMode === 'mystery' || roomMode === 'mystery2'; }
+  // Chế độ 'mystery2' (Bí ẩn của bí ẩn): bảng đoán của MỖI người chơi là
+  // riêng tư. Host giữ toàn bộ bảng trong bộ nhớ (m2Boards) và CHỈ gửi phản
+  // hồi về đúng người đoán (unicast) — trạng thái công khai trong lúc chơi
+  // không chứa bất kỳ lượt đoán/phản hồi/số lượt nào của bất kỳ ai. Mỗi máy
+  // khách chỉ giữ bảng của chính mình (m2MyBoard). Cuối ván host mới công bố
+  // toàn bộ bảng kèm nhân vật + salt để mọi máy kiểm chứng.
+  var m2Boards = {};   // (host) bảng đoán đầy đủ theo id ghế: {pid: [{c,p}]}
+  var m2MyBoard = [];  // bảng đoán của CHÍNH MÌNH (mọi máy, gồm cả host)
   // Khóa định danh của MÌNH trong trạng thái công khai: ván Đối đầu dùng vai
   // 'host'/'guest'; ván bí ẩn dùng id ghế (2 ghế đầu trùng với vai nên ván
   // 2 người giữ nguyên hành vi cũ).
   function myPidKey() { return myPid || myRole(); }
   function nameOfPid(pid) {
-    if (pub && pub.mode === 'mystery' && pub.names && pub.names[pid]) return pub.names[pid];
+    if (pub && (pub.mode === 'mystery' || pub.mode === 'mystery2') && pub.names && pub.names[pid]) return pub.names[pid];
     for (var i = 0; i < mPlayers.length; i++) {
       if (mPlayers[i].id === pid && mPlayers[i].name) return mPlayers[i].name;
     }
@@ -829,8 +845,8 @@
   // Số ván thắng hiển thị của một người chơi: host lấy từ sổ của host, các
   // máy khác lấy từ pub.wins khi đang trong ván, còn ở sảnh lấy từ danh sách.
   function winsOf(pid) {
-    if (isHost && isMystery()) return mWins[pid] || 0;
-    if (pub && pub.mode === 'mystery' && pub.wins && typeof pub.wins[pid] === 'number') return pub.wins[pid];
+    if (isHost && isMysteryFamily()) return mWins[pid] || 0;
+    if (pub && pub.mode !== 'pvp' && pub.wins && typeof pub.wins[pid] === 'number') return pub.wins[pid];
     for (var i = 0; i < mPlayers.length; i++) if (mPlayers[i].id === pid) return mPlayers[i].wins || 0;
     return 0;
   }
@@ -865,7 +881,7 @@
   // Host phát danh sách sảnh (người chơi + cờ sẵn sàng + số thắng) cho mọi
   // người chơi và khán giả mỗi khi có thay đổi.
   function broadcastLobby() {
-    if (!isHost || !isMystery()) return;
+    if (!isHost || !isMysteryFamily()) return;
     mPlayers = lobbyPlayersPayload();
     var msg = { type: 'mlobby', players: mPlayers };
     broadcastToPlayers(msg);
@@ -952,6 +968,16 @@
     });
     return p;
   }
+  // Trạng thái công khai của ván 'mystery2': giống ván bí ẩn nhưng KHÔNG có
+  // lượt (đoán đồng thời) và history LUÔN RỖNG trong lúc chơi — bảng đoán thật
+  // chỉ ở host (m2Boards) và ở máy của từng người chơi (m2MyBoard); host chỉ
+  // điền history vào trạng thái cuối khi ván kết thúc để lộ toàn bộ bảng.
+  function freshMystery2Pub(players, names) {
+    var p = freshMysteryPub(players, names);
+    p.mode = 'mystery2';
+    p.turn = null;
+    return p;
+  }
   // Chuẩn hóa trạng thái nhận từ mạng: Firebase RTDB tự xóa mảng/đối tượng rỗng
   // (bài học từ phỏm) nên history rỗng có thể biến mất — luôn dựng lại đủ trường.
   function normalizeState(s) {
@@ -965,7 +991,7 @@
       return out;
     }
     function normDone(v) { return (v === 'win' || v === 'giveup') ? v : null; }
-    var mode = s.mode === 'mystery' ? 'mystery' : 'pvp';
+    var mode = (s.mode === 'mystery' || s.mode === 'mystery2') ? s.mode : 'pvp';
     var out = {
       ver: (typeof s.ver === 'string' && s.ver) ? s.ver : null,
       mode: mode,
@@ -978,7 +1004,7 @@
       secrets: (s.secrets && typeof s.secrets === 'object')
         ? { host: charById(s.secrets.host) ? s.secrets.host : null, guest: charById(s.secrets.guest) ? s.secrets.guest : null } : null
     };
-    if (mode === 'mystery') {
+    if (mode !== 'pvp') {
       // Danh sách người chơi theo thứ tự vào phòng (id ghế). Trạng thái ván
       // bí ẩn 2 người cũ không có trường players → mặc định cặp host/guest.
       var pids = [];
@@ -1024,8 +1050,8 @@
   function updateScoreUI() {
     if (!online) { scoreEl.classList.add('hidden'); return; }
     scoreEl.classList.remove('hidden');
-    if (isMystery() && (mPlayers.length || (pub && pub.mode === 'mystery' && pub.players))) {
-      var list = (pub && pub.mode === 'mystery' && pub.players)
+    if (isMysteryFamily() && (mPlayers.length || (pub && pub.mode !== 'pvp' && pub.players))) {
+      var list = (pub && pub.mode !== 'pvp' && pub.players)
         ? pub.players.map(function (pid) { return { id: pid, name: nameOfPid(pid) }; })
         : mPlayers;
       scoreEl.textContent = 'Tỉ số — ' + list.map(function (p) { return p.name + ' ' + winsOf(p.id); }).join(' · ');
@@ -1256,27 +1282,44 @@
   // Dòng kiểm chứng cam kết (chỉ chế độ bí ẩn): băm lại nhân vật vừa lộ kèm
   // salt và đối chiếu với mã cam kết đã công bố từ đầu ván. Băm là bất đồng
   // bộ (crypto.subtle) nên popup hiện trước, dòng này điền sau khi có kết quả.
+  // Chế độ mystery2: ngoài cam kết, mọi máy còn tự tính LẠI từng phản hồi đã
+  // công bố từ nhân vật vừa lộ diện — phản hồi nào không khớp thì cảnh báo
+  // (phản hồi trong ván là riêng tư nên chỉ kiểm chứng được ở trạng thái cuối).
+  function m2FeedbackMismatch(state) {
+    if (!state || state.mode !== 'mystery2' || !state.reveal) return false;
+    var sec = state.reveal.secret;
+    if (!charById(sec)) return true;
+    var bad = false;
+    (state.players || []).forEach(function (pid) {
+      (state.history[pid] || []).forEach(function (e) {
+        if (computeFeedback(sec, e.c) !== e.p) bad = true;
+      });
+    });
+    return bad;
+  }
   function updateEndVerify() {
-    if (!pub || pub.mode !== 'mystery' || pub.phase !== 'over' || !pub.reveal) {
+    if (!pub || (pub.mode !== 'mystery' && pub.mode !== 'mystery2') || pub.phase !== 'over' || !pub.reveal) {
       endVerifyEl.textContent = '';
       endVerifyEl.style.display = 'none';
       return;
     }
     endVerifyEl.style.display = '';
     var commit = pub.commit, sec = pub.reveal.secret, salt = pub.reveal.salt;
+    var fbBad = (pub.mode === 'mystery2') && m2FeedbackMismatch(pub);
+    var fbWarn = fbBad ? ' ⚠️ Có phản hồi đã công bố không khớp với nhân vật lộ diện!' : '';
     var vkey = (commit || '') + '|' + sec + '|' + salt;
     if (verifyKey === vkey) return;
     verifyKey = vkey;
     if (!commit) {
-      endVerifyEl.textContent = '⚠️ Không khớp cam kết ban đầu!';
+      endVerifyEl.textContent = '⚠️ Không khớp cam kết ban đầu!' + fbWarn;
       return;
     }
     endVerifyEl.textContent = '⏳ Đang kiểm chứng cam kết…';
     verifyCommitment(sec, salt, commit).then(function (okv) {
       if (verifyKey !== vkey) return; // popup đã chuyển sang ván/bộ lộ bài khác
-      endVerifyEl.textContent = okv
+      endVerifyEl.textContent = (okv
         ? '✔ Đã kiểm chứng: đúng nhân vật đã cam kết từ đầu ván'
-        : '⚠️ Không khớp cam kết ban đầu!';
+        : '⚠️ Không khớp cam kết ban đầu!') + fbWarn;
     });
   }
   function syncEndPopup() {
@@ -1336,6 +1379,38 @@
       });
       countsLine = '';
       scoreLine = scoreEl.textContent;
+    } else if (pub && pub.mode === 'mystery2') {
+      if (pub.phase !== 'over' || !pub.reveal) { if (endPopupKey !== null || !endOverlay.classList.contains('hidden')) hideEndPopup(); return; }
+      key = (gameToken || 'g') + '|mystery2|' + pub.winner + '|' + pub.players.map(function (p) { return pub.history[p].length; }).join(',');
+      var res2 = m2Result(pub);
+      if (pub.winner === 'draw' && res2.tied.length > 1) {
+        title = '🤝 Hoà — ' + res2.tied.map(function (p) { return nameOfPid(p); }).join(' và ') + ' cùng đoán trúng sau ' + res2.count + ' lượt';
+        reason = 'Cả ' + res2.tied.length + ' người cùng đoán trúng với số lượt ít nhất bằng nhau (' + res2.count + ' lượt) — ván này hòa, không ai được cộng điểm thắng.';
+      } else if (pub.winner === 'draw') {
+        title = '🤝 Hoà — không ai đoán trúng';
+        reason = 'Không có ai đoán trúng nhân vật bí ẩn ở ván này.';
+      } else {
+        title = '🏆 ' + nameOfPid(pub.winner) + ' thắng!';
+        reason = res2.winners.length > 1
+          ? ('🎯 ' + nameOfPid(pub.winner) + ' đoán trúng với ít lượt nhất: ' + res2.count + ' lượt!')
+          : ('🎯 ' + nameOfPid(pub.winner) + ' là người duy nhất đoán trúng, sau ' + res2.count + ' lượt!');
+      }
+      secretsLine = 'Nhân vật bí ẩn: ' + charLabel(pub.reveal.secret);
+      // Một dòng kết quả cho TỪNG người chơi: người thắng trước (nếu có),
+      // rồi các người còn lại theo thứ tự vào phòng.
+      var order2 = pub.winner !== 'draw'
+        ? [pub.winner].concat(pub.players.filter(function (p) { return p !== pub.winner; }))
+        : pub.players.slice();
+      order2.forEach(function (pid) {
+        var nm = nameOfPid(pid), c = pub.history[pid].length;
+        if (pid === pub.winner) resultLines.push('🏆 ' + nm + ': đoán trúng sau ' + c + ' lượt');
+        else if (pub.done[pid] === 'win') resultLines.push('🎯 ' + nm + ': đoán trúng sau ' + c + ' lượt');
+        else if (pub.done[pid] === 'giveup') resultLines.push('🏳️ ' + nm + ': đã bỏ cuộc sau ' + c + ' lượt đoán');
+        else if (pub.done[pid] === 'left') resultLines.push('🔌 ' + nm + ': mất kết nối sau ' + c + ' lượt đoán');
+        else resultLines.push(nm + ': ' + c + ' lượt đoán');
+      });
+      countsLine = '';
+      scoreLine = scoreEl.textContent;
     } else {
       if (!pub || pub.phase !== 'over' || !pub.secrets) { if (endPopupKey !== null || !endOverlay.classList.contains('hidden')) hideEndPopup(); return; }
       key = (gameToken || 'g') + '|' + pub.winner;
@@ -1370,7 +1445,7 @@
     });
     // Khối lộ diện LỚN (chỉ chế độ bí ẩn): ảnh + tên nhân vật bí ẩn ở giữa
     // popup; dựng lại phần tử ảnh khi sang ván/bí mật khác (theo endRevealKey).
-    if (!isLocal && pub && pub.mode === 'mystery' && pub.phase === 'over' && pub.reveal) {
+    if (!isLocal && pub && (pub.mode === 'mystery' || pub.mode === 'mystery2') && pub.phase === 'over' && pub.reveal) {
       endRevealEl.classList.remove('hidden');
       var rKey = (gameToken || 'g') + '|reveal|' + pub.reveal.secret;
       if (endRevealKey !== rKey) {
@@ -1402,7 +1477,7 @@
   var REMATCH_ASK_SECS = 30;
   var rematchTick = null;
   function rematchAskActive() {
-    return !isLocal && !!online && !!pub && pub.mode === 'mystery' && pub.phase === 'over' && !!pub.rematchAsk;
+    return !isLocal && !!online && !!pub && (pub.mode === 'mystery' || pub.mode === 'mystery2') && pub.phase === 'over' && !!pub.rematchAsk;
   }
   // (Host) Đã đủ người chơi CÒN ĐANG CÓ MẶT đồng ý ván mới chưa — đủ thì
   // về sảnh ngay, không chờ hết đếm ngược 30s.
@@ -1455,7 +1530,7 @@
   // Luồng đấu lại như cũ: báo cho phía bên kia + khán giả rồi về sảnh sẵn sàng.
   function doRestart() {
     if (online) {
-      if (isHost && isMystery()) broadcastToPlayers({ type: 'restart' });
+      if (isHost && isMysteryFamily()) broadcastToPlayers({ type: 'restart' });
       else sendMsg({ type: 'restart' });
       if (isHost) broadcastToSpectators({ type: 'restart' });
     }
@@ -1586,8 +1661,119 @@
     }
     updateGameStatus();
   }
+  // Vẽ panel chơi của ván 'mystery2': trong lúc chơi mỗi người chơi CHỈ
+  // thấy bảng của chính mình (m2MyBoard — dữ liệu duy nhất máy đó nhận
+  // được); đối thủ chỉ hiện dạng chip (tên + trạng thái xong/chưa + số
+  // thắng), KHÔNG có số lượt, KHÔNG có bảng. Khán giả chỉ xem chip. Khi
+  // ván kết thúc (pub.phase='over'), host đã công bố toàn bộ bảng vào
+  // pub.history → vẽ tất cả bảng như ván bí ẩn (mình trước, rồi thứ tự
+  // vào phòng; khán giả theo đúng thứ tự vào phòng).
+  function renderMystery2Play() {
+    var over = pub.phase === 'over';
+    var blocks = [
+      { block: boardBlockA, title: histTitleA, board: boardA, body: histBodyA },
+      { block: boardBlockB, title: histTitleB, board: boardB, body: histBodyB },
+      { block: boardBlockC, title: histTitleC, board: boardC, body: histBodyC },
+      { block: boardBlockD, title: histTitleD, board: boardD, body: histBodyD }
+    ];
+    // Hàng chip người chơi: trạng thái xong/chưa là thông tin CÔNG KHAI,
+    // số lượt đoán thì không (cho tới khi ván kết thúc).
+    playerChipsEl.classList.remove('hidden');
+    playerChipsEl.innerHTML = '';
+    pub.players.forEach(function (pid) {
+      var chip = document.createElement('span');
+      var cls = 'pchip';
+      if (pub.done[pid]) cls += ' done';
+      chip.className = cls;
+      var stTxt = pub.done[pid] === 'win' ? 'đã đoán trúng'
+        : pub.done[pid] === 'giveup' ? 'đã bỏ cuộc'
+        : pub.done[pid] === 'left' ? 'mất kết nối'
+        : 'đang đoán';
+      chip.textContent = nameOfPid(pid) + ' · ' + stTxt;
+      var w = document.createElement('span');
+      w.className = 'wins';
+      w.textContent = '🏆 ' + winsOf(pid);
+      chip.appendChild(w);
+      playerChipsEl.appendChild(chip);
+    });
+    myPickPlayLine.textContent = '🔮 Nhân vật bí ẩn do máy chủ chọn — mã cam kết: ' + (pub.commit ? (pub.commit.slice(0, 16) + '…') : '(chưa có)') + ' · Bảng đoán của mỗi người là riêng tư; nhân vật và toàn bộ bảng chỉ lộ diện khi ván kết thúc.';
+    guessTitleEl.textContent = '🔍 Đoán nhân vật bí ẩn';
+    var myDone = isSpectator ? null : myDoneState();
+    if (!over) {
+      blocks.forEach(function (b, i) {
+        if (i === 0 && !isSpectator) {
+          b.block.classList.remove('hidden');
+          var suf = myDone === 'win' ? ' • ✅ đã đoán trúng (' + m2MyBoard.length + ' lượt)'
+            : myDone === 'giveup' ? ' • 🏳️ đã bỏ cuộc (' + m2MyBoard.length + ' lượt đoán)'
+            : myDone === 'left' ? ' • 🔌 mất kết nối (' + m2MyBoard.length + ' lượt đoán)' : '';
+          b.title.textContent = 'Lượt đoán của ' + dispMy() + suf;
+          b.board.classList.add('mine');
+          var anim = m2MyBoard.length > (histSeen[myPidKey()] || 0);
+          renderHistBody(b.body, m2MyBoard, anim);
+          histSeen[myPidKey()] = m2MyBoard.length;
+        } else {
+          b.block.classList.add('hidden');
+        }
+      });
+      countLineEl.textContent = isSpectator
+        ? 'Mỗi người chơi có một bảng đoán riêng tư — khán giả chỉ xem trạng thái, không xem bảng hay số lượt.'
+        : 'Bạn đã đoán ' + m2MyBoard.length + ' lượt · Bảng đoán là riêng tư: chỉ bạn thấy bảng của mình, đối thủ cũng vậy.';
+      if (isSpectator) {
+        turnLineEl.textContent = '🔮 Mọi người đang cùng đoán nhân vật bí ẩn — bảng đoán của từng người là bí mật.';
+      } else if (myDone === 'win') {
+        turnLineEl.textContent = '✅ Bạn đã đoán trúng! Chờ mọi người đoán xong để so số lượt…';
+      } else if (myDone === 'giveup') {
+        turnLineEl.textContent = '🏳️ Bạn đã bỏ cuộc — chờ mọi người kết thúc ván…';
+      } else if (myDone === 'left') {
+        turnLineEl.textContent = '🔌 Bạn đã mất kết nối khỏi ván này.';
+      } else {
+        turnLineEl.textContent = '🔮 Đoán theo nhịp của bạn — ai đoán trúng với ít lượt hơn sẽ thắng.';
+      }
+    } else {
+      var order = pub.players.slice();
+      if (!isSpectator && myPid && order.indexOf(myPid) !== -1) {
+        order.splice(order.indexOf(myPid), 1);
+        order.unshift(myPid);
+      }
+      blocks.forEach(function (b, i) {
+        var pid = order[i];
+        if (!pid) { b.block.classList.add('hidden'); return; }
+        b.block.classList.remove('hidden');
+        b.title.textContent = 'Lượt đoán của ' + nameOfPid(pid) + doneSuffixM(pid);
+        b.board.classList.toggle('mine', !isSpectator && pid === myPid);
+        var anim = pub.history[pid].length > (histSeen[pid] || 0);
+        renderHistBody(b.body, pub.history[pid], anim);
+        histSeen[pid] = pub.history[pid].length;
+      });
+      countLineEl.textContent = pub.players.map(function (pid) {
+        return (pid === myPid ? 'Bạn' : nameOfPid(pid)) + ' đã đoán ' + pub.history[pid].length + ' lượt';
+      }).join(' · ');
+      turnLineEl.textContent = '🏆 Ván đấu kết thúc: ' + (pub.winner === 'draw' ? 'hòa!' : (nameOfPid(pub.winner) + ' thắng!'));
+    }
+    if (myDone) disarmGiveUp();
+    var canGuess = !isSpectator && !over && pub.phase === 'guessing' && !myDone && !pendingGuess && !gameOver;
+    guessArea.classList.toggle('hidden', isSpectator);
+    guessSearch.disabled = !canGuess;
+    btnGuess.disabled = !canGuess || !guessSel;
+    btnGiveUp.classList.toggle('hidden', isSpectator || pub.phase !== 'guessing');
+    btnGiveUp.disabled = isSpectator || pub.phase !== 'guessing' || !!myDone || !!pendingGuess || gameOver;
+    if (!canGuess && !pendingGuess) renderGuessList();
+    if (isSpectator) { spectatorStatus(); return; }
+    if (over) {
+      if (pub.winner === myPidKey()) setStatus('🎉 Bạn thắng ván này!', 'Xem popup kết quả để thấy toàn bộ bảng đoán của mọi người.');
+      else if (pub.winner === 'draw') setStatus('🤝 Hòa ván này!', 'Xem popup kết quả để thấy toàn bộ bảng đoán của mọi người.');
+      else setStatus(nameOfPid(pub.winner) + ' thắng ván này.', 'Xem popup kết quả để thấy toàn bộ bảng đoán của mọi người.');
+    } else if (myDone === 'win') {
+      setStatus('✅ Bạn đã đoán trúng sau ' + m2MyBoard.length + ' lượt!', 'Chờ mọi người đoán xong — ai đoán trúng với ít lượt hơn sẽ thắng ván.');
+    } else if (myDone === 'giveup') {
+      setStatus('🏳️ Bạn đã bỏ cuộc sau ' + m2MyBoard.length + ' lượt đoán.', 'Chờ mọi người kết thúc ván để xem kết quả và toàn bộ bảng đoán.');
+    } else {
+      setStatus('🔮 Mọi người đang cùng đoán một nhân vật bí ẩn', 'Bảng đoán của bạn là riêng tư — đối thủ không thấy lượt đoán, phản hồi hay số lượt của bạn cho tới khi ván kết thúc.');
+    }
+  }
   function renderPlayOnline() {
     if (pub.mode === 'mystery') { renderMysteryPlay(); return; }
+    if (pub.mode === 'mystery2') { renderMystery2Play(); return; }
     boardBlockC.classList.add('hidden');
     boardBlockD.classList.add('hidden');
     playerChipsEl.classList.add('hidden');
@@ -1709,8 +1895,8 @@
   }
   function spectatorStatus() {
     if (!pub) {
-      if (isMystery() && mPlayers.length) {
-        setStatus('👁 Bạn đang xem phòng này', 'Sảnh chờ Nhân vật bí ẩn: ' + mPlayers.map(function (p) { return p.name + ' (' + (p.ready ? 'đã sẵn sàng ✓' : 'chưa sẵn sàng') + ')'; }).join(', ') + '.');
+      if (isMysteryFamily() && mPlayers.length) {
+        setStatus('👁 Bạn đang xem phòng này', 'Sảnh chờ ' + modeName(roomMode) + ': ' + mPlayers.map(function (p) { return p.name + ' (' + (p.ready ? 'đã sẵn sàng ✓' : 'chưa sẵn sàng') + ')'; }).join(', ') + '.');
       } else if (phase === 'ready') {
         setStatus('👁 Bạn đang xem ván này', 'Hai người chơi đang sẵn sàng (' + (specNameHost || 'Chủ phòng') + ': ' + (specReady.host ? 'đã sẵn sàng ✓' : 'chưa') + ', ' + (specNameGuest || 'Khách') + ': ' + (specReady.guest ? 'đã sẵn sàng ✓' : 'chưa') + ').');
       } else {
@@ -1723,6 +1909,14 @@
         setStatus('👁 Bạn đang xem ván này', 'Ván đấu đã kết thúc: ' + nameOfPid(pub.winner) + ' thắng.');
       } else {
         setStatus('👁 Bạn đang xem ván này', '🎯 Chế độ Nhân vật bí ẩn — lượt của ' + nameOfPid(pub.turn) + '. ' + pub.players.map(function (pid) { return nameOfPid(pid) + ': ' + pub.history[pid].length + ' lượt'; }).join(' · ') + '. Nhân vật bí ẩn chỉ lộ diện khi ván kết thúc.');
+      }
+      return;
+    }
+    if (pub.mode === 'mystery2') {
+      if (pub.phase === 'over') {
+        setStatus('👁 Bạn đang xem ván này', pub.winner === 'draw' ? 'Ván đấu đã kết thúc: hòa!' : ('Ván đấu đã kết thúc: ' + nameOfPid(pub.winner) + ' thắng.'));
+      } else {
+        setStatus('👁 Bạn đang xem ván này', '🔮 Chế độ Bí ẩn của bí ẩn — mọi người đang cùng đoán; bảng đoán của từng người là bí mật cho tới khi ván kết thúc. ' + pub.players.map(function (pid) { return nameOfPid(pid) + ': ' + (pub.done[pid] === 'win' ? 'đã đoán trúng' : pub.done[pid] === 'giveup' ? 'đã bỏ cuộc' : pub.done[pid] === 'left' ? 'mất kết nối' : 'đang đoán'); }).join(' · ') + '.');
       }
       return;
     }
@@ -1754,6 +1948,12 @@
         pub.history[pid].forEach(function (e) { seen[e.c] = true; });
       });
       return Object.keys(seen);
+    }
+    if (pub.mode === 'mystery2') {
+      // Chế độ bí ẩn của bí ẩn: bảng là RIÊNG TƯ — chỉ loại các nhân vật
+      // MÌNH đã đoán (từ bảng riêng của mình); nhân vật người khác đã đoán
+      // vẫn đoán lại được bình thường.
+      return m2MyBoard.map(function (e) { return e.c; });
     }
     return pub.history[myRole()].map(function (e) { return e.c; });
   }
@@ -1894,7 +2094,7 @@
   function enterReadyPhase() {
     // Ván bí ẩn online dùng SẢNH nhiều người riêng (không đếm ngược 30s,
     // không cặp Bạn/Đối thủ) — xem enterMysteryLobby.
-    if (online && isMystery()) { enterMysteryLobby(); return; }
+    if (online && isMysteryFamily()) { enterMysteryLobby(); return; }
     phase = 'ready';
     myReady = false;
     oppReady = false;
@@ -1920,7 +2120,7 @@
     phase = 'ready';
     myReady = false;
     stopCountdown();
-    readyTitleEl.textContent = '🎯 Sảnh chờ — Nhân vật bí ẩn';
+    readyTitleEl.textContent = isMystery2() ? '🔮 Sảnh chờ — Bí ẩn của bí ẩn' : '🎯 Sảnh chờ — Nhân vật bí ẩn';
     countdownEl.classList.add('hidden');
     readyTimeoutEl.classList.add('hidden');
     el('myReadyLine').classList.add('hidden');
@@ -1930,12 +2130,19 @@
     btnReadyCopy.classList.toggle('hidden', isSpectator);
     readyOverlay.classList.remove('hidden');
     renderLobby();
-    if (isSpectator) setStatus('👁 Bạn đang xem phòng này', 'Sảnh chờ Nhân vật bí ẩn — ván bắt đầu khi tất cả người chơi sẵn sàng.');
-    else setStatus('🎯 Sảnh chờ Nhân vật bí ẩn', 'Ván bắt đầu khi có ít nhất 2 người chơi và tất cả đều bấm "Sẵn sàng".');
+    if (isSpectator) {
+      setStatus('👁 Bạn đang xem phòng này', isMystery2()
+        ? 'Sảnh chờ Bí ẩn của bí ẩn — chủ phòng sẽ bấm "Bắt đầu" khi tất cả người chơi sẵn sàng.'
+        : 'Sảnh chờ Nhân vật bí ẩn — ván bắt đầu khi tất cả người chơi sẵn sàng.');
+    } else {
+      setStatus(isMystery2() ? '🔮 Sảnh chờ Bí ẩn của bí ẩn' : '🎯 Sảnh chờ Nhân vật bí ẩn', isMystery2()
+        ? 'Khi có ít nhất 2 người chơi và tất cả đều sẵn sàng, CHỦ PHÒNG bấm "▶ Bắt đầu" mới vào ván.'
+        : 'Ván bắt đầu khi có ít nhất 2 người chơi và tất cả đều bấm "Sẵn sàng".');
+    }
     renderAll();
   }
   function renderLobby() {
-    if (!isMystery()) return;
+    if (!isMysteryFamily()) return;
     readyListEl.innerHTML = '';
     if (!mPlayers.length) {
       var empty = document.createElement('div');
@@ -1957,13 +2164,30 @@
       readyListEl.appendChild(row);
     });
     var nReady = mPlayers.filter(function (p) { return p.ready; }).length;
-    readyHintEl.textContent = isSpectator
-      ? 'Khán giả chỉ xem — ván bắt đầu khi tất cả người chơi sẵn sàng (' + nReady + '/' + mPlayers.length + ').'
-      : '2–4 người — ván bắt đầu khi tất cả người chơi sẵn sàng (' + nReady + '/' + mPlayers.length + ' đã sẵn sàng).';
+    var allReady = mPlayers.length >= 2 && nReady === mPlayers.length;
+    if (isMystery2()) {
+      readyHintEl.textContent = isSpectator
+        ? 'Khán giả chỉ xem — chủ phòng sẽ bắt đầu khi tất cả người chơi sẵn sàng (' + nReady + '/' + mPlayers.length + ').'
+        : (allReady
+          ? (isHost ? 'Tất cả đã sẵn sàng — bấm "▶ Bắt đầu" để vào ván!' : 'Tất cả đã sẵn sàng — chờ chủ phòng bắt đầu…')
+          : '2–4 người — tất cả sẵn sàng, chủ phòng bấm "▶ Bắt đầu" mới chơi (' + nReady + '/' + mPlayers.length + ' đã sẵn sàng).');
+    } else {
+      readyHintEl.textContent = isSpectator
+        ? 'Khán giả chỉ xem — ván bắt đầu khi tất cả người chơi sẵn sàng (' + nReady + '/' + mPlayers.length + ').'
+        : '2–4 người — ván bắt đầu khi tất cả người chơi sẵn sàng (' + nReady + '/' + mPlayers.length + ' đã sẵn sàng).';
+    }
     var mine = null;
     mPlayers.forEach(function (p) { if (p.id === myPid) mine = p; });
     btnReady.disabled = isSpectator || !mine || !!mine.ready;
-    btnReady.textContent = mine && mine.ready ? 'Đã sẵn sàng ✓ — chờ mọi người…' : '✅ Sẵn sàng';
+    btnReady.textContent = mine && mine.ready
+      ? (isMystery2() && !isHost ? 'Đã sẵn sàng ✓ — chờ chủ phòng bắt đầu…' : 'Đã sẵn sàng ✓ — chờ mọi người…')
+      : '✅ Sẵn sàng';
+    // Nút "▶ Bắt đầu": CHỈ chế độ mystery2, CHỈ chủ phòng, CHỈ ở sảnh.
+    // Trạng thái bật/tắt tính lại từ danh sách sảnh hiện tại mỗi lần vẽ —
+    // ai rời phòng, ai mới vào chưa sẵn sàng đều khóa lại ngay.
+    var showStart = isMystery2() && isHost && !isSpectator && phase === 'ready';
+    btnStartGame.classList.toggle('hidden', !showStart);
+    if (showStart) btnStartGame.disabled = !allReady;
   }
   // Cả hai cùng sẵn sàng → bắt đầu giai đoạn chọn nhân vật. Không còn bốc
   // thăm/luân phiên người đoán trước: đoán đồng thời nên ai đoán lúc nào
@@ -2031,6 +2255,55 @@
     });
     renderAll();
   }
+  // Host khởi động một ván 'mystery2' — CHỈ khi host bấm nút "▶ Bắt đầu"
+  // ở sảnh (không tự bắt đầu như ván bí ẩn theo lượt). Điều kiện được xét
+  // lại ngay lúc bấm: đang ở sảnh, chưa có ván, ≥2 ghế và MỌI ghế đã sẵn
+  // sàng. Bí mật + salt chỉ ở bộ nhớ host; trạng thái công bố có cam kết
+  // SHA-256 và history RỖNG (bảng đoán là riêng tư — xem m2Boards).
+  function startMystery2Game() {
+    if (!isHost || !isMystery2() || phase !== 'ready' || pub || mStarting) return;
+    if (mSeats.length < 2) return;
+    for (var i = 0; i < mSeats.length; i++) if (!mSeats[i].ready) return;
+    mStarting = true;
+    var players = mSeats.map(function (s) { return s.id; });
+    var names = {};
+    mSeats.forEach(function (s) { names[s.id] = s.name; });
+    gameToken = genToken();
+    scoreCounted = false;
+    pub = freshMystery2Pub(players, names);
+    matchActive = true;
+    mySecret = null; mySetDone = false; secretSent = false; pendingGuess = null;
+    pickSel = null; guessSel = null;
+    m2Boards = {};
+    m2MyBoard = [];
+    players.forEach(function (pid) { m2Boards[pid] = []; });
+    histSeen = {};
+    players.forEach(function (pid) { histSeen[pid] = 0; });
+    guestEndPick = null;
+    if (revealTimer) { clearTimeout(revealTimer); revealTimer = null; }
+    phase = 'guessing';
+    mysterySecret = CHARS[Math.floor(Math.random() * CHARS.length)].id;
+    mysterySalt = genSaltHex();
+    var sec = mysterySecret, salt = mysterySalt;
+    sha256Hex(sec + '|' + salt).then(function (h) {
+      mStarting = false;
+      if (!pub || pub.mode !== 'mystery2' || !matchActive) return; // ván đã bị hủy trong lúc chờ băm
+      pub.commit = h;
+      // Ghế nào biến mất trong lúc chờ băm thì coi như đã rời ván ngay.
+      players.forEach(function (pid) {
+        if (pid !== 'host' && !seatById(pid)) pub.done[pid] = 'left';
+      });
+      var mmsg = { type: 'setup', state: pub, token: gameToken, score: score, names: namesPayload(), players: mPlayers };
+      broadcastToPlayers(mmsg);
+      broadcastToSpectators(mmsg);
+      stopCountdown();
+      readyOverlay.classList.add('hidden');
+      setStatus('🔮 Ván Bí ẩn của bí ẩn bắt đầu!', 'Máy chủ đã chọn một nhân vật bí mật và công bố mã cam kết. Mọi người cùng đoán theo nhịp riêng — bảng đoán của mỗi người là bí mật, cuối ván mới lộ toàn bộ.');
+      renderAll();
+    });
+    renderAll();
+  }
+  btnStartGame.addEventListener('click', function () { startMystery2Game(); });
   function maybeStartSetup() {
     if (phase !== 'ready' || !myReady || !oppReady) return;
     stopCountdown();
@@ -2055,7 +2328,7 @@
   }
   btnReady.addEventListener('click', function () {
     if (isLocal || isSpectator || phase !== 'ready') return;
-    if (isMystery()) {
+    if (isMysteryFamily()) {
       // Sảnh bí ẩn: sẵn sàng là theo GHẾ — host tự đánh dấu ghế của mình,
       // khách gửi 'mready' để host đánh dấu. Nút tự khóa khi đã sẵn sàng.
       var mySeatEntry = mPlayers.filter(function (p) { return p.id === myPid; })[0];
@@ -2156,6 +2429,31 @@
       } else {
         pendingGuess = { char: gm };
         sendMsg({ type: 'guess', char: gm }); // gửi cho host phân xử
+        renderAll();
+      }
+      return;
+    }
+    if (pub.mode === 'mystery2') {
+      // Chế độ Bí ẩn của bí ẩn: đoán ĐỒNG THỜI, bảng RIÊNG TƯ. Lượt đoán
+      // của khách CHỈ gửi cho host; host chấm và trả phản hồi CHỈ về đúng
+      // người đoán (tin 'm2verdict') — không phát cho ai khác. Loại trừ là
+      // theo TỪNG người: chỉ không được đoán lại nhân vật MÌNH đã đoán;
+      // nhân vật người khác đã đoán vẫn đoán được bình thường.
+      if (alreadyGuessed(m2MyBoard, guessSel)) {
+        guessHint.textContent = 'Bạn đã đoán nhân vật này rồi — hãy chọn nhân vật khác.';
+        return;
+      }
+      guessHint.textContent = '';
+      disarmGiveUp();
+      var g2 = guessSel;
+      guessSel = null;
+      guessChosenEl.textContent = '';
+      guessSearch.value = '';
+      if (isHost) {
+        applyM2Guess(myPidKey(), g2); // host tự chấm ngay trên máy mình
+      } else {
+        pendingGuess = { char: g2 };
+        sendMsg({ type: 'm2guess', char: g2 }); // CHỈ gửi cho host phân xử
         renderAll();
       }
       return;
@@ -2278,9 +2576,86 @@
     broadcastState();
     renderAll();
   }
+  // ---------- Chế độ 'mystery2': đoán đồng thời, bảng riêng tư ----------
+  // Host chấm một lượt đoán bí-ẩn-của-bí-ẩn: chỉ nhận khi ván đang chạy,
+  // người gửi là người chơi còn đang chơi (chưa xong), nhân vật hợp lệ và
+  // CHƯA bị chính người đó đoán (loại trừ theo từng người). Phản hồi được
+  // gửi UNICAST về đúng người đoán (tin 'm2verdict' qua kết nối của họ);
+  // lượt đoán của host tự chấm ngay trên máy host. Trạng thái công khai
+  // trong lúc chơi KHÔNG đổi gì ngoài done khi có người đoán trúng — bảng
+  // đoán chỉ nằm ở m2Boards của host và m2MyBoard của từng người chơi.
+  function applyM2Guess(pid, charId) {
+    if (!isHost || !pub || pub.mode !== 'mystery2' || pub.phase !== 'guessing' || gameOver) return;
+    if (pub.players.indexOf(pid) === -1 || pub.done[pid]) return;
+    if (!charById(charId) || !mysterySecret) return;
+    if (!m2Boards[pid]) m2Boards[pid] = [];
+    if (alreadyGuessed(m2Boards[pid], charId)) return; // trùng lượt của CHÍNH người này
+    var pattern = computeFeedback(mysterySecret, charId);
+    if (!pattern) return;
+    m2Boards[pid].push({ c: charId, p: pattern });
+    if (pid === 'host') {
+      m2MyBoard.push({ c: charId, p: pattern });
+    } else {
+      var seat = seatById(pid);
+      if (seat && seat.conn) sendTo(seat.conn, { type: 'm2verdict', char: charId, pattern: pattern });
+    }
+    if (charId === mysterySecret) {
+      pub.done[pid] = 'win';
+      if (activePids().length === 0) { endMystery2(); return; }
+      broadcastState();
+    }
+    renderAll();
+  }
+  // Loại một người chơi khỏi ván mystery2: kind='giveup' | 'left'. Khác
+  // ván bí ẩn theo lượt: KHÔNG có "người cuối cùng thắng ngay" — ván chỉ
+  // kết thúc khi MỌI người chơi đều đã xong, rồi mới so số lượt.
+  function m2Eliminate(pid, kind) {
+    if (!isHost || !pub || pub.mode !== 'mystery2' || pub.phase !== 'guessing' || gameOver) return;
+    if (pub.done[pid]) return;
+    pub.done[pid] = kind;
+    if (activePids().length === 0) { endMystery2(); return; }
+    broadcastState();
+    renderAll();
+  }
+  // Kết quả ván mystery2 tính từ dữ liệu đã lộ (mọi máy tính giống hệt
+  // nhau): trong số người đoán trúng (done='win'), ít lượt nhất thắng;
+  // hòa nhau ở mức ít nhất → hòa, không ai được điểm; không ai trúng → hòa.
+  function m2Result(state) {
+    var winners = state.players.filter(function (pid) { return state.done[pid] === 'win'; });
+    if (!winners.length) return { winner: 'draw', winners: [], count: null, tied: [] };
+    var best = null;
+    winners.forEach(function (pid) {
+      var c = state.history[pid].length;
+      if (best === null || c < best) best = c;
+    });
+    var tied = winners.filter(function (pid) { return state.history[pid].length === best; });
+    return { winner: tied.length === 1 ? tied[0] : 'draw', winners: winners, count: best, tied: tied };
+  }
+  // Kết thúc ván mystery2 (chỉ host gọi, khi MỌI người chơi đều đã xong):
+  // lúc này host mới công bố TOÀN BỘ bảng đoán vào trạng thái công khai
+  // kèm reveal {secret, salt} để mọi máy kiểm chứng cam kết + tự tính lại
+  // từng phản hồi. Người thắng duy nhất được +1 vào sổ thắng của trận.
+  function endMystery2() {
+    if (!pub || pub.mode !== 'mystery2' || pub.phase === 'over') return;
+    pub.players.forEach(function (pid) { pub.history[pid] = (m2Boards[pid] || []).slice(); });
+    pub.reveal = { secret: mysterySecret, salt: mysterySalt };
+    var res = m2Result(pub);
+    pub.winner = res.winner;
+    pub.winReason = res.winners.length ? 'guess' : null;
+    pub.reason = res.winner !== 'draw' ? (res.winners.length > 1 ? 'm2-fewer' : 'm2-only') : (res.winners.length ? 'm2-tie' : 'm2-none');
+    pub.phase = 'over';
+    gameOver = true;
+    if (res.winner !== 'draw' && !scoreCounted) mWins[res.winner] = (mWins[res.winner] || 0) + 1;
+    pub.wins = {};
+    pub.players.forEach(function (pid) { pub.wins[pid] = mWins[pid] || 0; });
+    countScorePub(res.winner);
+    broadcastState();
+    renderAll();
+  }
   // Host áp dụng việc chịu thua của một phía.
   function applyGiveUp(role) {
     if (pub && pub.mode === 'mystery') { applyMysteryGiveUp(role); return; }
+    if (pub && pub.mode === 'mystery2') { m2Eliminate(role, 'giveup'); return; }
     if (!pub || pub.phase !== 'guessing' || gameOver) return;
     if (pub.done[role]) return;
     pub.done[role] = 'giveup';
@@ -2358,7 +2733,7 @@
   function broadcastState() {
     if (!isHost || !pub) return;
     var msg = { type: 'state', state: pub, score: score };
-    if (pub.mode === 'mystery') {
+    if (pub.mode !== 'pvp') {
       // Ván bí ẩn nhiều người: trạng thái phải tới MỌI ghế, không chỉ ghế
       // khách đầu tiên như kết nối sendMsg mặc định.
       broadcastToPlayers(msg);
@@ -2374,6 +2749,8 @@
     mySecret = null;
     mysterySecret = null; // hủy ván = hủy luôn bí mật của ván bí ẩn (host)
     mysterySalt = null;
+    m2Boards = {}; // bảng đoán riêng tư của ván cũ không được rò sang ván mới
+    m2MyBoard = [];
     mySetDone = false;
     secretSent = false;
     pendingGuess = null;
@@ -2415,14 +2792,14 @@
       renderAll();
       return;
     }
-    if (isHost && isMystery()) {
+    if (isHost && isMysteryFamily()) {
       // Về sảnh bí ẩn: mọi cờ sẵn sàng đặt lại từ đầu — ván mới chỉ bắt
       // đầu khi tất cả người chơi bấm sẵn sàng lần nữa.
       mSeats.forEach(function (s) { s.ready = false; });
     }
     if (online && connected) {
       enterReadyPhase();
-      if (isHost && isMystery()) broadcastLobby();
+      if (isHost && isMysteryFamily()) broadcastLobby();
     }
     else {
       setStatus(isHost ? 'Đang chờ đối thủ vào phòng…' : 'Đang kết nối tới phòng…', '');
@@ -2500,7 +2877,7 @@
   }
   function hostOnHello(c, guestName) {
     if (c._role) return; // kết nối này đã được phân vai
-    if (isMystery()) { hostOnHelloMystery(c, guestName); return; }
+    if (isMysteryFamily()) { hostOnHelloMystery(c, guestName); return; }
     var slotFree = !playerConn || !playerConn.open;
     if (slotFree && !matchActive) {
       playerConn = c;
@@ -2525,7 +2902,7 @@
   function spectatorSyncMsg() {
     return {
       type: 'sync', state: pub, names: namesPayload(), score: score, token: gameToken, mode: roomMode,
-      players: isMystery() ? mPlayers : undefined,
+      players: isMysteryFamily() ? mPlayers : undefined,
       ready: {
         inReady: phase === 'ready',
         host: myReady, guest: oppReady
@@ -2560,10 +2937,11 @@
       var pidGone = c._pid;
       mSeats = mSeats.filter(function (s) { return s.conn !== c; });
       if (c === playerConn) { playerConn = null; conn = null; connected = mSeats.length > 1; }
-      if (pub && pub.mode === 'mystery' && pub.phase === 'guessing' && pub.players.indexOf(pidGone) !== -1 && !pub.done[pidGone]) {
-        eliminatePlayer(pidGone, 'left');
+      if (pub && (pub.mode === 'mystery' || pub.mode === 'mystery2') && pub.phase === 'guessing' && pub.players.indexOf(pidGone) !== -1 && !pub.done[pidGone]) {
+        if (pub.mode === 'mystery2') m2Eliminate(pidGone, 'left');
+        else eliminatePlayer(pidGone, 'left');
         broadcastLobby();
-      } else if (pub && pub.mode === 'mystery' && pub.phase === 'over') {
+      } else if (pub && (pub.mode === 'mystery' || pub.mode === 'mystery2') && pub.phase === 'over') {
         broadcastLobby();
         checkRematchAgreed();
       } else {
@@ -2639,7 +3017,7 @@
       guestConnRetry = 0;
       if (guestRetryTimer) { clearTimeout(guestRetryTimer); guestRetryTimer = null; }
       connected = true;
-      if (data.mode === 'mystery' || data.mode === 'pvp') roomMode = data.mode; // chế độ do chủ phòng quyết định
+      if (data.mode === 'mystery' || data.mode === 'mystery2' || data.mode === 'pvp') roomMode = data.mode; // chế độ do chủ phòng quyết định
       if (data.as === 'spectator') {
         isSpectator = true;
         if (data.names) {
@@ -2653,7 +3031,7 @@
       } else {
         isSpectator = false;
         if (data.names) oppName = sanitizeName(data.names.host);
-        if (roomMode === 'mystery') {
+        if (roomMode === 'mystery' || roomMode === 'mystery2') {
           myPid = data.pid || null;
           if (data.players) mPlayers = sanitizePlayerList(data.players);
         }
@@ -2666,7 +3044,7 @@
     } else if (data.type === 'mlobby') {
       // Danh sách sảnh của phòng bí ẩn do host phát: cập nhật bản sao ở mọi
       // máy (người chơi + khán giả). Khán giả chưa có ván thì hiện sảnh lên.
-      if (roomMode !== 'mystery' && !(pub && pub.mode === 'mystery')) return;
+      if (!isMysteryFamily() && !(pub && pub.mode !== 'pvp')) return;
       mPlayers = sanitizePlayerList(data.players);
       if (isSpectator && !pub) {
         if (phase !== 'ready') enterMysteryLobby();
@@ -2678,7 +3056,7 @@
     } else if (data.type === 'mready') {
       // (Host, phòng bí ẩn) một ghế báo sẵn sàng → cập nhật + phát lại
       // sảnh + xét điều kiện bắt đầu ván.
-      if (!isHost || isSpectator || !isMystery() || !fromPid) return;
+      if (!isHost || isSpectator || !isMysteryFamily() || !fromPid) return;
       var seatR = seatById(fromPid);
       if (!seatR || seatR.ready) return;
       seatR.ready = true;
@@ -2716,6 +3094,17 @@
         stopCountdown();
         readyOverlay.classList.add('hidden');
         setStatus('🎯 Ván Nhân vật bí ẩn bắt đầu!', 'Máy chủ đã chọn một nhân vật bí mật và công bố mã cam kết. Mọi người thay nhau đoán — đoán trúng trước là thắng.');
+      } else if (pub.mode === 'mystery2') {
+        // Ván Bí ẩn của bí ẩn: đoán đồng thời, bảng riêng bắt đầu RỖNG —
+        // máy này chỉ nhận phản hồi của chính mình qua tin 'm2verdict'.
+        phase = 'guessing';
+        mySecret = null; mySetDone = false; secretSent = false; pendingGuess = null;
+        pickSel = null; guessSel = null;
+        m2MyBoard = [];
+        gameOver = false;
+        stopCountdown();
+        readyOverlay.classList.add('hidden');
+        setStatus('🔮 Ván Bí ẩn của bí ẩn bắt đầu!', 'Máy chủ đã chọn một nhân vật bí mật và công bố mã cam kết. Mọi người cùng đoán theo nhịp riêng — bảng đoán của mỗi người là bí mật, cuối ván mới lộ toàn bộ.');
       } else {
         phase = 'setup';
         mySecret = null; mySetDone = false; secretSent = false; pendingGuess = null;
@@ -2806,6 +3195,25 @@
       var g = pendingGuess.char;
       pendingGuess = null;
       applyGuess('host', g, data.pattern);
+    } else if (data.type === 'm2guess') {
+      // Lượt đoán của chế độ mystery2: CHỈ host phân xử (applyM2Guess tự
+      // kiểm tra mọi điều kiện) và phản hồi CHỈ quay về đúng người đoán
+      // qua tin 'm2verdict' unicast — tin này không bao giờ được phát tán.
+      if (!isHost || isSpectator) return;
+      if (!pub || pub.mode !== 'mystery2' || pub.phase !== 'guessing' || gameOver) return;
+      if (!charById(data.char)) return;
+      applyM2Guess(fromPid || 'guest', data.char);
+    } else if (data.type === 'm2verdict') {
+      // Phản hồi RIÊNG cho lượt đoán của chính mình (chỉ máy khách nhận,
+      // host tự chấm tại chỗ nên không bao giờ nhận tin này).
+      if (isHost || isSpectator) return;
+      if (!pub || pub.mode !== 'mystery2' || pub.phase !== 'guessing' || gameOver) return;
+      if (!pendingGuess || data.char !== pendingGuess.char) return;
+      if (!isValidPattern(data.pattern)) return;
+      if (alreadyGuessed(m2MyBoard, data.char)) { pendingGuess = null; return; }
+      m2MyBoard.push({ c: data.char, p: data.pattern });
+      pendingGuess = null;
+      renderAll();
     } else if (data.type === 'giveup') {
       // Khách chịu thua: chỉ host (người giữ trạng thái) mới áp dụng.
       if (!isHost || isSpectator) return;
@@ -2825,7 +3233,7 @@
       // sảnh ở rematchTickFn). Lời đồng ý trùng của cùng một người (bấm
       // hai lần trước khi trạng thái về) → bỏ qua.
       if (!isHost || isSpectator) return;
-      if (!pub || pub.mode !== 'mystery' || pub.phase !== 'over') return;
+      if (!pub || (pub.mode !== 'mystery' && pub.mode !== 'mystery2') || pub.phase !== 'over') return;
       var asker = fromPid || 'guest';
       if (!pub.rematchAsk) {
         pub.rematchAsk = { by: asker, until: Date.now() + REMATCH_ASK_SECS * 1000, acks: [asker] };
@@ -2846,7 +3254,7 @@
       if (isHost) broadcastToSpectators({ type: 'restart' });
       resetToLobby();
     } else if (data.type === 'name') {
-      if (isHost && isMystery() && fromPid) {
+      if (isHost && isMysteryFamily() && fromPid) {
         // Phòng bí ẩn: tên gắn với GHẾ của người gửi — cập nhật ghế rồi
         // phát lại danh sách sảnh cho cả phòng.
         var seatN = seatById(fromPid);
@@ -2867,7 +3275,7 @@
     }
   }
   function applySpectatorSync(data) {
-    if (data.mode === 'mystery' || data.mode === 'pvp') roomMode = data.mode;
+    if (data.mode === 'mystery' || data.mode === 'mystery2' || data.mode === 'pvp') roomMode = data.mode;
     if (data.names) {
       specNameHost = sanitizeName(data.names.host);
       specNameGuest = sanitizeName(data.names.guest);
@@ -2895,7 +3303,7 @@
       }
     }
     // Khán giả vào phòng bí ẩn đang ở sảnh: hiện danh sách sảnh (chỉ xem).
-    if (isMystery() && !pub && data.ready && data.ready.inReady) enterMysteryLobby();
+    if (isMysteryFamily() && !pub && data.ready && data.ready.inReady) enterMysteryLobby();
     updateScoreUI();
     spectatorStatus();
     renderAll();
@@ -2982,7 +3390,7 @@
   function registerHost() {
     peer = new Peer('duogames-' + roomCode);
     peer.on('open', function () {
-      if (isMystery()) {
+      if (isMysteryFamily()) {
         // Host vào thẳng sảnh chờ của phòng bí ẩn với ghế đầu tiên.
         myPid = 'host';
         if (!mSeats.length) {
@@ -3227,7 +3635,7 @@
     // không đấu lại ngay (để mọi người kịp xem kết quả ván vừa xong). Mỗi
     // người chơi bấm "Ván mới" = đồng ý; khi MỌI người đang có mặt đã đồng
     // ý (hoặc hết hạn) host mới đưa cả phòng về sảnh sẵn sàng.
-    if (online && pub && pub.mode === 'mystery' && pub.phase === 'over') {
+    if (online && pub && (pub.mode === 'mystery' || pub.mode === 'mystery2') && pub.phase === 'over') {
       var ask = pub.rematchAsk;
       var acksB = ask ? (ask.acks || [ask.by]) : [];
       if (!ask) {
@@ -3282,7 +3690,7 @@
       var mode = 'pvp';
       var radios = document.querySelectorAll('input[name="gamemode"]');
       for (var j = 0; j < radios.length; j++) if (radios[j].checked) mode = radios[j].value;
-      location.href = 'nhanvat.html?room=' + code + '&host=1' + (mode === 'mystery' ? '&mode=mystery' : '');
+      location.href = 'nhanvat.html?room=' + code + '&host=1' + (mode === 'mystery' || mode === 'mystery2' ? '&mode=' + mode : '');
     });
   }
   var btnJoin = document.getElementById('btnJoin');
@@ -3327,7 +3735,10 @@
         myPid: myPid,
         mPlayers: JSON.parse(JSON.stringify(mPlayers)),
         mWins: JSON.parse(JSON.stringify(mWins)),
-        lobbyVisible: !readyOverlay.classList.contains('hidden') && roomMode === 'mystery',
+        lobbyVisible: !readyOverlay.classList.contains('hidden') && (roomMode === 'mystery' || roomMode === 'mystery2'),
+        myBoard: JSON.parse(JSON.stringify(m2MyBoard)),
+        startVisible: !btnStartGame.classList.contains('hidden'),
+        startDisabled: btnStartGame.disabled,
         chips: playerChipsEl.textContent,
         myReady: myReady, oppReady: oppReady,
         rosterVersion: rosterVersion, rosterReady: rosterReady,
@@ -3363,6 +3774,8 @@
     },
     computeFeedback: computeFeedback,
     isValidPattern: isValidPattern,
+    feedbackMismatch: function (s) { return m2FeedbackMismatch(s); }, // kiểm chứng lại phản hồi đã công bố (mystery2)
+    start: function () { btnStartGame.click(); },
     commitOf: function (id, salt) { return sha256Hex(id + '|' + salt); }, // Promise<hex|null> — kiểm chứng cam kết
     debugSend: function (obj) { sendMsg(obj); }, // gửi tin relay thô (kiểm thử phân xử phía host)
     chars: function () { return CHARS.length; },

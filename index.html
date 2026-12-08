@@ -165,10 +165,11 @@
 
   <div class="card">
     <h2>🏴‍☠️ Đoán nhân vật</h2>
-    <p>Hai chế độ: ⚔️ Đối đầu — mỗi người bí mật chọn một nhân vật, cả hai cùng đoán qua 9 thuộc tính chấm xanh/cam/đỏ, ít lượt hơn là thắng; 🎯 Nhân vật bí ẩn — máy chọn một nhân vật bí mật có mã băm cam kết, 2–4 người thay nhau đoán chung, ai trúng trước là thắng.</p>
+    <p>Ba chế độ: ⚔️ Đối đầu — mỗi người bí mật chọn một nhân vật, cả hai cùng đoán qua 9 thuộc tính chấm xanh/cam/đỏ, ít lượt hơn là thắng; 🎯 Nhân vật bí ẩn — máy chọn một nhân vật bí mật có mã băm cam kết, 2–4 người thay nhau đoán chung, ai trúng trước là thắng; 🔮 Bí ẩn của bí ẩn — vẫn một nhân vật bí mật có cam kết, nhưng 2–4 người đoán đồng thời và mỗi người một bảng đoán riêng, ít lượt đoán hơn là thắng.</p>
     <div class="row">
       <button class="btn-primary" onclick="createRoom('D','nhanvat.html')">Tạo phòng</button>
       <button class="btn btn-ghost" onclick="createRoom('D','nhanvat.html','&mode=mystery')">🎯 Phòng bí ẩn</button>
+      <button class="btn btn-ghost" onclick="createRoom('D','nhanvat.html','&mode=mystery2')">🔮 Bí ẩn của bí ẩn</button>
       <a class="btn btn-ghost" href="nhanvat.html?local=1">Chơi 2 người cùng máy</a>
     </div>
   </div>
