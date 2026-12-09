@@ -175,6 +175,17 @@
   </div>
 
   <div class="card">
+    <h2>⚔️ Đoán tướng Liên Minh</h2>
+    <p>Ba chế độ: ⚔️ Đối đầu — mỗi người bí mật chọn một tướng LoL, cả hai cùng đoán qua 7 gợi ý (giới tính, vị trí, loài, tài nguyên, tầm đánh, khu vực, năm ra mắt) chấm xanh/cam/đỏ, ít lượt hơn là thắng; 🎯 Tướng bí ẩn — máy chọn một tướng bí mật có mã băm cam kết, 2–4 người thay nhau đoán chung, ai trúng trước là thắng; 🔮 Bí ẩn của bí ẩn — vẫn một tướng bí mật có cam kết, nhưng 2–4 người đoán đồng thời và mỗi người một bảng đoán riêng, ít lượt đoán hơn là thắng.</p>
+    <div class="row">
+      <button class="btn-primary" onclick="createRoom('L','doan-tuong.html')">Tạo phòng</button>
+      <button class="btn btn-ghost" onclick="createRoom('L','doan-tuong.html','&mode=mystery')">🎯 Phòng bí ẩn</button>
+      <button class="btn btn-ghost" onclick="createRoom('L','doan-tuong.html','&mode=mystery2')">🔮 Bí ẩn của bí ẩn</button>
+      <a class="btn btn-ghost" href="doan-tuong.html?local=1">Chơi 2 người cùng máy</a>
+    </div>
+  </div>
+
+  <div class="card">
     <h2>💡 Đoán nhân vật qua gợi ý</h2>
     <p>Đối đầu 2 người: mỗi người tự nghĩ ra một nhân vật One Piece và viết ít nhất 10 gợi ý — đoán sai là lộ thêm một gợi ý, ai đoán trúng với ít lượt hơn là thắng. Có panel tra cứu nhân vật ngay trong game.</p>
     <div class="row">
@@ -193,7 +204,7 @@
 
   <div class="card">
     <h2>🔑 Vào phòng bằng mã</h2>
-    <p>Nhận được mã phòng từ bạn bè? Nhập vào đây (mã bắt đầu bằng V = cờ vua, T = cờ tướng, C = cờ caro, N = cờ cá ngựa, B = bắn tàu, X = xì dách, W = nối chữ, Q = ô ăn quan, P = phỏm, S = đoán mã số, D = đoán nhân vật, G = đoán nhân vật qua gợi ý).</p>
+    <p>Nhận được mã phòng từ bạn bè? Nhập vào đây (mã bắt đầu bằng V = cờ vua, T = cờ tướng, C = cờ caro, N = cờ cá ngựa, B = bắn tàu, X = xì dách, W = nối chữ, Q = ô ăn quan, P = phỏm, S = đoán mã số, D = đoán nhân vật, G = đoán nhân vật qua gợi ý, L = đoán tướng).</p>
     <div class="row">
       <input id="code" maxlength="6" placeholder="Ví dụ: VAB12C" autocomplete="off">
       <button class="btn-primary" onclick="joinRoom()">Vào phòng</button>
@@ -205,7 +216,7 @@
 </main>
 <script>
   var ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-  var PAGES = { V: 'chess.html', T: 'xiangqi.html', C: 'caro.html', N: 'ngua.html', B: 'battleship.html', X: 'xidach.html', W: 'wordchain.html', Q: 'oanquan.html', P: 'phom.html', S: 'doan-so.html', D: 'nhanvat.html', G: 'goiy.html' };
+  var PAGES = { V: 'chess.html', T: 'xiangqi.html', C: 'caro.html', N: 'ngua.html', B: 'battleship.html', X: 'xidach.html', W: 'wordchain.html', Q: 'oanquan.html', P: 'phom.html', S: 'doan-so.html', D: 'nhanvat.html', G: 'goiy.html', L: 'doan-tuong.html' };
   function randomCode(prefix) {
     var s = prefix;
     for (var i = 0; i < 5; i++) s += ALPHABET[Math.floor(Math.random() * ALPHABET.length)];
@@ -219,7 +230,7 @@
     var err = document.getElementById('err');
     var page = PAGES[code.charAt(0)];
     if (!page || code.length !== 6) {
-      err.textContent = 'Mã phòng chưa đúng — mã gồm 6 ký tự, bắt đầu bằng V, T, C, N, B, X, W, Q, P, S, D hoặc G.';
+      err.textContent = 'Mã phòng chưa đúng — mã gồm 6 ký tự, bắt đầu bằng V, T, C, N, B, X, W, Q, P, S, D, G hoặc L.';
       return;
     }
     err.textContent = '';
