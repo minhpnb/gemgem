@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Đoán Nhân Vật — DuoGames</title>
+<title>Đoán nhân vật One Piece — DuoGames</title>
 <link rel="icon" type="image/svg+xml" href="logo.svg">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f172a">
@@ -138,7 +138,7 @@
 </head>
 <body>
 <main>
-  <h1><a class="logoLink" href="index.html" aria-label="Về trang chủ" title="Về trang chủ"><img class="title-logo" src="logo.svg" alt="gemgem"></a>🏴‍☠️ Đoán Nhân Vật</h1>
+  <h1><a class="logoLink" href="index.html" aria-label="Về trang chủ" title="Về trang chủ"><img class="title-logo" src="logo.svg" alt="gemgem"></a>🏴‍☠️ Đoán nhân vật One Piece</h1>
   <p class="sub">Mỗi người bí mật chọn một nhân vật One Piece, rồi cả hai CÙNG đoán nhân vật của đối thủ cùng lúc — không phải thay phiên chờ lượt, cứ đoán theo nhịp của mình. Mỗi lượt đoán được chấm 9 thuộc tính: xanh lá = khớp, cam = khớp một phần (trái ác quỷ cùng hệ khác tên, hoặc Haki trùng nhau một phần), đỏ = khác; mũi tên ↑/↓ ở Truy nã, Chiều cao và Arc đầu cho biết nhân vật bí mật cao hơn/thấp hơn (hoặc xuất hiện muộn/sớm hơn). Mỗi người cứ đoán cho đến khi đoán trúng thì dừng lại (khóa số lượt); ai đoán trúng với ít lượt hơn là thắng, bằng lượt thì hòa. Thấy quá khó có thể bấm 🏳️ Chịu thua: người còn lại chỉ cần đoán trúng là thắng ván, còn cả hai cùng chịu thua thì hòa. Ngoài chế độ ⚔️ Đối đầu này, khi tạo phòng còn có chế độ 🎯 Nhân vật bí ẩn: máy chủ tự chọn MỘT nhân vật bí mật (và cam kết bằng mã băm SHA-256 công khai ngay từ đầu ván để không ai đổi được), 2–4 người THAY NHAU đoán chung nhân vật đó — ai đoán trúng trước là thắng; cuối ván nhân vật được lộ diện kèm mã kiểm chứng để đối chiếu với cam kết ban đầu. Thêm chế độ 🔮 Bí ẩn của bí ẩn: vẫn một nhân vật bí mật có cam kết, nhưng 2–4 người đoán ĐỒNG THỜI và mỗi người một bảng đoán riêng tư — đối thủ không thấy lượt đoán, phản hồi hay số lượt của bạn cho tới khi ván kết thúc; ai đoán trúng với ít lượt hơn thì thắng.</p>
 
   <!-- Cổng tải danh sách nhân vật: dữ liệu nằm hoàn toàn trên Firebase,
@@ -1971,6 +1971,15 @@
     if (it && typeof it.scrollIntoView === 'function') it.scrollIntoView({ block: 'nearest' });
   }
   function renderGuessList() {
+    var q = (guessSearch.value || '').trim().toLowerCase();
+    if (!q) {
+      // Ô tìm kiếm TRỐNG: KHÔNG xổ danh sách gợi ý — tránh lộ toàn bộ
+      // roster và mò theo danh sách; chỉ hiện gợi ý khi đã gõ ≥1 ký tự.
+      guessList.innerHTML = '';
+      acItems = []; acHighlight = -1;
+      guessList.classList.add('hidden');
+      return;
+    }
     if (!rosterReady) {
       guessList.innerHTML = '';
       acItems = []; acHighlight = -1;
@@ -1980,7 +1989,6 @@
       guessList.appendChild(loading);
       return;
     }
-    var q = (guessSearch.value || '').trim().toLowerCase();
     var guessed = myGuessedIds();
     var own = myOwnSecretId();
     guessList.innerHTML = '';
@@ -2028,21 +2036,20 @@
   guessSearch.addEventListener('input', function () {
     guessSel = null;
     guessChosenEl.textContent = '';
+    // renderGuessList tự quyết định ẩn/hiện: ô trống → luôn ẩn.
     renderGuessList();
-    guessList.classList.remove('hidden');
   });
   guessSearch.addEventListener('focus', function () {
     renderGuessList();
-    guessList.classList.remove('hidden');
   });
   guessSearch.addEventListener('keydown', function (ev) {
     var listOpen = !guessList.classList.contains('hidden');
     if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
       ev.preventDefault();
       if (!listOpen) {
-        // Danh sách đang đóng: mở lại theo nội dung ô tìm kiếm hiện tại.
+        // Danh sách đang đóng: mở lại theo nội dung ô tìm kiếm hiện tại
+        // (ô trống thì renderGuessList vẫn giữ ẩn — không xổ roster).
         renderGuessList();
-        guessList.classList.remove('hidden');
         return;
       }
       if (!acItems.length) return;
