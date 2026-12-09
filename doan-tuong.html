@@ -441,6 +441,17 @@
   function applyRemoteRoster(data) {
     if (!data || typeof data !== 'object') return false;
     var charsObj = data.characters;
+    if ((!charsObj || typeof charsObj !== 'object') && Array.isArray(data.champions)) {
+      // Roster trên Firebase dùng dạng {champions: [{id, ...}, ...]} (mảng,
+      // mỗi tướng tự mang id) — chuyển thành object theo id để dùng chung
+      // bước kiểm tra bên dưới với dạng {characters: {...}} cũ.
+      var built = {};
+      for (var ci = 0; ci < data.champions.length; ci++) {
+        var ce = data.champions[ci];
+        if (ce && typeof ce === 'object' && typeof ce.id === 'string' && ce.id) built[ce.id] = ce;
+      }
+      charsObj = built;
+    }
     if (!charsObj || typeof charsObj !== 'object') return false;
     var ids = Object.keys(charsObj);
     if (ids.length < 10) return false;
@@ -3758,6 +3769,7 @@
     commitOf: function (id, salt) { return sha256Hex(id + '|' + salt); }, // Promise<hex|null> — kiểm chứng cam kết
     debugSend: function (obj) { sendMsg(obj); }, // gửi tin relay thô (kiểm thử phân xử phía host)
     chars: function () { return CHARS.length; },
+    charById: function (id) { for (var i = 0; i < CHARS.length; i++) if (CHARS[i].id === id) return JSON.parse(JSON.stringify(CHARS[i])); return null; },
     charIds: function () { return CHARS.map(function (c) { return c.id; }); },
     rosterVersion: function () { return rosterVersion; },
     rosterReady: function () { return rosterReady; },
