@@ -181,7 +181,10 @@ var START_GOLD = 175;
 var SPECIAL_CD = 1400;                          // 70 giây
 var SPECIAL_XP_COST = [60, 150, 320, 600, 1000]; // XP dùng đòn đặc biệt theo thời kỳ
 var TURRET_COST = 250;                           // giá tháp phẳng mọi thời kỳ
-var FRIENDLY_GAP = 240;                          // khoảng cách tâm-tâm tối thiểu giữa lính đồng minh (hàng trước-sau)
+var FRIENDLY_GAP_BASE = 120;                     // lính được dồn gần nhau ngay trước thành nhà
+var FRIENDLY_GAP_FIELD = 280;                    // hành quân ngoài khoảng trống: hàng trước-sau thưa hơn
+var FRIENDLY_GAP_BASE_ZONE = 800;                // tính từ mặt thành: vùng nén hoàn toàn
+var FRIENDLY_GAP_FIELD_FROM = 2000;              // từ đây trở đi dùng khoảng cách hành quân
 
 /* Mỗi thời kỳ: 3 lính (cận chiến / tầm xa / hạng nặng), 1 tháp, 1 đòn đặc biệt.
    cost: vàng · hp · dmg · range (đơn vị thế giới) · cd (tick) · speed (đv/tick)
@@ -190,35 +193,35 @@ var ERAS = [
   { name: 'Đồ đá', special: { name: 'Mưa thiên thạch', dmg: 38 },
     turret: { name: 'Tháp ném đá', cost: 250, dmg: 7, range: 1400, cd: 20, proj: 250 },
     units: [
-      { name: 'Chiến binh đá', cost: 15, hp: 72, dmg: 7, range: 400, cd: 16, speed: 30, train: 12, proj: 0 },
+      { name: 'Chiến binh đá', cost: 15, hp: 72, dmg: 7, range: 440, cd: 16, speed: 30, train: 12, proj: 0 },
       { name: 'Ném lao đá', cost: 25, hp: 38, dmg: 6, range: 1180, cd: 22, speed: 30, train: 18, proj: 260 },
-      { name: 'Khủng long chiến', cost: 65, hp: 330, dmg: 17, range: 460, cd: 24, speed: 22, train: 42, proj: 0 }
+      { name: 'Khủng long chiến', cost: 65, hp: 330, dmg: 17, range: 500, cd: 24, speed: 22, train: 42, proj: 0 }
     ] },
   { name: 'Trung cổ', special: { name: 'Mưa tên', dmg: 80 },
     turret: { name: 'Tháp nỏ', cost: 250, dmg: 13, range: 1420, cd: 18, proj: 340 },
     units: [
-      { name: 'Kiếm sĩ', cost: 30, hp: 145, dmg: 13, range: 400, cd: 15, speed: 31, train: 14, proj: 0 },
+      { name: 'Kiếm sĩ', cost: 30, hp: 145, dmg: 13, range: 440, cd: 15, speed: 31, train: 14, proj: 0 },
       { name: 'Cung thủ', cost: 50, hp: 72, dmg: 12, range: 1260, cd: 21, speed: 31, train: 20, proj: 340 },
-      { name: 'Kỵ sĩ giáp', cost: 130, hp: 735, dmg: 33, range: 460, cd: 23, speed: 24, train: 29, proj: 0 }
+      { name: 'Kỵ sĩ giáp', cost: 130, hp: 735, dmg: 33, range: 500, cd: 23, speed: 24, train: 29, proj: 0 }
     ] },
   { name: 'Thuốc súng', special: { name: 'Pháo kích', dmg: 150 },
     turret: { name: 'Tháp pháo', cost: 250, dmg: 24, range: 1440, cd: 16, proj: 620 },
     units: [
-      { name: 'Kiếm khách', cost: 55, hp: 250, dmg: 25, range: 400, cd: 14, speed: 32, train: 17, proj: 0 },
+      { name: 'Kiếm khách', cost: 55, hp: 250, dmg: 25, range: 440, cd: 14, speed: 32, train: 17, proj: 0 },
       { name: 'Xạ thủ hỏa mai', cost: 95, hp: 122, dmg: 27, range: 1340, cd: 24, speed: 31, train: 24, proj: 640 },
-      { name: 'Kỵ binh nặng', cost: 240, hp: 1150, dmg: 60, range: 460, cd: 22, speed: 25, train: 54, proj: 0 }
+      { name: 'Kỵ binh nặng', cost: 240, hp: 1150, dmg: 60, range: 500, cd: 22, speed: 25, train: 54, proj: 0 }
     ] },
   { name: 'Hiện đại', special: { name: 'Không kích', dmg: 250 },
     turret: { name: 'Tháp súng máy', cost: 250, dmg: 40, range: 1460, cd: 14, proj: 800 },
     units: [
-      { name: 'Lính xung kích', cost: 100, hp: 425, dmg: 43, range: 400, cd: 13, speed: 33, train: 19, proj: 0 },
+      { name: 'Lính xung kích', cost: 100, hp: 425, dmg: 43, range: 440, cd: 13, speed: 33, train: 19, proj: 0 },
       { name: 'Tay súng trường', cost: 170, hp: 205, dmg: 50, range: 1440, cd: 23, speed: 32, train: 26, proj: 820 },
       { name: 'Xe tăng', cost: 430, hp: 2000, dmg: 108, range: 700, cd: 26, speed: 23, train: 60, proj: 760 }
     ] },
   { name: 'Tương lai', special: { name: 'Mưa laser', dmg: 410 },
     turret: { name: 'Tháp laser', cost: 250, dmg: 68, range: 1480, cd: 12, proj: 1050 },
     units: [
-      { name: 'Robot chiến đấu', cost: 180, hp: 640, dmg: 76, range: 400, cd: 12, speed: 34, train: 22, proj: 0 },
+      { name: 'Robot chiến đấu', cost: 180, hp: 640, dmg: 76, range: 440, cd: 12, speed: 34, train: 22, proj: 0 },
       { name: 'Lính laser', cost: 300, hp: 350, dmg: 86, range: 1510, cd: 21, speed: 33, train: 48, proj: 1050 },
       { name: 'Cỗ máy hủy diệt', cost: 760, hp: 3400, dmg: 195, range: 760, cd: 25, speed: 24, train: 66, proj: 980 }
     ] }
@@ -350,12 +353,53 @@ function applyCommand(sim, player, cmd) {
   return false;
 }
 
+/* Khoảng cách hàng ngũ theo vị trí: ngay trước thành nhà lính được dồn lại
+   (120) để hàng quân dồn ứ không chặn xuất quân; càng ra khoảng trống càng
+   thưa dần, từ 2000 đơn vị trước mặt thành trở đi là 280. Hàm thuần của vị
+   trí nên hai máy lockstep luôn tính giống hệt nhau. */
+function friendlyGapAt(player, x) {
+  var ahead = player === 0 ? x - BASE_FACE[0] : BASE_FACE[1] - x;
+  if (ahead <= FRIENDLY_GAP_BASE_ZONE) return FRIENDLY_GAP_BASE;
+  if (ahead >= FRIENDLY_GAP_FIELD_FROM) return FRIENDLY_GAP_FIELD;
+  return FRIENDLY_GAP_BASE + Math.floor(
+    (ahead - FRIENDLY_GAP_BASE_ZONE) * (FRIENDLY_GAP_FIELD - FRIENDLY_GAP_BASE) /
+    (FRIENDLY_GAP_FIELD_FROM - FRIENDLY_GAP_BASE_ZONE));
+}
+
+/* Chọn điểm xuất quân trong vùng trước thành: ưu tiên điểm thường lệ, nhưng
+   nếu hàng quân đã dồn tới tận cửa thành thì chọn khe trống nhất gần đó nhất
+   (không bao giờ chờ hàng trống, cũng không xuất quân chồng đúng một điểm). */
+function spawnProgress(sim, player, preferred) {
+  var best = preferred, bestClear = -1, bestDist = 0;
+  for (var k = -1; k <= 56; k++) {
+    var cand = k < 0 ? preferred : -320 + k * 20;
+    var clear = 999;
+    for (var i = 0; i < sim.units.length; i++) {
+      var v = sim.units[i];
+      if (v.player !== player || v.hp <= 0) continue;
+      var vp = player === 0 ? v.x - BASE_FACE[0] : BASE_FACE[1] - v.x;
+      var d = Math.abs(cand - vp);
+      if (d < clear) clear = d;
+    }
+    if (clear > 100) clear = 100; // đủ thoáng rồi thì ưu tiên gần điểm thường lệ
+    var dist = Math.abs(cand - preferred);
+    if (clear > bestClear || (clear === bestClear && dist < bestDist)) {
+      best = cand; bestClear = clear; bestDist = dist;
+    }
+  }
+  return best;
+}
+
 function spawnUnit(sim, player, era, kind) {
   var st = unitStats(era, kind);
   var jitter = (simRand(sim) % 61) - 30;
+  var preferred = (player === 0 ? SPAWN_X[0] - BASE_FACE[0]
+                                : BASE_FACE[1] - SPAWN_X[1]) + jitter;
+  var prog = spawnProgress(sim, player, preferred);
   var u = {
     id: sim.nextId++, player: player, era: era, kind: kind,
-    x: SPAWN_X[player] + jitter, hp: st.hp, maxHp: st.hp,
+    x: player === 0 ? BASE_FACE[0] + prog : BASE_FACE[1] - prog,
+    hp: st.hp, maxHp: st.hp,
     cd: 4, lastHitBy: -1
   };
   sim.units.push(u);
@@ -404,19 +448,10 @@ function stepSim(sim, cmds) {
     if (p.queue.length) {
       if (p.queue[0].left > 0) p.queue[0].left--;
       if (p.queue[0].left <= 0) {
-        /* Chỉ xuất quân khi điểm xuất quân trống đủ khoảng cách hàng ngũ
-           (270 = FRIENDLY_GAP + jitter tối đa 30) để lính không chồng nhau */
-        var clear = true;
-        for (var ui = 0; ui < sim.units.length; ui++) {
-          var uu = sim.units[ui];
-          if (uu.player === i && uu.hp > 0 && Math.abs(uu.x - SPAWN_X[i]) < FRIENDLY_GAP + 30) {
-            clear = false; break;
-          }
-        }
-        if (clear) {
-          var q = p.queue.shift();
-          spawnUnit(sim, i, q.era, q.kind);
-        }
+        /* Xuất quân ngay cả khi hàng quân dồn tới cửa thành: spawnUnit tự
+           chọn khe trống nhất trong vùng nén trước thành. */
+        var q = p.queue.shift();
+        spawnUnit(sim, i, q.era, q.kind);
       }
     }
   }
@@ -471,9 +506,9 @@ function stepSim(sim, cmds) {
     else if (baseDist <= st.range) target = 'base';
 
     /* Khoảng cách đứng bắn/đánh mong muốn: cận chiến áp sát (hàng 2 cách
-       FRIENDLY_GAP phía sau vẫn trong tầm), tầm xa đứng lùi một khoảng hàng
-       so với tầm tối đa để hàng sau cũng bắn được qua đầu hàng trước. */
-    var standDist = st.proj > 0 ? Math.max(360, st.range - FRIENDLY_GAP)
+       khoảng hành quân phía sau vẫn trong tầm), tầm xa đứng lùi một khoảng
+       hành quân so với tầm tối đa để hàng sau cũng bắn được qua đầu hàng trước. */
+    var standDist = st.proj > 0 ? Math.max(360, st.range - FRIENDLY_GAP_FIELD)
                                 : (u.kind === 2 ? 150 : 110);
     var targetDist = target === 'base' ? baseDist : foeDist;
     if (target && u.cd === 0) {
@@ -490,17 +525,26 @@ function stepSim(sim, cmds) {
       }
       u.atkTick = t;
     }
-    if (allyDist >= 0 && allyDist < FRIENDLY_GAP) {
+    var gapHere = friendlyGapAt(u.player, u.x);
+    if (allyDist >= 0 && allyDist < gapHere) {
       /* Đang chồng hàng với đồng minh phía trước: lùi lại dàn hàng cho đủ
-         khoảng cách (không lùi quá sâu vào trong thành của mình) */
-      var back = Math.min(st.speed, FRIENDLY_GAP - allyDist);
+         khoảng cách tại vị trí mới (lùi về phía thành thì khoảng yêu cầu
+         cũng nhỏ dần). Không lùi quá sâu vào trong thành của mình. */
+      var back = st.speed;
+      for (var bb = 1; bb <= st.speed; bb++) {
+        if (allyDist + bb >= friendlyGapAt(u.player, u.x - dir * bb)) { back = bb; break; }
+      }
       var nx = u.x - dir * back;
       if (dir > 0) nx = Math.max(260, nx); else nx = Math.min(WORLD_W - 260, nx);
       u.x = nx;
     } else if (!target || targetDist > standDist) {
       var move = st.speed;
-      /* Hàng trước-sau: không tiến vào khoảng FRIENDLY_GAP của đồng minh phía trước */
-      if (allyDist >= 0) move = Math.min(move, allyDist - FRIENDLY_GAP);
+      /* Hàng trước-sau: không tiến vào khoảng yêu cầu của đồng minh phía
+         trước, tính tại điểm đến (ra xa thành khoảng yêu cầu lớn dần nên
+         phải chặn theo vị trí đích để không rung qua lại ở vùng chuyển tiếp) */
+      if (allyDist >= 0) {
+        while (move > 0 && allyDist - move < friendlyGapAt(u.player, u.x + dir * move)) move--;
+      }
       if (foe) move = Math.min(move, foeDist - 100);
       move = Math.min(move, baseDist - 60);
       if (move > 0) u.x += dir * move;
@@ -1576,7 +1620,7 @@ function createRenderer(canvas) {
     /* Hàng đợi huấn luyện */
     var q = p.queue.map(function (it, idx) {
       return unitStats(it.era, it.kind).name + (idx === 0
-        ? (it.left > 0 ? ' (' + Math.ceil(it.left / TICK_RATE) + 's)' : ' (chờ hàng trống)')
+        ? (it.left > 0 ? ' (' + Math.ceil(it.left / TICK_RATE) + 's)' : ' (đang ra quân)')
         : '');
     });
     $('queueLine').textContent = q.length ? ('⏳ Đang huấn luyện: ' + q.join(' → ')) : '';
@@ -1964,7 +2008,11 @@ function createRenderer(canvas) {
     createSim: createSim, stepSim: stepSim, hashState: hashState,
     applyCommand: applyCommand, createAI: createAI, AI_LEVELS: AI_LEVELS,
     ERAS: ERAS, EVOLVE_XP: EVOLVE_XP, BASE_HP: BASE_HP,
-    SPECIAL_XP_COST: SPECIAL_XP_COST, TURRET_COST: TURRET_COST, FRIENDLY_GAP: FRIENDLY_GAP,
+    SPECIAL_XP_COST: SPECIAL_XP_COST, TURRET_COST: TURRET_COST,
+    FRIENDLY_GAP_BASE: FRIENDLY_GAP_BASE, FRIENDLY_GAP_FIELD: FRIENDLY_GAP_FIELD,
+    FRIENDLY_GAP_BASE_ZONE: FRIENDLY_GAP_BASE_ZONE,
+    FRIENDLY_GAP_FIELD_FROM: FRIENDLY_GAP_FIELD_FROM,
+    friendlyGapAt: friendlyGapAt,
     getSim: function () { return sim; },
     getPhase: function () { return phase; },
     hashAt: function (t) { return myHashes[t]; }
