@@ -60,6 +60,7 @@
   .slotChip { min-width: 86px; padding: 7px 10px; background: #24344f; color: #e2e8f0; border: 1px dashed #475569; font-size: .88rem; }
   .slotChip.filled { border-style: solid; border-color: #38bdf8; }
   .slotChip.armed { border-color: #f87171; color: #fecaca; }
+  #slotHint { color: #fca5a5; font-size: .88rem; font-weight: 600; }
   #toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
   #stallBanner { background: #713f12; color: #fde68a; padding: 8px 12px; font-weight: 600; text-align: center; }
   .menuGrid { display: grid; gap: 10px; }
@@ -94,7 +95,7 @@
       <button id="btnAiHard" type="button">🤖 Đấu với máy — Khó</button>
       <button id="btnCreateRoom" class="secondary" type="button">🌐 Tạo phòng online 2 người</button>
     </div>
-    <p style="color:#94a3b8;margin:12px 0 0;font-size:.92rem;">Cách chơi: giết lính địch để kiếm <b style="color:#facc15;">vàng</b> và <b style="color:#c084fc;">kinh nghiệm</b>. Vàng mua lính + tháp pháo, kinh nghiệm để tiến hóa qua 5 thời kỳ (Đồ đá → Trung cổ → Thuốc súng → Hiện đại → Tương lai). Mỗi thời kỳ có đòn đặc biệt riêng. Phím tắt: 1/2/3 mua lính, Q xây tháp, W tiến hóa, E đòn đặc biệt.</p>
+    <p style="color:#94a3b8;margin:12px 0 0;font-size:.92rem;">Cách chơi: giết lính địch để kiếm <b style="color:#facc15;">vàng</b> và <b style="color:#c084fc;">kinh nghiệm</b>. Vàng mua lính + tháp pháo, kinh nghiệm để tiến hóa qua 5 thời kỳ (Đồ đá → Trung cổ → Thuốc súng → Hiện đại → Tương lai). Mỗi thời kỳ có đòn đặc biệt riêng (tốn kinh nghiệm + hồi chiêu, chỉ sát thương lính địch trên toàn bản đồ). Tháp pháo giá 250 vàng ở mọi thời kỳ. Phím tắt: 1/2/3 mua lính, Q xây tháp, W tiến hóa, E đòn đặc biệt.</p>
   </div>
 
   <div id="gameWrap" class="hidden">
@@ -119,6 +120,7 @@
       <span style="color:#94a3b8;font-size:.9rem;">Tháp pháo:</span>
       <span id="slotChips"></span>
       <button class="secondary" id="btnBuySlot" type="button"></button>
+      <span id="slotHint"></span>
     </div>
   </div>
 
@@ -176,45 +178,48 @@ var SLOT_COST = [120, 350, 800];               // mua ô tháp thứ 2/3/4
 var MAX_QUEUE = 5;
 var MAX_UNITS = 42;
 var START_GOLD = 175;
-var SPECIAL_CD = 1400;                          // 55 giây
+var SPECIAL_CD = 1400;                          // 70 giây
+var SPECIAL_XP_COST = [60, 150, 320, 600, 1000]; // XP dùng đòn đặc biệt theo thời kỳ
+var TURRET_COST = 250;                           // giá tháp phẳng mọi thời kỳ
+var FRIENDLY_GAP = 240;                          // khoảng cách tâm-tâm tối thiểu giữa lính đồng minh (hàng trước-sau)
 
 /* Mỗi thời kỳ: 3 lính (cận chiến / tầm xa / hạng nặng), 1 tháp, 1 đòn đặc biệt.
    cost: vàng · hp · dmg · range (đơn vị thế giới) · cd (tick) · speed (đv/tick)
    train: tick huấn luyện · proj: tốc độ đạn (đv/tick, 0 = đánh trực tiếp) */
 var ERAS = [
   { name: 'Đồ đá', special: { name: 'Mưa thiên thạch', dmg: 38 },
-    turret: { name: 'Tháp ném đá', cost: 80, dmg: 7, range: 1400, cd: 20, proj: 250 },
+    turret: { name: 'Tháp ném đá', cost: 250, dmg: 7, range: 1400, cd: 20, proj: 250 },
     units: [
-      { name: 'Chiến binh đá', cost: 15, hp: 72, dmg: 7, range: 135, cd: 16, speed: 30, train: 12, proj: 0 },
-      { name: 'Ném lao đá', cost: 25, hp: 38, dmg: 6, range: 820, cd: 22, speed: 30, train: 18, proj: 260 },
-      { name: 'Khủng long chiến', cost: 65, hp: 330, dmg: 17, range: 155, cd: 24, speed: 22, train: 42, proj: 0 }
+      { name: 'Chiến binh đá', cost: 15, hp: 72, dmg: 7, range: 400, cd: 16, speed: 30, train: 12, proj: 0 },
+      { name: 'Ném lao đá', cost: 25, hp: 38, dmg: 6, range: 1180, cd: 22, speed: 30, train: 18, proj: 260 },
+      { name: 'Khủng long chiến', cost: 65, hp: 330, dmg: 17, range: 460, cd: 24, speed: 22, train: 42, proj: 0 }
     ] },
   { name: 'Trung cổ', special: { name: 'Mưa tên', dmg: 80 },
-    turret: { name: 'Tháp nỏ', cost: 140, dmg: 13, range: 1420, cd: 18, proj: 340 },
+    turret: { name: 'Tháp nỏ', cost: 250, dmg: 13, range: 1420, cd: 18, proj: 340 },
     units: [
-      { name: 'Kiếm sĩ', cost: 30, hp: 145, dmg: 13, range: 135, cd: 15, speed: 31, train: 14, proj: 0 },
-      { name: 'Cung thủ', cost: 50, hp: 72, dmg: 12, range: 900, cd: 21, speed: 31, train: 20, proj: 340 },
-      { name: 'Kỵ sĩ giáp', cost: 130, hp: 735, dmg: 33, range: 160, cd: 23, speed: 24, train: 29, proj: 0 }
+      { name: 'Kiếm sĩ', cost: 30, hp: 145, dmg: 13, range: 400, cd: 15, speed: 31, train: 14, proj: 0 },
+      { name: 'Cung thủ', cost: 50, hp: 72, dmg: 12, range: 1260, cd: 21, speed: 31, train: 20, proj: 340 },
+      { name: 'Kỵ sĩ giáp', cost: 130, hp: 735, dmg: 33, range: 460, cd: 23, speed: 24, train: 29, proj: 0 }
     ] },
   { name: 'Thuốc súng', special: { name: 'Pháo kích', dmg: 150 },
-    turret: { name: 'Tháp pháo', cost: 220, dmg: 24, range: 1440, cd: 16, proj: 620 },
+    turret: { name: 'Tháp pháo', cost: 250, dmg: 24, range: 1440, cd: 16, proj: 620 },
     units: [
-      { name: 'Kiếm khách', cost: 55, hp: 250, dmg: 25, range: 140, cd: 14, speed: 32, train: 17, proj: 0 },
-      { name: 'Xạ thủ hỏa mai', cost: 95, hp: 122, dmg: 27, range: 980, cd: 24, speed: 31, train: 24, proj: 640 },
-      { name: 'Kỵ binh nặng', cost: 240, hp: 1150, dmg: 60, range: 165, cd: 22, speed: 25, train: 54, proj: 0 }
+      { name: 'Kiếm khách', cost: 55, hp: 250, dmg: 25, range: 400, cd: 14, speed: 32, train: 17, proj: 0 },
+      { name: 'Xạ thủ hỏa mai', cost: 95, hp: 122, dmg: 27, range: 1340, cd: 24, speed: 31, train: 24, proj: 640 },
+      { name: 'Kỵ binh nặng', cost: 240, hp: 1150, dmg: 60, range: 460, cd: 22, speed: 25, train: 54, proj: 0 }
     ] },
   { name: 'Hiện đại', special: { name: 'Không kích', dmg: 250 },
-    turret: { name: 'Tháp súng máy', cost: 340, dmg: 40, range: 1460, cd: 14, proj: 800 },
+    turret: { name: 'Tháp súng máy', cost: 250, dmg: 40, range: 1460, cd: 14, proj: 800 },
     units: [
-      { name: 'Lính xung kích', cost: 100, hp: 425, dmg: 43, range: 145, cd: 13, speed: 33, train: 19, proj: 0 },
-      { name: 'Tay súng trường', cost: 170, hp: 205, dmg: 50, range: 1080, cd: 23, speed: 32, train: 26, proj: 820 },
+      { name: 'Lính xung kích', cost: 100, hp: 425, dmg: 43, range: 400, cd: 13, speed: 33, train: 19, proj: 0 },
+      { name: 'Tay súng trường', cost: 170, hp: 205, dmg: 50, range: 1440, cd: 23, speed: 32, train: 26, proj: 820 },
       { name: 'Xe tăng', cost: 430, hp: 2000, dmg: 108, range: 700, cd: 26, speed: 23, train: 60, proj: 760 }
     ] },
   { name: 'Tương lai', special: { name: 'Mưa laser', dmg: 410 },
-    turret: { name: 'Tháp laser', cost: 520, dmg: 68, range: 1480, cd: 12, proj: 1050 },
+    turret: { name: 'Tháp laser', cost: 250, dmg: 68, range: 1480, cd: 12, proj: 1050 },
     units: [
-      { name: 'Robot chiến đấu', cost: 180, hp: 640, dmg: 76, range: 150, cd: 12, speed: 34, train: 22, proj: 0 },
-      { name: 'Lính laser', cost: 300, hp: 350, dmg: 86, range: 1150, cd: 21, speed: 33, train: 48, proj: 1050 },
+      { name: 'Robot chiến đấu', cost: 180, hp: 640, dmg: 76, range: 400, cd: 12, speed: 34, train: 22, proj: 0 },
+      { name: 'Lính laser', cost: 300, hp: 350, dmg: 86, range: 1510, cd: 21, speed: 33, train: 48, proj: 1050 },
       { name: 'Cỗ máy hủy diệt', cost: 760, hp: 3400, dmg: 195, range: 760, cd: 25, speed: 24, train: 66, proj: 980 }
     ] }
 ];
@@ -323,6 +328,9 @@ function applyCommand(sim, player, cmd) {
     }
     case 'special': {
       if (sim.tick < p.specialReady) return false;
+      var xpCost = SPECIAL_XP_COST[p.era];
+      if (p.xp < xpCost) return false;
+      p.xp -= xpCost;
       p.specialReady = sim.tick + SPECIAL_CD;
       var dmg = ERAS[p.era].special.dmg;
       /* Đòn đặc biệt chỉ gây sát thương lên lính địch, không bào máu thành */
@@ -394,10 +402,21 @@ function stepSim(sim, cmds) {
   for (i = 0; i < 2; i++) {
     p = sim.players[i];
     if (p.queue.length) {
-      p.queue[0].left--;
+      if (p.queue[0].left > 0) p.queue[0].left--;
       if (p.queue[0].left <= 0) {
-        var q = p.queue.shift();
-        spawnUnit(sim, i, q.era, q.kind);
+        /* Chỉ xuất quân khi điểm xuất quân trống đủ khoảng cách hàng ngũ
+           (270 = FRIENDLY_GAP + jitter tối đa 30) để lính không chồng nhau */
+        var clear = true;
+        for (var ui = 0; ui < sim.units.length; ui++) {
+          var uu = sim.units[ui];
+          if (uu.player === i && uu.hp > 0 && Math.abs(uu.x - SPAWN_X[i]) < FRIENDLY_GAP + 30) {
+            clear = false; break;
+          }
+        }
+        if (clear) {
+          var q = p.queue.shift();
+          spawnUnit(sim, i, q.era, q.kind);
+        }
       }
     }
   }
@@ -441,7 +460,8 @@ function stepSim(sim, cmds) {
       var ahead = (v.x - u.x) * dir;
       if (v.player !== u.player) {
         if (ahead > -60 && (!foe || ahead < foeDist)) { foe = v; foeDist = ahead; }
-      } else if (ahead > 0 && (allyDist < 0 || ahead < allyDist)) {
+      } else if ((ahead > 0 || (ahead === 0 && v.id < u.id)) &&
+                 (allyDist < 0 || ahead < allyDist)) {
         allyDist = ahead;
       }
     }
@@ -450,24 +470,37 @@ function stepSim(sim, cmds) {
     if (foe && foeDist <= st.range) target = foe;
     else if (baseDist <= st.range) target = 'base';
 
-    if (target) {
-      if (u.cd === 0) {
-        u.cd = st.cd;
-        if (st.proj > 0) {
-          fireProjectile(sim, u.player, u.x, target === 'base' ? 0 : target.id, st.dmg, st.proj, u.era);
-        } else if (target === 'base') {
-          sim.players[1 - u.player].baseHp -= scaledDmg(sim, st.dmg * 3); // lính đánh thành đau gấp 3
-          sim.events.push({ type: 'baseHit', player: 1 - u.player, x: BASE_FACE[1 - u.player] });
-        } else {
-          target.hp -= scaledDmg(sim, st.dmg);
-          target.lastHitBy = u.player;
-          sim.events.push({ type: 'hit', id: target.id, x: target.x });
-        }
-        u.atkTick = t;
+    /* Khoảng cách đứng bắn/đánh mong muốn: cận chiến áp sát (hàng 2 cách
+       FRIENDLY_GAP phía sau vẫn trong tầm), tầm xa đứng lùi một khoảng hàng
+       so với tầm tối đa để hàng sau cũng bắn được qua đầu hàng trước. */
+    var standDist = st.proj > 0 ? Math.max(360, st.range - FRIENDLY_GAP)
+                                : (u.kind === 2 ? 150 : 110);
+    var targetDist = target === 'base' ? baseDist : foeDist;
+    if (target && u.cd === 0) {
+      u.cd = st.cd;
+      if (st.proj > 0) {
+        fireProjectile(sim, u.player, u.x, target === 'base' ? 0 : target.id, st.dmg, st.proj, u.era);
+      } else if (target === 'base') {
+        sim.players[1 - u.player].baseHp -= scaledDmg(sim, st.dmg * 2); // lính đánh thành đau gấp 2 (hàng 2 cũng đánh được nên không cần gấp 3)
+        sim.events.push({ type: 'baseHit', player: 1 - u.player, x: BASE_FACE[1 - u.player] });
+      } else {
+        target.hp -= scaledDmg(sim, st.dmg);
+        target.lastHitBy = u.player;
+        sim.events.push({ type: 'hit', id: target.id, x: target.x });
       }
-    } else {
+      u.atkTick = t;
+    }
+    if (allyDist >= 0 && allyDist < FRIENDLY_GAP) {
+      /* Đang chồng hàng với đồng minh phía trước: lùi lại dàn hàng cho đủ
+         khoảng cách (không lùi quá sâu vào trong thành của mình) */
+      var back = Math.min(st.speed, FRIENDLY_GAP - allyDist);
+      var nx = u.x - dir * back;
+      if (dir > 0) nx = Math.max(260, nx); else nx = Math.min(WORLD_W - 260, nx);
+      u.x = nx;
+    } else if (!target || targetDist > standDist) {
       var move = st.speed;
-      if (allyDist >= 0) move = Math.min(move, allyDist - 105);
+      /* Hàng trước-sau: không tiến vào khoảng FRIENDLY_GAP của đồng minh phía trước */
+      if (allyDist >= 0) move = Math.min(move, allyDist - FRIENDLY_GAP);
       if (foe) move = Math.min(move, foeDist - 100);
       move = Math.min(move, baseDist - 60);
       if (move > 0) u.x += dir * move;
@@ -491,7 +524,7 @@ function stepSim(sim, cmds) {
     var dx = tx - pr.x;
     if (Math.abs(dx) <= pr.speed) {
       if (pr.targetId === 0) {
-        sim.players[1 - pr.player].baseHp -= scaledDmg(sim, pr.dmg * 3);
+        sim.players[1 - pr.player].baseHp -= scaledDmg(sim, pr.dmg * 2);
         sim.events.push({ type: 'baseHit', player: 1 - pr.player, x: tx });
       } else {
         targetUnit.hp -= scaledDmg(sim, pr.dmg);
@@ -566,7 +599,7 @@ function hashState(sim) {
    AI chỉ sinh lệnh qua đúng giao diện lệnh của sim. RNG riêng của AI
    (seed theo ván) để harness chạy lại được y hệt. */
 var AI_LEVELS = {
-  easy:   { label: 'Dễ',     interval: 36, goldMul: 640,  specialAt: 9, randomPick: 55, evolveSkip: 2 },
+  easy:   { label: 'Dễ',     interval: 32, goldMul: 720,  specialAt: 9, randomPick: 55, evolveSkip: 2 },
   normal: { label: 'Thường', interval: 20, goldMul: 1000, specialAt: 6, randomPick: 18, evolveSkip: 0 },
   hard:   { label: 'Khó',    interval: 10, goldMul: 1500, specialAt: 3, randomPick: 0,  evolveSkip: 0 }
 };
@@ -615,7 +648,13 @@ function createAI(player, level, seed) {
       var uu = sim.units[i];
       if (uu.player === me && Math.abs(uu.x - BASE_FACE[foe]) < 2600) myNearFoeBase++;
     }
-    if (sim.tick >= p.specialReady && foeUnits >= 3 &&
+    var specialXp = SPECIAL_XP_COST[p.era];
+    var largePush = foeUnits >= cfg.specialAt + 3 || foeNearBase >= 4 || myNearFoeBase >= 5;
+    /* Không để đòn đặc biệt ăn hết XP tiến hóa: nếu chi xong còn dưới 50%
+       chi phí tiến hóa kế tiếp thì giữ XP, trừ khi đợt địch thật lớn */
+    var starvesEvolve = p.era < 4 && (p.xp - specialXp) < Math.ceil(EVOLVE_XP[p.era] / 2);
+    if (sim.tick >= p.specialReady && p.xp >= specialXp && (!starvesEvolve || largePush) &&
+        foeUnits >= 3 &&
         (foeUnits >= cfg.specialAt && foeHp > ERAS[p.era].special.dmg * 0.7 ||
          myNearFoeBase >= 3)) {
       cmds.push({ type: 'special' });
@@ -636,7 +675,7 @@ function createAI(player, level, seed) {
     var turretCost = ERAS[p.era].turret.cost;
     var emptySlot = -1;
     for (i = 0; i < p.slots.length; i++) if (!p.slots[i]) { emptySlot = i; break; }
-    var reserve = unitStats(p.era, 0).cost * 2;
+    var reserve = unitStats(p.era, 0).cost;
     if (emptySlot >= 0 && gold >= turretCost + reserve) {
       cmds.push({ type: 'buildTurret', slot: emptySlot });
       gold -= turretCost;
@@ -1320,6 +1359,7 @@ function createRenderer(canvas) {
   var myHashes = {}, theirHashes = {};
   var lastMsgAt = 0, lastConfirmAt = 0, stallSince = 0, desynced = false;
   var pendingSpend = {};        // tick -> vàng đã hứa chi (để khóa nút đúng)
+  var pendingXpSpend = {};      // tick -> XP đã hứa chi (tiến hóa / đòn đặc biệt)
 
   function issueCommand(cmd) {
     if (phase !== 'playing' || !sim || sim.winner !== null) return;
@@ -1328,6 +1368,8 @@ function createRenderer(canvas) {
     (localCmds[tick] = localCmds[tick] || []).push(cmd);
     var cost = commandCost(sim, myPlayer, cmd);
     if (cost > 0) pendingSpend[tick] = (pendingSpend[tick] || 0) + cost;
+    var xpCost = commandXpCost(sim, myPlayer, cmd);
+    if (xpCost > 0) pendingXpSpend[tick] = (pendingXpSpend[tick] || 0) + xpCost;
     sendMsg({ type: 'cmd', tick: tick, cmd: cmd });
   }
   function commandCost(s, player, cmd) {
@@ -1337,17 +1379,29 @@ function createRenderer(canvas) {
     if (cmd.type === 'buySlot') return p.slots.length < 4 ? SLOT_COST[p.slots.length - 1] : 0;
     return 0;
   }
+  function commandXpCost(s, player, cmd) {
+    var p = s.players[player];
+    if (cmd.type === 'evolve') return p.era < 4 ? EVOLVE_XP[p.era] : 0;
+    if (cmd.type === 'special') return SPECIAL_XP_COST[p.era];
+    return 0;
+  }
   function effectiveGold() {
     if (!sim) return 0;
     var g = sim.players[myPlayer].gold;
     for (var t in pendingSpend) if (+t >= sim.tick) g -= pendingSpend[t];
     return g;
   }
+  function effectiveXp() {
+    if (!sim) return 0;
+    var x = sim.players[myPlayer].xp;
+    for (var t in pendingXpSpend) if (+t >= sim.tick) x -= pendingXpSpend[t];
+    return x;
+  }
 
   function initGame(seed, goldMul) {
     sim = createSim(seed, { goldMul: goldMul || [1000, 1000] });
     localCmds = {}; remoteCmds = {}; remoteThrough = -1;
-    myHashes = {}; theirHashes = {}; pendingSpend = {};
+    myHashes = {}; theirHashes = {}; pendingSpend = {}; pendingXpSpend = {};
     spPending = []; desynced = false; stallSince = 0;
     scoreCounted = false;
     phase = 'playing';
@@ -1422,7 +1476,7 @@ function createRenderer(canvas) {
           cmds[myPlayer] = localCmds[sim.tick] || [];
           cmds[1 - myPlayer] = remoteCmds[sim.tick] || [];
           delete localCmds[sim.tick]; delete remoteCmds[sim.tick];
-          delete pendingSpend[sim.tick];
+          delete pendingSpend[sim.tick]; delete pendingXpSpend[sim.tick];
         } else {
           var aiCmds = ai ? ai.decide(sim) : [];
           cmds = [spPending, aiCmds];
@@ -1486,7 +1540,8 @@ function createRenderer(canvas) {
     var p = sim.players[myPlayer], e = sim.players[1 - myPlayer];
     var gold = effectiveGold();
     $('hudGold').textContent = gold;
-    $('hudXp').textContent = p.xp;
+    var xp = effectiveXp();
+    $('hudXp').textContent = xp;
     $('hudEra').textContent = '🏛️ ' + ERAS[p.era].name;
     $('hudBase').textContent = '🏰 ' + Math.max(0, p.baseHp) + '/' + p.baseMax;
     $('hudOpp').textContent = (online ? (oppName || 'Đối thủ') : 'Máy') + ': ' +
@@ -1506,23 +1561,31 @@ function createRenderer(canvas) {
     } else {
       evBtn.querySelector('.nm').textContent = '⬆️ Lên ' + ERAS[p.era + 1].name;
       evBtn.querySelector('.cost').textContent = '⭐ ' + EVOLVE_XP[p.era] + ' XP';
-      evBtn.disabled = phase !== 'playing' || p.xp < EVOLVE_XP[p.era];
+      evBtn.disabled = phase !== 'playing' || xp < EVOLVE_XP[p.era];
     }
     var spBtn = $('btnSpecial');
     spBtn.querySelector('.nm').textContent = '💥 ' + ERAS[p.era].special.name;
     var cdLeft = Math.max(0, p.specialReady - sim.tick);
+    var spXp = SPECIAL_XP_COST[p.era];
     spBtn.querySelector('.cost').textContent = cdLeft > 0
-      ? ('Hồi chiêu ' + Math.ceil(cdLeft / TICK_RATE) + 's')
-      : ('Sát thương ' + ERAS[p.era].special.dmg + ' toàn bộ lính địch');
-    spBtn.disabled = phase !== 'playing' || cdLeft > 0;
+      ? ('Hồi chiêu ' + Math.ceil(cdLeft / TICK_RATE) + 's · ⭐ ' + spXp + ' XP')
+      : ('Sát thương ' + ERAS[p.era].special.dmg + ' toàn bộ lính địch · ⭐ ' + spXp + ' XP');
+    spBtn.disabled = phase !== 'playing' || cdLeft > 0 || xp < spXp;
+    spBtn.title = xp < spXp ? ('Chưa đủ kinh nghiệm: cần ' + spXp + ' XP, hiện có ' + xp) : '';
     $('specialCd').style.width = (cdLeft / SPECIAL_CD * 100) + '%';
     /* Hàng đợi huấn luyện */
     var q = p.queue.map(function (it, idx) {
-      return unitStats(it.era, it.kind).name + (idx === 0 ? ' (' + Math.ceil(it.left / TICK_RATE) + 's)' : '');
+      return unitStats(it.era, it.kind).name + (idx === 0
+        ? (it.left > 0 ? ' (' + Math.ceil(it.left / TICK_RATE) + 's)' : ' (chờ hàng trống)')
+        : '');
     });
     $('queueLine').textContent = q.length ? ('⏳ Đang huấn luyện: ' + q.join(' → ')) : '';
-    /* Ô tháp */
-    var sig = p.slots.map(function (s) { return s ? s.era : -1; }).join(',') + '|' + gold + '|' + p.era + '|' + phase;
+    /* Ô tháp: chỉ dựng lại chip khi cấu trúc ô đổi (thêm ô / xây / bán /
+       đổi thời kỳ). KHÔNG dựng lại theo vàng — thu nhập thụ động làm vàng
+       đổi ~5 lần/giây, dựng lại liên tục khiến cú bấm thật bị mất (nhấn và
+       thả chuột rơi vào hai phần tử khác nhau). Trạng thái khóa/nhãn/gợi ý
+       thiếu vàng cập nhật tại chỗ mỗi lần vẽ HUD. */
+    var sig = p.slots.map(function (s) { return s ? s.era : -1; }).join(',') + '|' + p.era;
     if (force || sig !== slotSig) {
       slotSig = sig;
       var wrap = $('slotChips');
@@ -1541,27 +1604,64 @@ function createRenderer(canvas) {
             } else {
               chip.classList.add('armed');
               chip.textContent = 'Bán tháp này?';
-              setTimeout(function () { slotSig = ''; }, 2500);
+              setTimeout(function () {
+                if (chip.classList.contains('armed')) {
+                  chip.classList.remove('armed');
+                  chip.textContent = '🗼 ' + ERAS[s.era].turret.name;
+                }
+              }, 2500);
             }
           };
         } else {
-          var tc = ERAS[p.era].turret;
-          chip.textContent = '➕ ' + tc.name + ' · 🪙' + tc.cost;
-          chip.disabled = phase !== 'playing' || gold < tc.cost;
           chip.onclick = function () { issueCommand({ type: 'buildTurret', slot: idx }); };
         }
         wrap.appendChild(chip);
       });
-      var buyBtn = $('btnBuySlot');
-      if (p.slots.length >= 4) {
-        buyBtn.textContent = 'Đã đủ 4 ô tháp';
-        buyBtn.disabled = true;
-      } else {
-        var sc = SLOT_COST[p.slots.length - 1];
-        buyBtn.textContent = 'Mở thêm ô tháp · 🪙' + sc;
-        buyBtn.disabled = phase !== 'playing' || gold < sc;
+    }
+    /* Cập nhật tại chỗ: nhãn + khóa/mở chip trống, nút mở ô, gợi ý thiếu vàng */
+    var chips = $('slotChips').children;
+    var emptySlot = -1;
+    for (var ci = 0; ci < p.slots.length && ci < chips.length; ci++) {
+      if (!p.slots[ci]) {
+        if (emptySlot < 0) emptySlot = ci;
+        var tc = ERAS[p.era].turret;
+        chips[ci].textContent = '➕ ' + tc.name + ' · 🪙' + tc.cost;
+        chips[ci].disabled = phase !== 'playing' || gold < tc.cost;
+        chips[ci].title = gold < tc.cost
+          ? ('Chưa đủ vàng: cần ' + tc.cost + ', hiện có ' + gold)
+          : 'Bấm để xây tháp (hoặc phím Q)';
       }
     }
+    var buyBtn = $('btnBuySlot');
+    if (p.slots.length >= 4) {
+      buyBtn.textContent = 'Đã đủ 4 ô tháp';
+      buyBtn.disabled = true;
+      buyBtn.title = '';
+    } else {
+      var sc = SLOT_COST[p.slots.length - 1];
+      buyBtn.textContent = 'Mở thêm ô tháp · 🪙' + sc;
+      buyBtn.disabled = phase !== 'playing' || gold < sc;
+      buyBtn.title = gold < sc ? ('Chưa đủ vàng: cần ' + sc + ', hiện có ' + gold) : '';
+    }
+    var hint = $('slotHint');
+    if (phase !== 'playing') hint.textContent = '';
+    else if (emptySlot >= 0 && gold < TURRET_COST) {
+      hint.textContent = '⚠️ Chưa đủ vàng xây tháp: cần 🪙' + TURRET_COST +
+        ' (còn thiếu ' + (TURRET_COST - gold) + ')';
+    } else if (emptySlot >= 0) {
+      hint.textContent = 'Bấm ô trống (hoặc phím Q) để xây tháp 🪙' + TURRET_COST;
+      hint.style.color = '#94a3b8';
+    } else if (p.slots.length < 4 && gold < SLOT_COST[p.slots.length - 1]) {
+      hint.textContent = '⚠️ Các ô đã đầy tháp — cần 🪙' + SLOT_COST[p.slots.length - 1] +
+        ' để mở thêm ô (còn thiếu ' + (SLOT_COST[p.slots.length - 1] - gold) + ')';
+    } else if (p.slots.length < 4) {
+      hint.textContent = 'Các ô đã đầy tháp — mở thêm ô hoặc bán tháp cũ (bấm tháp hai lần)';
+      hint.style.color = '#94a3b8';
+    } else {
+      hint.textContent = 'Đã đủ 4 tháp — bấm tháp hai lần để bán (hoàn 🪙125)';
+      hint.style.color = '#94a3b8';
+    }
+    if (hint.textContent.indexOf('⚠️') === 0) hint.style.color = '#fca5a5';
   }
 
   $('btnUnit0').onclick = function () { issueCommand({ type: 'spawn', kind: 0 }); };
@@ -1864,6 +1964,7 @@ function createRenderer(canvas) {
     createSim: createSim, stepSim: stepSim, hashState: hashState,
     applyCommand: applyCommand, createAI: createAI, AI_LEVELS: AI_LEVELS,
     ERAS: ERAS, EVOLVE_XP: EVOLVE_XP, BASE_HP: BASE_HP,
+    SPECIAL_XP_COST: SPECIAL_XP_COST, TURRET_COST: TURRET_COST, FRIENDLY_GAP: FRIENDLY_GAP,
     getSim: function () { return sim; },
     getPhase: function () { return phase; },
     hashAt: function (t) { return myHashes[t]; }
