@@ -1,0 +1,1880 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Xuyên Thế Kỷ — DuoGames</title>
+<link rel="icon" type="image/svg+xml" href="logo.svg">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="gemgem">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="relay.js"></script>
+<script src="chat.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0; background: #0f172a; color: #e2e8f0; line-height: 1.5; }
+  main { max-width: 980px; margin: 0 auto; padding: 16px 12px 48px; }
+  h1 { font-size: 1.55rem; margin: 0 0 2px; }
+  .sub { color: #94a3b8; margin: 0 0 12px; font-size: .95rem; }
+  .panel { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; }
+  #status { font-weight: 600; }
+  #status.small { font-weight: 400; color: #94a3b8; font-size: .95rem; }
+  .roomcode { font-size: 1.25rem; font-weight: 700; letter-spacing: 2px; color: #38bdf8; }
+  button, .btn { display: inline-block; padding: 9px 14px; background: #38bdf8; color: #082f49; border: none; border-radius: 8px; font-weight: 600; font-size: .95rem; cursor: pointer; text-decoration: none; }
+  button.secondary, .btn.secondary { background: #334155; color: #e2e8f0; }
+  button.danger { background: #7f1d1d; color: #fecaca; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  .hidden { display: none !important; }
+  a { color: #38bdf8; }
+  .title-logo { width: 28px; height: 28px; vertical-align: -6px; margin-right: 8px; }
+  .logoLink { display: inline-flex; vertical-align: -6px; line-height: 0; text-decoration: none; }
+  .overlay { position: fixed; inset: 0; background: rgba(2,6,23,.8); display: flex; align-items: center; justify-content: center; z-index: 50; padding: 16px; }
+  .modal { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 22px 20px; max-width: 440px; width: 100%; text-align: center; }
+  .modal h2 { margin: 0 0 8px; font-size: 1.3rem; }
+  .ready-lines { margin: 14px 0 16px; font-size: 1.05rem; display: grid; gap: 6px; }
+  #gameWrap { background: #020617; border: 1px solid #334155; border-radius: 12px; overflow: hidden; }
+  #cv { display: block; width: 100%; height: auto; touch-action: manipulation; }
+  #hud { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 8px 12px; background: #1e293b; font-weight: 600; font-size: .98rem; }
+  #hud .gold { color: #facc15; }
+  #hud .xp { color: #c084fc; }
+  #hud .era { color: #7dd3fc; }
+  #hud .opp { margin-left: auto; color: #fca5a5; font-weight: 600; }
+  #controls { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 12px; background: #16213a; align-items: stretch; }
+  .ctl { position: relative; overflow: hidden; min-width: 104px; flex: 1 1 104px; padding: 8px 10px; text-align: left; background: #24344f; color: #e2e8f0; border: 1px solid #3b5173; }
+  .ctl:hover:not(:disabled) { border-color: #38bdf8; }
+  .ctl .nm { display: block; font-size: .95rem; }
+  .ctl .cost { display: block; font-size: .82rem; color: #facc15; font-weight: 600; }
+  .ctl .cost.xp { color: #c084fc; }
+  .ctl .key { position: absolute; top: 4px; right: 7px; font-size: .72rem; color: #94a3b8; border: 1px solid #475569; border-radius: 4px; padding: 0 4px; }
+  .ctl .cdOverlay { position: absolute; left: 0; bottom: 0; height: 100%; background: rgba(2,6,23,.62); width: 0; pointer-events: none; }
+  .ctl.special { background: #4a2b12; border-color: #b45309; }
+  .ctl.evolve { background: #31204d; border-color: #7c3aed; }
+  #queueLine { padding: 0 12px 8px; background: #16213a; color: #94a3b8; font-size: .9rem; min-height: 1.3em; }
+  #slotRow { display: flex; gap: 8px; padding: 0 12px 10px; background: #16213a; align-items: center; flex-wrap: wrap; }
+  .slotChip { min-width: 86px; padding: 7px 10px; background: #24344f; color: #e2e8f0; border: 1px dashed #475569; font-size: .88rem; }
+  .slotChip.filled { border-style: solid; border-color: #38bdf8; }
+  .slotChip.armed { border-color: #f87171; color: #fecaca; }
+  #toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  #stallBanner { background: #713f12; color: #fde68a; padding: 8px 12px; font-weight: 600; text-align: center; }
+  .menuGrid { display: grid; gap: 10px; }
+  .menuGrid button { padding: 13px 16px; font-size: 1.02rem; }
+  input[type="text"] { padding: 9px 12px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #e2e8f0; font-size: 1rem; text-transform: uppercase; }
+  @media (max-width: 640px) {
+    main { padding: 10px 6px 40px; }
+    h1 { font-size: 1.3rem; }
+    .ctl { min-width: 30%; flex-basis: 30%; padding: 10px 8px; }
+    .ctl .key { display: none; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1><a class="logoLink" href="index.html" aria-label="Về trang chủ" title="Về trang chủ"><img class="title-logo" src="logo.svg" alt="gemgem"></a>⚔️ Xuyên Thế Kỷ</h1>
+  <p class="sub">Thủ thành xuyên 5 thời kỳ: mua lính, xây tháp, tiến hóa nền văn minh và phá sập thành đối thủ.</p>
+
+  <div class="panel" id="topPanel">
+    <div id="status">Đang tải…</div>
+    <div id="roomLine" class="hidden" style="margin-top:6px;">
+      Mã phòng: <span class="roomcode" id="roomCodeLabel"></span>
+      <button class="secondary" id="btnCopyInvite" type="button" style="margin-left:8px;">📋 Sao chép link mời</button>
+    </div>
+    <div id="scoreLine" class="hidden" style="margin-top:6px;font-weight:600;color:#facc15;"></div>
+  </div>
+
+  <div class="panel hidden" id="menuPanel">
+    <div class="menuGrid">
+      <button id="btnAiEasy" type="button">🤖 Đấu với máy — Dễ</button>
+      <button id="btnAiNormal" type="button">🤖 Đấu với máy — Thường</button>
+      <button id="btnAiHard" type="button">🤖 Đấu với máy — Khó</button>
+      <button id="btnCreateRoom" class="secondary" type="button">🌐 Tạo phòng online 2 người</button>
+    </div>
+    <p style="color:#94a3b8;margin:12px 0 0;font-size:.92rem;">Cách chơi: giết lính địch để kiếm <b style="color:#facc15;">vàng</b> và <b style="color:#c084fc;">kinh nghiệm</b>. Vàng mua lính + tháp pháo, kinh nghiệm để tiến hóa qua 5 thời kỳ (Đồ đá → Trung cổ → Thuốc súng → Hiện đại → Tương lai). Mỗi thời kỳ có đòn đặc biệt riêng. Phím tắt: 1/2/3 mua lính, Q xây tháp, W tiến hóa, E đòn đặc biệt.</p>
+  </div>
+
+  <div id="gameWrap" class="hidden">
+    <div id="hud">
+      <span class="gold">🪙 <span id="hudGold">0</span></span>
+      <span class="xp">⭐ <span id="hudXp">0</span></span>
+      <span class="era" id="hudEra">Đồ đá</span>
+      <span id="hudBase"></span>
+      <span class="opp" id="hudOpp"></span>
+    </div>
+    <div id="stallBanner" class="hidden"></div>
+    <canvas id="cv" width="960" height="400"></canvas>
+    <div id="controls">
+      <button class="ctl" id="btnUnit0" type="button"><span class="key">1</span><span class="nm"></span><span class="cost"></span></button>
+      <button class="ctl" id="btnUnit1" type="button"><span class="key">2</span><span class="nm"></span><span class="cost"></span></button>
+      <button class="ctl" id="btnUnit2" type="button"><span class="key">3</span><span class="nm"></span><span class="cost"></span></button>
+      <button class="ctl evolve" id="btnEvolve" type="button"><span class="key">W</span><span class="nm">⬆️ Tiến hóa</span><span class="cost xp"></span></button>
+      <button class="ctl special" id="btnSpecial" type="button"><span class="key">E</span><span class="nm"></span><span class="cost"></span><span class="cdOverlay" id="specialCd"></span></button>
+    </div>
+    <div id="queueLine"></div>
+    <div id="slotRow">
+      <span style="color:#94a3b8;font-size:.9rem;">Tháp pháo:</span>
+      <span id="slotChips"></span>
+      <button class="secondary" id="btnBuySlot" type="button"></button>
+    </div>
+  </div>
+
+  <div id="toolbar" class="hidden">
+    <button class="secondary hidden" id="btnPause" type="button">⏸️ Tạm dừng</button>
+    <button class="secondary hidden" id="btnSpeed" type="button">⏩ Tốc độ ×1</button>
+    <button class="danger" id="btnSurrender" type="button">🏳️ Đầu hàng</button>
+    <a class="btn secondary" href="index.html">🏠 Trang chủ</a>
+  </div>
+
+  <div class="overlay hidden" id="lobbyOverlay">
+    <div class="modal">
+      <h2>⚔️ Xuyên Thế Kỷ</h2>
+      <div id="lobbyRoom" style="color:#94a3b8;"></div>
+      <div class="ready-lines">
+        <div id="lobbyMe"></div>
+        <div id="lobbyOpp"></div>
+      </div>
+      <button id="btnReady" type="button">✅ Sẵn sàng</button>
+      <p style="color:#94a3b8;font-size:.9rem;margin:12px 0 0;">Cả hai cùng sẵn sàng là ván đấu bắt đầu. Nếu đối thủ mất kết nối giữa ván quá 15 giây, người còn lại thắng.</p>
+    </div>
+  </div>
+
+  <div class="overlay hidden" id="endOverlay">
+    <div class="modal">
+      <h2 id="endTitle"></h2>
+      <p id="endReason" style="margin:0 0 6px;"></p>
+      <p id="endScore" style="margin:0 0 14px;font-weight:600;color:#facc15;"></p>
+      <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+        <button id="btnRematch" type="button">🔁 Đấu lại</button>
+        <a class="btn secondary" href="index.html">🏠 Trang chủ</a>
+      </div>
+      <p id="endWait" class="hidden" style="color:#94a3b8;font-size:.9rem;margin:12px 0 0;"></p>
+    </div>
+  </div>
+</main>
+<script>
+'use strict';
+/* =====================================================================
+   Xuyên Thế Kỷ — thủ thành 1 làn xuyên 5 thời kỳ.
+   Lõi mô phỏng TẤT ĐỊNH (deterministic): nhịp cố định 20 tick/giây,
+   mọi trạng thái là số nguyên, không Math.random/Date.now trong sim.
+   Multiplayer dùng lockstep: chỉ lệnh người chơi đi qua mạng.
+   Toàn bộ hình vẽ, tên gọi và số liệu là nguyên bản tự thiết kế.
+   ===================================================================== */
+
+/* ---------------- Dữ liệu cân bằng ---------------- */
+var TICK_RATE = 20;
+var WORLD_W = 10000;
+var BASE_FACE = [600, 9400];      // mặt trước của thành (người chơi 0 trái, 1 phải)
+var SPAWN_X = [790, 9210];
+var BASE_HP = [450, 650, 900, 1250, 1700];
+var EVOLVE_XP = [450, 1600, 3800, 8500];       // XP để lên thời kỳ tiếp theo
+var SLOT_COST = [120, 350, 800];               // mua ô tháp thứ 2/3/4
+var MAX_QUEUE = 5;
+var MAX_UNITS = 42;
+var START_GOLD = 175;
+var SPECIAL_CD = 1400;                          // 55 giây
+
+/* Mỗi thời kỳ: 3 lính (cận chiến / tầm xa / hạng nặng), 1 tháp, 1 đòn đặc biệt.
+   cost: vàng · hp · dmg · range (đơn vị thế giới) · cd (tick) · speed (đv/tick)
+   train: tick huấn luyện · proj: tốc độ đạn (đv/tick, 0 = đánh trực tiếp) */
+var ERAS = [
+  { name: 'Đồ đá', special: { name: 'Mưa thiên thạch', dmg: 38 },
+    turret: { name: 'Tháp ném đá', cost: 80, dmg: 7, range: 1400, cd: 20, proj: 250 },
+    units: [
+      { name: 'Chiến binh đá', cost: 15, hp: 72, dmg: 7, range: 135, cd: 16, speed: 30, train: 12, proj: 0 },
+      { name: 'Ném lao đá', cost: 25, hp: 38, dmg: 6, range: 820, cd: 22, speed: 30, train: 18, proj: 260 },
+      { name: 'Khủng long chiến', cost: 65, hp: 330, dmg: 17, range: 155, cd: 24, speed: 22, train: 42, proj: 0 }
+    ] },
+  { name: 'Trung cổ', special: { name: 'Mưa tên', dmg: 80 },
+    turret: { name: 'Tháp nỏ', cost: 140, dmg: 13, range: 1420, cd: 18, proj: 340 },
+    units: [
+      { name: 'Kiếm sĩ', cost: 30, hp: 145, dmg: 13, range: 135, cd: 15, speed: 31, train: 14, proj: 0 },
+      { name: 'Cung thủ', cost: 50, hp: 72, dmg: 12, range: 900, cd: 21, speed: 31, train: 20, proj: 340 },
+      { name: 'Kỵ sĩ giáp', cost: 130, hp: 735, dmg: 33, range: 160, cd: 23, speed: 24, train: 29, proj: 0 }
+    ] },
+  { name: 'Thuốc súng', special: { name: 'Pháo kích', dmg: 150 },
+    turret: { name: 'Tháp pháo', cost: 220, dmg: 24, range: 1440, cd: 16, proj: 620 },
+    units: [
+      { name: 'Kiếm khách', cost: 55, hp: 250, dmg: 25, range: 140, cd: 14, speed: 32, train: 17, proj: 0 },
+      { name: 'Xạ thủ hỏa mai', cost: 95, hp: 122, dmg: 27, range: 980, cd: 24, speed: 31, train: 24, proj: 640 },
+      { name: 'Kỵ binh nặng', cost: 240, hp: 1150, dmg: 60, range: 165, cd: 22, speed: 25, train: 54, proj: 0 }
+    ] },
+  { name: 'Hiện đại', special: { name: 'Không kích', dmg: 250 },
+    turret: { name: 'Tháp súng máy', cost: 340, dmg: 40, range: 1460, cd: 14, proj: 800 },
+    units: [
+      { name: 'Lính xung kích', cost: 100, hp: 425, dmg: 43, range: 145, cd: 13, speed: 33, train: 19, proj: 0 },
+      { name: 'Tay súng trường', cost: 170, hp: 205, dmg: 50, range: 1080, cd: 23, speed: 32, train: 26, proj: 820 },
+      { name: 'Xe tăng', cost: 430, hp: 2000, dmg: 108, range: 700, cd: 26, speed: 23, train: 60, proj: 760 }
+    ] },
+  { name: 'Tương lai', special: { name: 'Mưa laser', dmg: 410 },
+    turret: { name: 'Tháp laser', cost: 520, dmg: 68, range: 1480, cd: 12, proj: 1050 },
+    units: [
+      { name: 'Robot chiến đấu', cost: 180, hp: 640, dmg: 76, range: 150, cd: 12, speed: 34, train: 22, proj: 0 },
+      { name: 'Lính laser', cost: 300, hp: 350, dmg: 86, range: 1150, cd: 21, speed: 33, train: 48, proj: 1050 },
+      { name: 'Cỗ máy hủy diệt', cost: 760, hp: 3400, dmg: 195, range: 760, cd: 25, speed: 24, train: 66, proj: 980 }
+    ] }
+];
+
+function unitStats(era, kind) { return ERAS[era].units[kind]; }
+/* Hệ số sát thương leo thang chống bế tắc: sau phút 5, +26% mỗi phút,
+   tối đa +400% — tuyến đầu tan nhanh dần, ván buộc phải kết thúc. */
+function dmgPermille(sim) {
+  if (sim.tick <= 6000) return 1000;
+  return 1000 + Math.min(4000, Math.floor((sim.tick - 6000) / 1200) * 260 + 260);
+}
+function scaledDmg(sim, dmg) {
+  var d = Math.floor(dmg * dmgPermille(sim) / 1000);
+  return d < 1 ? 1 : d;
+}
+function bountyGold(cost) { return Math.floor(cost * 60 / 100) + 2; }
+function bountyXp(cost) { return Math.floor(cost * 70 / 100) + 3; }
+
+/* PRNG mulberry32 — trạng thái nằm trong sim để hai máy giống hệt nhau */
+function simRand(sim) {
+  sim.rng = (sim.rng + 0x6D2B79F5) >>> 0;
+  var t = sim.rng;
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return (t ^ (t >>> 14)) >>> 0;
+}
+
+function createSim(seed, opts) {
+  opts = opts || {};
+  var mul = opts.goldMul || [1000, 1000];
+  function mkPlayer(i) {
+    return {
+      gold: START_GOLD, xp: 0, era: 0,
+      baseHp: BASE_HP[0], baseMax: BASE_HP[0],
+      queue: [], slots: [null], specialReady: 0,
+      goldAcc: 0, goldMul: mul[i] || 1000, kills: 0
+    };
+  }
+  return {
+    tick: 0, rng: (seed >>> 0) || 1, nextId: 1,
+    players: [mkPlayer(0), mkPlayer(1)],
+    units: [], projectiles: [], winner: null, winReason: null,
+    events: []
+  };
+}
+
+function countUnits(sim, player) {
+  var n = 0;
+  for (var i = 0; i < sim.units.length; i++) if (sim.units[i].player === player) n++;
+  return n;
+}
+
+/* Áp một lệnh — kiểm tra hợp lệ/khả năng chi trả ngay tại thời điểm áp,
+   lệnh không hợp lệ bị bỏ qua giống hệt nhau trên cả hai máy. */
+function applyCommand(sim, player, cmd) {
+  if (sim.winner !== null || !cmd || typeof cmd.type !== 'string') return false;
+  var p = sim.players[player];
+  var i, slot;
+  switch (cmd.type) {
+    case 'spawn': {
+      var kind = cmd.kind | 0;
+      if (kind < 0 || kind > 2) return false;
+      var st = unitStats(p.era, kind);
+      if (p.queue.length >= MAX_QUEUE) return false;
+      if (countUnits(sim, player) + p.queue.length >= MAX_UNITS) return false;
+      if (p.gold < st.cost) return false;
+      p.gold -= st.cost;
+      p.queue.push({ era: p.era, kind: kind, left: st.train });
+      return true;
+    }
+    case 'buildTurret': {
+      slot = cmd.slot | 0;
+      if (slot < 0 || slot >= p.slots.length || p.slots[slot]) return false;
+      var tc = ERAS[p.era].turret.cost;
+      if (p.gold < tc) return false;
+      p.gold -= tc;
+      p.slots[slot] = { era: p.era, cd: 0 };
+      return true;
+    }
+    case 'sellTurret': {
+      slot = cmd.slot | 0;
+      if (slot < 0 || slot >= p.slots.length || !p.slots[slot]) return false;
+      p.gold += Math.floor(ERAS[p.slots[slot].era].turret.cost / 2);
+      p.slots[slot] = null;
+      return true;
+    }
+    case 'buySlot': {
+      if (p.slots.length >= 4) return false;
+      var sc = SLOT_COST[p.slots.length - 1];
+      if (p.gold < sc) return false;
+      p.gold -= sc;
+      p.slots.push(null);
+      return true;
+    }
+    case 'evolve': {
+      if (p.era >= 4) return false;
+      var xc = EVOLVE_XP[p.era];
+      if (p.xp < xc) return false;
+      p.xp -= xc;
+      var oldMax = p.baseMax;
+      p.era++;
+      p.baseMax = BASE_HP[p.era];
+      p.baseHp += Math.floor((p.baseMax - oldMax) / 2); // hồi nửa phần máu tối đa tăng thêm
+      sim.events.push({ type: 'evolve', player: player, era: p.era });
+      return true;
+    }
+    case 'special': {
+      if (sim.tick < p.specialReady) return false;
+      p.specialReady = sim.tick + SPECIAL_CD;
+      var dmg = ERAS[p.era].special.dmg;
+      sim.players[1 - player].baseHp -= [12, 22, 36, 54, 80][p.era];
+      for (i = 0; i < sim.units.length; i++) {
+        var u = sim.units[i];
+        if (u.player !== player && u.hp > 0) { u.hp -= dmg; u.lastHitBy = player; }
+      }
+      sim.events.push({ type: 'special', player: player, era: p.era });
+      return true;
+    }
+    case 'surrender': {
+      sim.winner = 1 - player;
+      sim.winReason = 'surrender';
+      return true;
+    }
+  }
+  return false;
+}
+
+function spawnUnit(sim, player, era, kind) {
+  var st = unitStats(era, kind);
+  var jitter = (simRand(sim) % 61) - 30;
+  var u = {
+    id: sim.nextId++, player: player, era: era, kind: kind,
+    x: SPAWN_X[player] + jitter, hp: st.hp, maxHp: st.hp,
+    cd: 4, lastHitBy: -1
+  };
+  sim.units.push(u);
+  sim.events.push({ type: 'spawn', id: u.id, player: player, era: era, kind: kind, x: u.x });
+  return u;
+}
+
+function fireProjectile(sim, player, fromX, targetId, dmg, speed, era) {
+  sim.projectiles.push({
+    id: sim.nextId++, player: player, x: fromX,
+    targetId: targetId, dmg: dmg, speed: speed, era: era
+  });
+}
+
+/* Một tick mô phỏng. cmds: [ [lệnh người 0...], [lệnh người 1...] ] */
+function stepSim(sim, cmds) {
+  sim.events = [];
+  if (sim.winner !== null) return sim.events;
+  var t = sim.tick;
+  var i, j, p, u;
+
+  /* 1) Lệnh — thứ tự chuẩn: người 0 trước, người 1 sau, trong mỗi người theo thứ tự gửi */
+  if (cmds) {
+    for (i = 0; i < 2; i++) {
+      var list = cmds[i] || [];
+      for (j = 0; j < list.length; j++) applyCommand(sim, i, list[j]);
+    }
+  }
+  if (sim.winner !== null) { sim.tick++; return sim.events; }
+
+  /* 2) Thu nhập thụ động mỗi 4 tick, tăng theo thời kỳ và theo thời gian ván */
+  if (t % 4 === 0) {
+    var ramp = t > 4800 ? Math.min(12, Math.floor((t - 4800) / 1200) + 1) : 0;
+    for (i = 0; i < 2; i++) {
+      p = sim.players[i];
+      p.goldAcc += (1 + p.era + ramp) * p.goldMul;
+      var add = Math.floor(p.goldAcc / 1000);
+      p.goldAcc -= add * 1000;
+      p.gold += add;
+    }
+  }
+
+  /* 3) Huấn luyện: chỉ đầu hàng đợi đếm ngược */
+  for (i = 0; i < 2; i++) {
+    p = sim.players[i];
+    if (p.queue.length) {
+      p.queue[0].left--;
+      if (p.queue[0].left <= 0) {
+        var q = p.queue.shift();
+        spawnUnit(sim, i, q.era, q.kind);
+      }
+    }
+  }
+
+  /* 4) Tháp pháo bắn địch gần nhất trong tầm */
+  for (i = 0; i < 2; i++) {
+    p = sim.players[i];
+    var turretX = i === 0 ? 520 : 9480;
+    for (j = 0; j < p.slots.length; j++) {
+      var sl = p.slots[j];
+      if (!sl) continue;
+      if (sl.cd > 0) { sl.cd--; continue; }
+      var tt = ERAS[sl.era].turret;
+      var best = null, bestDist = 0;
+      for (var k = 0; k < sim.units.length; k++) {
+        u = sim.units[k];
+        if (u.player === i || u.hp <= 0) continue;
+        var d = Math.abs(u.x - turretX);
+        if (d <= tt.range && (!best || d < bestDist)) { best = u; bestDist = d; }
+      }
+      if (best) {
+        fireProjectile(sim, i, turretX, best.id, tt.dmg, tt.proj, sl.era);
+        sl.cd = tt.cd;
+      }
+    }
+  }
+
+  /* 5) Đơn vị hành động theo thứ tự id (mảng units luôn giữ thứ tự id tăng dần) */
+  for (i = 0; i < sim.units.length; i++) {
+    u = sim.units[i];
+    if (u.hp <= 0) continue;
+    var st = unitStats(u.era, u.kind);
+    var dir = u.player === 0 ? 1 : -1;
+    if (u.cd > 0) u.cd--;
+
+    /* Tìm địch gần nhất phía trước + đồng minh ngay phía trước */
+    var foe = null, foeDist = 0, allyDist = -1;
+    for (j = 0; j < sim.units.length; j++) {
+      var v = sim.units[j];
+      if (v === u || v.hp <= 0) continue;
+      var ahead = (v.x - u.x) * dir;
+      if (v.player !== u.player) {
+        if (ahead > -60 && (!foe || ahead < foeDist)) { foe = v; foeDist = ahead; }
+      } else if (ahead > 0 && (allyDist < 0 || ahead < allyDist)) {
+        allyDist = ahead;
+      }
+    }
+    var baseDist = dir > 0 ? (BASE_FACE[1] - u.x) : (u.x - BASE_FACE[0]);
+    var target = null; // null | unit | 'base'
+    if (foe && foeDist <= st.range) target = foe;
+    else if (baseDist <= st.range) target = 'base';
+
+    if (target) {
+      if (u.cd === 0) {
+        u.cd = st.cd;
+        if (st.proj > 0) {
+          fireProjectile(sim, u.player, u.x, target === 'base' ? 0 : target.id, st.dmg, st.proj, u.era);
+        } else if (target === 'base') {
+          sim.players[1 - u.player].baseHp -= scaledDmg(sim, st.dmg * 3); // lính đánh thành đau gấp 3
+          sim.events.push({ type: 'baseHit', player: 1 - u.player, x: BASE_FACE[1 - u.player] });
+        } else {
+          target.hp -= scaledDmg(sim, st.dmg);
+          target.lastHitBy = u.player;
+          sim.events.push({ type: 'hit', id: target.id, x: target.x });
+        }
+        u.atkTick = t;
+      }
+    } else {
+      var move = st.speed;
+      if (allyDist >= 0) move = Math.min(move, allyDist - 105);
+      if (foe) move = Math.min(move, foeDist - 100);
+      move = Math.min(move, baseDist - 60);
+      if (move > 0) u.x += dir * move;
+    }
+  }
+
+  /* 6) Đạn bay và trúng đích */
+  var keptProj = [];
+  for (i = 0; i < sim.projectiles.length; i++) {
+    var pr = sim.projectiles[i];
+    var tx = null, targetUnit = null;
+    if (pr.targetId === 0) {
+      tx = BASE_FACE[1 - pr.player];
+    } else {
+      for (j = 0; j < sim.units.length; j++) {
+        if (sim.units[j].id === pr.targetId) { targetUnit = sim.units[j]; break; }
+      }
+      if (!targetUnit || targetUnit.hp <= 0) continue; // mục tiêu đã chết: đạn tan
+      tx = targetUnit.x;
+    }
+    var dx = tx - pr.x;
+    if (Math.abs(dx) <= pr.speed) {
+      if (pr.targetId === 0) {
+        sim.players[1 - pr.player].baseHp -= scaledDmg(sim, pr.dmg * 3);
+        sim.events.push({ type: 'baseHit', player: 1 - pr.player, x: tx });
+      } else {
+        targetUnit.hp -= scaledDmg(sim, pr.dmg);
+        targetUnit.lastHitBy = pr.player;
+        sim.events.push({ type: 'hit', id: targetUnit.id, x: targetUnit.x });
+      }
+    } else {
+      pr.x += dx > 0 ? pr.speed : -pr.speed;
+      keptProj.push(pr);
+    }
+  }
+  sim.projectiles = keptProj;
+
+  /* 7) Chết + tiền thưởng */
+  var alive = [];
+  for (i = 0; i < sim.units.length; i++) {
+    u = sim.units[i];
+    if (u.hp > 0) { alive.push(u); continue; }
+    sim.events.push({ type: 'death', id: u.id, player: u.player, era: u.era, kind: u.kind, x: u.x });
+    if (u.lastHitBy >= 0 && u.lastHitBy !== u.player) {
+      var killer = sim.players[u.lastHitBy];
+      var cost = unitStats(u.era, u.kind).cost;
+      killer.gold += Math.floor(bountyGold(cost) * killer.goldMul / 1000);
+      killer.xp += bountyXp(cost);
+      killer.kills++;
+    }
+  }
+  sim.units = alive;
+
+  /* 8) Thắng thua theo máu thành */
+  var h0 = sim.players[0].baseHp, h1 = sim.players[1].baseHp;
+  if (h0 <= 0 || h1 <= 0) {
+    if (h0 <= 0 && h1 <= 0) sim.winner = h0 === h1 ? 'draw' : (h0 > h1 ? 0 : 1);
+    else sim.winner = h0 <= 0 ? 1 : 0;
+    sim.winReason = 'base';
+  }
+
+  sim.tick++;
+  return sim.events;
+}
+
+/* Mã băm trạng thái (FNV-1a) để hai máy đối chiếu chống lệch đồng bộ */
+function hashState(sim) {
+  var parts = [sim.tick, sim.rng, sim.nextId];
+  for (var i = 0; i < 2; i++) {
+    var p = sim.players[i];
+    parts.push(p.gold, p.xp, p.era, p.baseHp, p.baseMax, p.queue.length,
+      p.slots.length, p.specialReady, p.kills);
+    for (var j = 0; j < p.queue.length; j++) parts.push(p.queue[j].era, p.queue[j].kind, p.queue[j].left);
+    for (j = 0; j < p.slots.length; j++) parts.push(p.slots[j] ? p.slots[j].era * 1000 + p.slots[j].cd : -1);
+  }
+  for (i = 0; i < sim.units.length; i++) {
+    var u = sim.units[i];
+    parts.push(u.id, u.player, u.era, u.kind, u.x, u.hp, u.cd);
+  }
+  parts.push(sim.projectiles.length);
+  for (i = 0; i < sim.projectiles.length; i++) {
+    var pr = sim.projectiles[i];
+    parts.push(pr.id, pr.x, pr.targetId);
+  }
+  var s = parts.join(',');
+  var h = 0x811c9dc5;
+  for (i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return (h >>> 0).toString(16);
+}
+
+
+/* ---------------- AI (đấu với máy) ----------------
+   AI chỉ sinh lệnh qua đúng giao diện lệnh của sim. RNG riêng của AI
+   (seed theo ván) để harness chạy lại được y hệt. */
+var AI_LEVELS = {
+  easy:   { label: 'Dễ',     interval: 36, goldMul: 640,  specialAt: 9, randomPick: 55, evolveSkip: 2 },
+  normal: { label: 'Thường', interval: 20, goldMul: 1000, specialAt: 6, randomPick: 18, evolveSkip: 0 },
+  hard:   { label: 'Khó',    interval: 10, goldMul: 1500, specialAt: 3, randomPick: 0,  evolveSkip: 0 }
+};
+
+function createAI(player, level, seed) {
+  var cfg = AI_LEVELS[level] || AI_LEVELS.normal;
+  var rngState = ((seed >>> 0) ^ (0x9E3779B9 + player * 0x85EBCA6B)) >>> 0;
+  function rnd(n) {
+    rngState = (rngState + 0x6D2B79F5) >>> 0;
+    var t = rngState;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) % n;
+  }
+  var nextAt = 10 + player * 3;
+  var evolveWait = 0;
+  /* Cá tính riêng theo seed: phá vỡ đối xứng gương giữa hai AI */
+  var persMelee = rnd(31) - 15, persRanged = rnd(31) - 15, persHeavy = rnd(31) - 15;
+
+  /* Trả về mảng lệnh cho tick hiện tại (rỗng nếu chưa tới lượt quyết định) */
+  function decide(sim) {
+    if (sim.winner !== null || sim.tick < nextAt) return [];
+    nextAt = sim.tick + cfg.interval;
+    var me = player, foe = 1 - player;
+    var p = sim.players[me], e = sim.players[foe];
+    var cmds = [];
+    var gold = p.gold;
+
+    var myUnits = 0, foeUnits = 0, foeHp = 0, foeNearBase = 0, myFront = 0, myRanged = 0;
+    var myFace = BASE_FACE[me];
+    for (var i = 0; i < sim.units.length; i++) {
+      var u = sim.units[i];
+      if (u.player === me) {
+        myUnits++;
+        if (u.kind === 1) myRanged++; else myFront++;
+      } else {
+        foeUnits++; foeHp += u.hp;
+        if (Math.abs(u.x - myFace) < 2300) foeNearBase++;
+      }
+    }
+
+    /* Đòn đặc biệt: địch tụ đông, hoặc quân mình đang ép sát thành địch
+       (dọn lính thủ thành để mở đường phá thành) */
+    var myNearFoeBase = 0;
+    for (i = 0; i < sim.units.length; i++) {
+      var uu = sim.units[i];
+      if (uu.player === me && Math.abs(uu.x - BASE_FACE[foe]) < 2600) myNearFoeBase++;
+    }
+    if (sim.tick >= p.specialReady && foeUnits >= 3 &&
+        (foeUnits >= cfg.specialAt && foeHp > ERAS[p.era].special.dmg * 0.7 ||
+         myNearFoeBase >= 3)) {
+      cmds.push({ type: 'special' });
+    }
+
+    /* Tiến hóa ngay khi đủ XP (Dễ thì chần chừ vài lượt quyết định) */
+    if (p.era < 4 && p.xp >= EVOLVE_XP[p.era]) {
+      if (cfg.evolveSkip > 0 && evolveWait < cfg.evolveSkip && rnd(2) === 0) {
+        evolveWait++;
+      } else {
+        cmds.push({ type: 'evolve' });
+        evolveWait = 0;
+        return cmds; // vừa tiến hóa: để lượt sau tính tiếp với lính thời kỳ mới
+      }
+    }
+
+    /* Tháp pháo: xây vào ô trống khi dư dả; mở thêm ô khi giàu và đã qua thời kỳ 1 */
+    var turretCost = ERAS[p.era].turret.cost;
+    var emptySlot = -1;
+    for (i = 0; i < p.slots.length; i++) if (!p.slots[i]) { emptySlot = i; break; }
+    var reserve = unitStats(p.era, 0).cost * 2;
+    if (emptySlot >= 0 && gold >= turretCost + reserve) {
+      cmds.push({ type: 'buildTurret', slot: emptySlot });
+      gold -= turretCost;
+    } else if (p.slots.length < 4 && p.era >= 1 && gold >= SLOT_COST[p.slots.length - 1] + turretCost + reserve) {
+      cmds.push({ type: 'buySlot' });
+      gold -= SLOT_COST[p.slots.length - 1];
+    }
+
+    /* Mua lính: tối đa 3 lệnh mỗi lượt quyết định, tôn trọng hàng đợi */
+    var queueLen = p.queue.length;
+    for (var n = 0; n < 5 && queueLen < MAX_QUEUE; n++) {
+      var costs = [0, 1, 2].map(function (k) { return unitStats(p.era, k).cost; });
+      var cheapest = Math.min(costs[0], costs[1], costs[2]);
+      if (gold < cheapest) break;
+      if (myUnits + queueLen >= MAX_UNITS) break;
+      var kind;
+      if (rnd(100) < cfg.randomPick) {
+        kind = rnd(3);
+        if (gold < costs[kind]) kind = 0;
+      } else {
+        /* Trọng số theo tình hình: địch áp sát thành → cần tuyến đầu;
+           tuyến đầu đã dày → thêm tầm xa; giàu → hạng nặng */
+        var w = [45 + persMelee, 35 + persRanged, 20 + persHeavy];
+        if (foeNearBase >= 2) { w = [55, 15, 30]; }
+        else if (myFront >= 3 && myRanged < myFront) { w = [25, 55, 20]; }
+        if (gold >= costs[2] * 1.7) w[2] += 25;
+        if (e.era > p.era) { w[0] += 15; w[2] += 10; } // địch hơn thời kỳ: cần thịt chắn
+        var total = w[0] + w[1] + w[2];
+        var roll = rnd(total);
+        kind = roll < w[0] ? 0 : (roll < w[0] + w[1] ? 1 : 2);
+        /* Tiết kiệm cho hạng nặng: nếu sắp đủ tiền và không bị ép, chờ một nhịp */
+        if (kind !== 2 && cfg.randomPick < 50 && foeNearBase === 0 &&
+            gold >= costs[2] * 0.75 && gold < costs[2] && myUnits >= 3 && rnd(2) === 0) {
+          break;
+        }
+        if (gold < costs[kind]) kind = gold >= costs[1] ? 1 : 0;
+        if (gold < costs[kind]) break;
+      }
+      cmds.push({ type: 'spawn', kind: kind });
+      gold -= costs[kind];
+      queueLen++;
+    }
+    return cmds;
+  }
+  return { decide: decide, level: level, cfg: cfg };
+}
+
+/* ---------------- Vẽ (canvas, thuần trang trí — không ảnh hưởng sim) ---------------- */
+var TEAM_COLOR = ['#38bdf8', '#f87171'];
+var TEAM_DARK = ['#0369a1', '#b91c1c'];
+var ERA_SKY = [
+  ['#7dd3fc', '#e0f2fe', '#a8a29e'], ['#93c5fd', '#dbeafe', '#78716c'],
+  ['#fbbf24', '#fef3c7', '#a16207'], ['#64748b', '#cbd5e1', '#475569'],
+  ['#1e1b4b', '#312e81', '#4c1d95']
+];
+var ERA_GROUND = ['#65a30d', '#4d7c0f', '#a16207', '#57534e', '#1f2937'];
+
+function rr(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+function drawBackground(ctx, W, H, groundY, era) {
+  var sky = ERA_SKY[era];
+  var g = ctx.createLinearGradient(0, 0, 0, groundY);
+  g.addColorStop(0, sky[0]); g.addColorStop(1, sky[1]);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, groundY);
+  /* Mặt trời / mặt trăng */
+  ctx.fillStyle = era === 4 ? '#e0e7ff' : 'rgba(254,240,138,.9)';
+  ctx.beginPath(); ctx.arc(W * 0.82, H * 0.16, H * 0.055, 0, 7); ctx.fill();
+  if (era === 4) { /* sao */
+    ctx.fillStyle = 'rgba(255,255,255,.8)';
+    for (var s = 0; s < 40; s++) {
+      var sx = (s * 173) % W, sy = (s * 97) % (groundY * 0.7);
+      ctx.fillRect(sx, sy, 2, 2);
+    }
+  }
+  /* Lớp xa: núi / lâu đài / nhà máy / thành phố / tháp tương lai */
+  ctx.fillStyle = sky[2];
+  ctx.globalAlpha = 0.55;
+  var base = groundY;
+  for (var i = 0; i < 9; i++) {
+    var bx = i * (W / 8) - W * 0.04, bw = W * 0.13;
+    var bh = H * (0.16 + ((i * 37) % 10) / 55);
+    if (era <= 1) { /* núi */
+      ctx.beginPath();
+      ctx.moveTo(bx, base); ctx.lineTo(bx + bw / 2, base - bh); ctx.lineTo(bx + bw, base);
+      ctx.closePath(); ctx.fill();
+    } else { /* khối nhà/tháp */
+      ctx.fillRect(bx + bw * 0.2, base - bh, bw * 0.6, bh);
+      if (era === 2) ctx.fillRect(bx + bw * 0.42, base - bh - H * 0.07, bw * 0.16, H * 0.07); // ống khói
+      if (era === 4) { ctx.beginPath(); ctx.arc(bx + bw / 2, base - bh, bw * 0.3, Math.PI, 0); ctx.fill(); }
+    }
+  }
+  ctx.globalAlpha = 1;
+  /* Mặt đất */
+  ctx.fillStyle = ERA_GROUND[era];
+  ctx.fillRect(0, groundY, W, H - groundY);
+  ctx.fillStyle = 'rgba(0,0,0,.18)';
+  ctx.fillRect(0, groundY, W, 3);
+  for (var d = 0; d < 26; d++) {
+    ctx.fillRect((d * 211) % W, groundY + 6 + (d * 53) % Math.max(8, H - groundY - 10), 14, 2);
+  }
+}
+
+/* Vẽ thành của một người chơi. cx = tâm thành (px), dir = hướng ra chiến trường (+1/-1) */
+function drawBase(ctx, cx, groundY, era, player, flash) {
+  var w = 92, h = [86, 118, 112, 100, 128][era];
+  var x = cx - w / 2, y = groundY - h;
+  var tc = TEAM_COLOR[player];
+  ctx.save();
+  if (flash > 0) { ctx.shadowColor = '#f87171'; ctx.shadowBlur = 18 * flash; }
+  if (era === 0) { /* hang đá + cột totem */
+    ctx.fillStyle = '#78716c';
+    ctx.beginPath();
+    ctx.moveTo(x, groundY); ctx.quadraticCurveTo(cx, y - 26, x + w, groundY); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#292524';
+    ctx.beginPath(); ctx.ellipse(cx, groundY - 26, 20, 26, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#92400e';
+    ctx.fillRect(cx + w * 0.34, groundY - 92, 9, 92);
+    ctx.fillStyle = tc;
+    ctx.beginPath(); ctx.arc(cx + w * 0.34 + 4.5, groundY - 98, 9, 0, 7); ctx.fill();
+  } else if (era === 1) { /* tháp lâu đài đá */
+    ctx.fillStyle = '#9ca3af'; ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = '#6b7280';
+    for (var i = 0; i < 4; i++) ctx.fillRect(x + i * (w / 4) + 2, y - 14, w / 4 - 6, 14);
+    ctx.fillStyle = '#374151'; rr(ctx, cx - 13, groundY - 52, 26, 52, 12); ctx.fill();
+    ctx.fillRect(cx - 6, y + 22, 12, 20);
+    ctx.strokeStyle = '#4b5563'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(cx, y - 14); ctx.lineTo(cx, y - 44); ctx.stroke();
+    ctx.fillStyle = tc;
+    ctx.beginPath(); ctx.moveTo(cx, y - 44); ctx.lineTo(cx + 26, y - 36); ctx.lineTo(cx, y - 28); ctx.closePath(); ctx.fill();
+  } else if (era === 2) { /* pháo đài gạch */
+    ctx.fillStyle = '#b45309'; ctx.fillRect(x, y + 16, w, h - 16);
+    ctx.fillStyle = '#92400e'; ctx.fillRect(x - 4, y + 4, w + 8, 16);
+    ctx.fillStyle = '#451a03'; rr(ctx, cx - 14, groundY - 48, 28, 48, 10); ctx.fill();
+    ctx.fillStyle = '#78350f';
+    for (var b = 0; b < 3; b++) ctx.fillRect(x + 10 + b * 28, y + 34, 14, 18);
+    ctx.strokeStyle = '#4b5563'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(cx, y + 4); ctx.lineTo(cx, y - 30); ctx.stroke();
+    ctx.fillStyle = tc; ctx.fillRect(cx, y - 30, 24, 13);
+  } else if (era === 3) { /* lô cốt bê tông + ăng-ten */
+    ctx.fillStyle = '#6b7280';
+    ctx.beginPath();
+    ctx.moveTo(x, groundY); ctx.lineTo(x + 12, y + 18); ctx.lineTo(x + w - 12, y + 18); ctx.lineTo(x + w, groundY);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#374151'; ctx.fillRect(x + 14, y + 30, w - 28, 12);
+    ctx.fillStyle = '#1f2937'; rr(ctx, cx - 13, groundY - 44, 26, 44, 6); ctx.fill();
+    ctx.strokeStyle = '#9ca3af'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(cx + 26, y + 18); ctx.lineTo(cx + 26, y - 34); ctx.stroke();
+    ctx.fillStyle = tc; ctx.beginPath(); ctx.arc(cx + 26, y - 38, 4, 0, 7); ctx.fill();
+    ctx.fillStyle = '#a8a29e';
+    for (var s2 = 0; s2 < 4; s2++) { rr(ctx, x - 6 + s2 * 4, groundY - 12 - (s2 % 2) * 8, 26, 11, 5); ctx.fill(); }
+  } else { /* tháp tương lai */
+    var grad = ctx.createLinearGradient(x, y, x + w, groundY);
+    grad.addColorStop(0, '#e5e7eb'); grad.addColorStop(1, '#6b7280');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.moveTo(x + 8, groundY); ctx.quadraticCurveTo(cx - 26, y + 30, cx, y);
+    ctx.quadraticCurveTo(cx + 26, y + 30, x + w - 8, groundY);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = tc;
+    ctx.beginPath(); ctx.ellipse(cx, y + 34, 15, 19, 0, 0, 7); ctx.fill();
+    ctx.strokeStyle = tc; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.ellipse(cx, y + 62, 34, 9, 0, 0, 7); ctx.stroke();
+    ctx.fillStyle = '#111827'; rr(ctx, cx - 12, groundY - 42, 24, 42, 10); ctx.fill();
+  }
+  ctx.restore();
+  return { topY: y, w: w, h: h };
+}
+
+/* Tháp pháo nhỏ đặt trên thành, slotIndex 0..3 */
+function drawTurret(ctx, cx, baseTopY, slotIndex, era, player, facing) {
+  var x = cx + (slotIndex - 1.5) * 24;
+  var y = baseTopY - 6 - (slotIndex % 2) * 12;
+  var tc = TEAM_COLOR[player];
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(facing, 1);
+  ctx.fillStyle = '#4b5563';
+  ctx.fillRect(-9, 0, 18, 8); // bệ
+  if (era === 0) { /* máy ném đá */
+    ctx.strokeStyle = '#92400e'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(-6, 0); ctx.lineTo(2, -16); ctx.stroke();
+    ctx.fillStyle = '#78716c'; ctx.beginPath(); ctx.arc(5, -18, 6, 0, 7); ctx.fill();
+  } else if (era === 1) { /* nỏ lớn */
+    ctx.strokeStyle = '#78350f'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(-8, -14); ctx.quadraticCurveTo(8, -20, 16, -12); ctx.stroke();
+    ctx.strokeStyle = '#d6d3d1'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(-8, -14); ctx.lineTo(16, -12); ctx.stroke();
+    ctx.fillStyle = '#92400e'; ctx.fillRect(-4, -14, 16, 5);
+  } else if (era === 2) { /* pháo */
+    ctx.fillStyle = '#1f2937';
+    ctx.beginPath(); ctx.arc(-4, -2, 7, 0, 7); ctx.arc(8, -2, 7, 0, 7); ctx.fill();
+    ctx.save(); ctx.rotate(-0.28); ctx.fillRect(-8, -13, 30, 8); ctx.restore();
+  } else if (era === 3) { /* súng máy */
+    ctx.fillStyle = '#374151'; ctx.fillRect(-9, -12, 20, 8);
+    ctx.fillRect(10, -10, 15, 3.4);
+    ctx.fillStyle = tc; ctx.fillRect(-9, -16, 7, 4);
+  } else { /* tháp laser */
+    ctx.fillStyle = '#e5e7eb';
+    ctx.beginPath(); ctx.moveTo(-8, 0); ctx.lineTo(0, -20); ctx.lineTo(8, 0); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = tc; ctx.beginPath(); ctx.arc(2, -15, 5, 0, 7); ctx.fill();
+  }
+  ctx.restore();
+}
+
+/* Nhân vật người (cận chiến / tầm xa) theo thời kỳ */
+function drawFigure(ctx, x, groundY, h, era, kind, player, facing, phase, attacking, flash) {
+  var tc = TEAM_COLOR[player];
+  var bob = Math.abs(Math.sin(phase)) * h * 0.045;
+  var hipY = groundY - h * 0.48 - bob;
+  var shoulderY = groundY - h * 0.78 - bob;
+  var headR = h * 0.13;
+  var swing = Math.sin(phase) * h * 0.17;
+  var cloth = ['#92400e', '#9ca3af', '#1e3a5f', '#4d5b2f', '#e5e7eb'][era];
+  var skin = era === 4 ? '#d1d5db' : '#e8b98a';
+  ctx.save();
+  ctx.translate(x, 0);
+  ctx.scale(facing, 1);
+  if (flash > 0) { ctx.shadowColor = '#fff'; ctx.shadowBlur = 12 * flash; }
+  /* chân */
+  ctx.strokeStyle = era === 4 ? '#374151' : '#44403c';
+  ctx.lineWidth = Math.max(2.4, h * 0.075); ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(0, hipY); ctx.lineTo(swing, groundY - 1);
+  ctx.moveTo(0, hipY); ctx.lineTo(-swing, groundY - 1);
+  ctx.stroke();
+  /* thân */
+  ctx.fillStyle = cloth;
+  rr(ctx, -h * 0.14, shoulderY, h * 0.28, hipY - shoulderY + h * 0.06, h * 0.07); ctx.fill();
+  /* áo choàng / dải màu đội */
+  ctx.fillStyle = tc;
+  ctx.fillRect(-h * 0.14, shoulderY + h * 0.1, h * 0.28, h * 0.09);
+  if (era === 1 && kind === 0) { /* khiên */
+    ctx.fillStyle = TEAM_DARK[player];
+    rr(ctx, h * 0.1, shoulderY + h * 0.08, h * 0.2, h * 0.42, 4); ctx.fill();
+    ctx.fillStyle = tc; ctx.beginPath(); ctx.arc(h * 0.2, shoulderY + h * 0.29, h * 0.06, 0, 7); ctx.fill();
+  }
+  /* đầu + mũ theo thời kỳ */
+  ctx.fillStyle = skin;
+  ctx.beginPath(); ctx.arc(0, shoulderY - headR * 0.95, headR, 0, 7); ctx.fill();
+  if (era === 0) { /* lông vũ */
+    ctx.strokeStyle = tc; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(-2, shoulderY - headR * 1.8); ctx.lineTo(-7, shoulderY - headR * 2.7); ctx.stroke();
+  } else if (era === 1) { /* mũ sắt */
+    ctx.fillStyle = '#d1d5db';
+    ctx.beginPath(); ctx.arc(0, shoulderY - headR * 1.05, headR * 1.08, Math.PI, 0); ctx.fill();
+    ctx.fillRect(-headR * 1.08, shoulderY - headR * 1.08, headR * 2.16, 3);
+  } else if (era === 2) { /* mũ ba sừng */
+    ctx.fillStyle = '#111827';
+    ctx.beginPath(); ctx.ellipse(0, shoulderY - headR * 1.75, headR * 1.35, headR * 0.5, 0, 0, 7); ctx.fill();
+  } else if (era === 3) { /* mũ sắt lính */
+    ctx.fillStyle = '#3f4a2a';
+    ctx.beginPath(); ctx.arc(0, shoulderY - headR * 1.02, headR * 1.14, Math.PI, 0); ctx.fill();
+    ctx.fillRect(-headR * 1.14, shoulderY - headR * 1.05, headR * 2.28, 3);
+  } else { /* mũ giáp tương lai + kính phát sáng */
+    ctx.fillStyle = '#f3f4f6';
+    ctx.beginPath(); ctx.arc(0, shoulderY - headR * 0.95, headR * 1.1, 0, 7); ctx.fill();
+    ctx.fillStyle = tc;
+    ctx.fillRect(headR * 0.1, shoulderY - headR * 1.15, headR * 0.95, headR * 0.42);
+  }
+  /* tay + vũ khí */
+  var armSwing = attacking ? -0.9 : Math.sin(phase) * 0.35;
+  ctx.strokeStyle = skin; ctx.lineWidth = Math.max(2.2, h * 0.065);
+  ctx.beginPath();
+  ctx.moveTo(h * 0.05, shoulderY + h * 0.08);
+  ctx.lineTo(h * 0.24, shoulderY + h * 0.3 + armSwing * h * 0.1);
+  ctx.stroke();
+  var hx = h * 0.24, hy = shoulderY + h * 0.3 + armSwing * h * 0.1;
+  ctx.save(); ctx.translate(hx, hy); ctx.rotate(attacking ? -0.7 : 0.25);
+  if (kind === 0) {
+    if (era === 0) { /* chùy đá */
+      ctx.strokeStyle = '#78350f'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(h * 0.3, -h * 0.22); ctx.stroke();
+      ctx.fillStyle = '#78716c'; ctx.beginPath(); ctx.arc(h * 0.34, -h * 0.26, h * 0.11, 0, 7); ctx.fill();
+    } else if (era === 1 || era === 2) { /* kiếm */
+      ctx.strokeStyle = '#e5e7eb'; ctx.lineWidth = 3.4;
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(h * 0.44, -h * 0.3); ctx.stroke();
+      ctx.strokeStyle = '#92400e'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(-h * 0.05, h * 0.04); ctx.lineTo(h * 0.03, -h * 0.02); ctx.stroke();
+    } else if (era === 3) { /* súng trường cầm tay */
+      ctx.fillStyle = '#1f2937'; ctx.fillRect(-h * 0.1, -3, h * 0.52, 5);
+      ctx.fillRect(h * 0.05, 2, 5, h * 0.12);
+    } else { /* kiếm năng lượng */
+      ctx.strokeStyle = tc; ctx.lineWidth = 4.4; ctx.shadowColor = tc; ctx.shadowBlur = 8;
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(h * 0.48, -h * 0.34); ctx.stroke();
+    }
+  } else {
+    if (era === 0) { /* lao đá */
+      ctx.strokeStyle = '#78350f'; ctx.lineWidth = 3.4;
+      ctx.beginPath(); ctx.moveTo(-h * 0.24, h * 0.1); ctx.lineTo(h * 0.34, -h * 0.2); ctx.stroke();
+      ctx.fillStyle = '#78716c';
+      ctx.beginPath(); ctx.moveTo(h * 0.34, -h * 0.2); ctx.lineTo(h * 0.44, -h * 0.27); ctx.lineTo(h * 0.3, -h * 0.1); ctx.closePath(); ctx.fill();
+    } else if (era === 1) { /* cung */
+      ctx.strokeStyle = '#92400e'; ctx.lineWidth = 3.4;
+      ctx.beginPath(); ctx.arc(h * 0.12, -h * 0.05, h * 0.34, -1.25, 1.25); ctx.stroke();
+      ctx.strokeStyle = '#e7e5e4'; ctx.lineWidth = 1.6;
+      var ax = h * 0.12 + Math.cos(1.25) * h * 0.34, ay = -h * 0.05 + Math.sin(1.25) * h * 0.34;
+      var bx = h * 0.12 + Math.cos(-1.25) * h * 0.34, by = -h * 0.05 + Math.sin(-1.25) * h * 0.34;
+      ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(ax, ay); ctx.stroke();
+    } else { /* súng / laser */
+      ctx.fillStyle = era === 4 ? '#e5e7eb' : '#1f2937';
+      ctx.fillRect(-h * 0.14, -3.4, h * (era === 2 ? 0.62 : 0.54), 5.4);
+      if (era === 4) { ctx.fillStyle = tc; ctx.fillRect(h * 0.2, -5, h * 0.16, 3); }
+      if (era === 3) { ctx.fillStyle = '#111827'; ctx.fillRect(h * 0.12, -8, h * 0.14, 4); }
+    }
+  }
+  ctx.restore();
+  ctx.restore();
+}
+
+/* Đơn vị hạng nặng theo thời kỳ */
+function drawHeavy(ctx, x, groundY, h, era, player, facing, phase, attacking, flash) {
+  var tc = TEAM_COLOR[player];
+  var bob = Math.abs(Math.sin(phase * 1.4)) * h * 0.03;
+  ctx.save();
+  ctx.translate(x, groundY - bob);
+  ctx.scale(facing, 1);
+  if (flash > 0) { ctx.shadowColor = '#fff'; ctx.shadowBlur = 12 * flash; }
+  var legSwing = Math.sin(phase * 1.4) * h * 0.12;
+  if (era === 0) { /* khủng long + người cưỡi */
+    ctx.strokeStyle = '#4d7c0f'; ctx.lineWidth = h * 0.09; ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-h * 0.18, -h * 0.34); ctx.lineTo(-h * 0.18 + legSwing, 0);
+    ctx.moveTo(h * 0.22, -h * 0.34); ctx.lineTo(h * 0.22 - legSwing, 0);
+    ctx.stroke();
+    ctx.fillStyle = '#65a30d';
+    ctx.beginPath(); ctx.ellipse(0, -h * 0.48, h * 0.52, h * 0.27, 0, 0, 7); ctx.fill();
+    ctx.beginPath(); /* đuôi */
+    ctx.moveTo(-h * 0.48, -h * 0.52); ctx.lineTo(-h * 0.95, -h * 0.3); ctx.lineTo(-h * 0.44, -h * 0.34);
+    ctx.closePath(); ctx.fill();
+    ctx.beginPath(); /* cổ + đầu */
+    ctx.moveTo(h * 0.34, -h * 0.6); ctx.lineTo(h * 0.62, -h * 0.92); ctx.lineTo(h * 0.82, -h * 0.86);
+    ctx.lineTo(h * 0.58, -h * 0.5); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#365314';
+    for (var i = 0; i < 4; i++) { /* gai lưng */
+      ctx.beginPath();
+      ctx.moveTo(-h * 0.34 + i * h * 0.2, -h * 0.7);
+      ctx.lineTo(-h * 0.26 + i * h * 0.2, -h * 0.88);
+      ctx.lineTo(-h * 0.18 + i * h * 0.2, -h * 0.7);
+      ctx.closePath(); ctx.fill();
+    }
+    ctx.fillStyle = tc; ctx.fillRect(-h * 0.16, -h * 0.78, h * 0.3, h * 0.12); // yên màu đội
+    drawFigure(ctx, 0, -h * 0.72, h * 0.62, 0, 0, player, 1, phase, attacking, 0);
+  } else if (era === 1 || era === 2) { /* ngựa chiến + kỵ sĩ */
+    var horse = era === 1 ? '#78716c' : '#57534e';
+    ctx.strokeStyle = horse; ctx.lineWidth = h * 0.07; ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-h * 0.34, -h * 0.36); ctx.lineTo(-h * 0.34 + legSwing, 0);
+    ctx.moveTo(-h * 0.2, -h * 0.36); ctx.lineTo(-h * 0.2 - legSwing, 0);
+    ctx.moveTo(h * 0.3, -h * 0.36); ctx.lineTo(h * 0.3 - legSwing, 0);
+    ctx.moveTo(h * 0.42, -h * 0.36); ctx.lineTo(h * 0.42 + legSwing, 0);
+    ctx.stroke();
+    ctx.fillStyle = horse;
+    ctx.beginPath(); ctx.ellipse(0, -h * 0.5, h * 0.52, h * 0.24, 0, 0, 7); ctx.fill();
+    ctx.beginPath(); /* cổ + đầu ngựa */
+    ctx.moveTo(h * 0.36, -h * 0.62); ctx.lineTo(h * 0.66, -h * 0.94); ctx.lineTo(h * 0.86, -h * 0.82);
+    ctx.lineTo(h * 0.56, -h * 0.46); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#292524'; ctx.lineWidth = h * 0.06; /* đuôi */
+    ctx.beginPath(); ctx.moveTo(-h * 0.5, -h * 0.58); ctx.quadraticCurveTo(-h * 0.72, -h * 0.4, -h * 0.66, -h * 0.14); ctx.stroke();
+    if (era === 1) { /* giáp ngựa + khiên đội */
+      ctx.fillStyle = '#9ca3af';
+      ctx.beginPath(); ctx.ellipse(h * 0.05, -h * 0.52, h * 0.34, h * 0.2, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = tc; ctx.fillRect(-h * 0.1, -h * 0.74, h * 0.26, h * 0.2);
+    } else {
+      ctx.fillStyle = tc; ctx.fillRect(-h * 0.14, -h * 0.76, h * 0.3, h * 0.14);
+    }
+    drawFigure(ctx, -h * 0.02, -h * 0.66, h * 0.68, era, 0, player, 1, phase, attacking, 0);
+    if (era === 1) { /* giáo dài */
+      ctx.strokeStyle = '#d6d3d1'; ctx.lineWidth = 3.4;
+      ctx.beginPath(); ctx.moveTo(h * 0.1, -h * 0.95); ctx.lineTo(h * 0.95, -h * 0.72); ctx.stroke();
+    }
+  } else if (era === 3) { /* xe tăng */
+    ctx.fillStyle = '#3f4a2a';
+    rr(ctx, -h * 0.58, -h * 0.34, h * 1.16, h * 0.34, h * 0.12); ctx.fill();
+    ctx.fillStyle = '#1f2937';
+    for (var wI = 0; wI < 5; wI++) {
+      ctx.beginPath(); ctx.arc(-h * 0.42 + wI * h * 0.21, -h * 0.13, h * 0.1, 0, 7); ctx.fill();
+    }
+    ctx.fillStyle = '#4d5b2f';
+    rr(ctx, -h * 0.34, -h * 0.62, h * 0.62, h * 0.3, h * 0.08); ctx.fill();
+    ctx.fillStyle = '#374151';
+    var recoil = attacking ? -h * 0.05 : 0;
+    ctx.fillRect(h * 0.24 + recoil, -h * 0.56, h * 0.62, h * 0.09);
+    ctx.fillStyle = tc; ctx.fillRect(-h * 0.3, -h * 0.58, h * 0.2, h * 0.12);
+    ctx.strokeStyle = '#9ca3af'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(-h * 0.28, -h * 0.62); ctx.lineTo(-h * 0.36, -h * 1.0); ctx.stroke();
+  } else { /* cỗ máy hủy diệt (mech) */
+    ctx.strokeStyle = '#374151'; ctx.lineWidth = h * 0.11; ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-h * 0.16, -h * 0.44); ctx.lineTo(-h * 0.16 + legSwing, 0);
+    ctx.moveTo(h * 0.16, -h * 0.44); ctx.lineTo(h * 0.16 - legSwing, 0);
+    ctx.stroke();
+    var grad = ctx.createLinearGradient(-h * 0.4, -h, h * 0.4, -h * 0.4);
+    grad.addColorStop(0, '#e5e7eb'); grad.addColorStop(1, '#6b7280');
+    ctx.fillStyle = grad;
+    rr(ctx, -h * 0.38, -h * 0.98, h * 0.76, h * 0.56, h * 0.12); ctx.fill();
+    ctx.fillStyle = tc;
+    ctx.beginPath(); ctx.arc(0, -h * 0.82, h * 0.11, 0, 7); ctx.fill(); // lõi năng lượng
+    ctx.fillRect(-h * 0.38, -h * 0.56, h * 0.76, h * 0.07);
+    /* tay pháo */
+    ctx.fillStyle = '#4b5563';
+    rr(ctx, h * 0.3, -h * 0.92, h * 0.24, h * 0.44, h * 0.08); ctx.fill();
+    ctx.fillStyle = '#1f2937';
+    ctx.fillRect(h * 0.44, -h * 0.86, h * 0.5, h * 0.11);
+    ctx.fillStyle = tc; ctx.fillRect(h * 0.78, -h * 0.885, h * 0.1, h * 0.16);
+    /* đầu cảm biến */
+    ctx.fillStyle = '#111827';
+    rr(ctx, -h * 0.14, -h * 1.14, h * 0.3, h * 0.16, 4); ctx.fill();
+    ctx.fillStyle = tc; ctx.fillRect(h * 0.02, -h * 1.09, h * 0.12, h * 0.06);
+  }
+  ctx.restore();
+}
+
+function drawHpBar(ctx, cx, y, w, frac, player) {
+  frac = Math.max(0, Math.min(1, frac));
+  ctx.fillStyle = 'rgba(2,6,23,.65)';
+  ctx.fillRect(cx - w / 2 - 1, y - 1, w + 2, 6);
+  ctx.fillStyle = frac > 0.35 ? TEAM_COLOR[player] : '#ef4444';
+  ctx.fillRect(cx - w / 2, y, w * frac, 4);
+}
+
+/* Bộ dựng cảnh: giữ trạng thái trang trí (vị trí khung trước để nội suy,
+   chớp trúng đòn, xác tan dần, hiệu ứng đòn đặc biệt). */
+function createRenderer(canvas) {
+  var ctx = canvas.getContext ? canvas.getContext('2d') : null;
+  var prevX = {};       // id -> x ở tick trước (nội suy)
+  var flash = {};       // id -> 0..1
+  var lastHp = {};
+  var corpses = [];     // {x, era, kind, player, t}
+  var effects = [];     // {type:'special'|'evolve', player, era, t}
+  var baseFlash = [0, 0];
+  var projFrom = {};    // id đạn -> x lúc xuất hiện (tính cung bay trang trí)
+
+  function onEvents(events, sim) {
+    for (var i = 0; i < events.length; i++) {
+      var ev = events[i];
+      if (ev.type === 'hit') flash[ev.id] = 1;
+      else if (ev.type === 'death') corpses.push({ x: ev.x, era: ev.era, kind: ev.kind, player: ev.player, t: 0 });
+      else if (ev.type === 'special') effects.push({ type: 'special', player: ev.player, era: ev.era, t: 0 });
+      else if (ev.type === 'evolve') effects.push({ type: 'evolve', player: ev.player, era: ev.era, t: 0 });
+      else if (ev.type === 'baseHit') baseFlash[ev.player] = 1;
+    }
+  }
+
+  function snapshotPrev(sim) {
+    prevX = {};
+    for (var i = 0; i < sim.units.length; i++) prevX[sim.units[i].id] = sim.units[i].x;
+  }
+
+  /* alpha: 0..1 giữa tick trước và tick hiện tại; viewPlayer: căn cứ của mình ở trái */
+  function draw(sim, viewPlayer, alpha, nowMs) {
+    if (!ctx) return;
+    var W = canvas.width, H = canvas.height;
+    if (!W || !H) return;
+    var groundY = H * 0.86;
+    var scale = W / WORLD_W;
+    function sx(worldX) {
+      var vx = viewPlayer === 0 ? worldX : WORLD_W - worldX;
+      return vx * scale;
+    }
+    var myEra = sim.players[viewPlayer].era;
+    drawBackground(ctx, W, H, groundY, myEra);
+
+    /* Thành hai bên + tháp + thanh máu thành */
+    var baseInfo = [];
+    for (var pl = 0; pl < 2; pl++) {
+      var face = BASE_FACE[pl];
+      var centerWorld = pl === 0 ? face - 330 : face + 330;
+      var cx = sx(centerWorld);
+      var facing = (pl === viewPlayer) ? 1 : -1;
+      var info = drawBase(ctx, cx, groundY, sim.players[pl].era, pl, baseFlash[pl]);
+      baseInfo[pl] = { cx: cx, topY: info.topY, facing: facing };
+      var slots = sim.players[pl].slots;
+      for (var si = 0; si < slots.length; si++) {
+        if (slots[si]) drawTurret(ctx, cx, info.topY + 4, si, slots[si].era, pl, facing);
+      }
+      drawHpBar(ctx, cx, Math.max(8, info.topY - 34), 96,
+        sim.players[pl].baseHp / sim.players[pl].baseMax, pl);
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = '700 ' + Math.max(11, H * 0.034) + 'px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(Math.max(0, sim.players[pl].baseHp) + '', cx, Math.max(20, info.topY - 40));
+    }
+
+    /* Xác tan dần */
+    corpses = corpses.filter(function (c) { return c.t < 1; });
+    for (var ci = 0; ci < corpses.length; ci++) {
+      var c = corpses[ci];
+      c.t += 0.03;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, 0.75 - c.t * 0.75);
+      ctx.translate(sx(c.x), groundY);
+      ctx.rotate((c.player === viewPlayer ? -1 : 1) * c.t * 1.2);
+      ctx.translate(-sx(c.x), -groundY);
+      var ch = (c.kind === 2 ? 62 : 46) * (W / 960);
+      if (c.kind === 2) drawHeavy(ctx, sx(c.x), groundY, ch, c.era, c.player, c.player === viewPlayer ? 1 : -1, 0, false, 0);
+      else drawFigure(ctx, sx(c.x), groundY, ch, c.era, c.kind, c.player, c.player === viewPlayer ? 1 : -1, 0, false, 0);
+      ctx.restore();
+    }
+
+    /* Đơn vị */
+    var unitScale = W / 960;
+    for (var i = 0; i < sim.units.length; i++) {
+      var u = sim.units[i];
+      var px = prevX[u.id] !== undefined ? prevX[u.id] : u.x;
+      var ix = px + (u.x - px) * alpha;
+      var X = sx(ix);
+      var h = (u.kind === 2 ? 64 : 47) * unitScale;
+      var moving = Math.abs(u.x - px) > 0.5;
+      var phase = nowMs / 90 + u.id * 1.7;
+      if (!moving) phase = u.id * 1.7;
+      var attacking = (u.atkTick !== undefined && sim.tick - u.atkTick <= 3);
+      var fl = flash[u.id] || 0;
+      var facingU = u.player === viewPlayer ? 1 : -1;
+      /* bóng */
+      ctx.fillStyle = 'rgba(0,0,0,.25)';
+      ctx.beginPath(); ctx.ellipse(X, groundY + 3, h * 0.34, 4.5 * unitScale + 2, 0, 0, 7); ctx.fill();
+      if (u.kind === 2) drawHeavy(ctx, X, groundY, h, u.era, u.player, facingU, phase, attacking, fl);
+      else drawFigure(ctx, X, groundY, h, u.era, u.kind, u.player, facingU, phase, attacking, fl);
+      if (u.hp < u.maxHp) drawHpBar(ctx, X, groundY - h - 12 * unitScale, Math.max(26, h * 0.72), u.hp / u.maxHp, u.player);
+      if (fl > 0) flash[u.id] = Math.max(0, fl - 0.12);
+    }
+
+    /* Đạn */
+    var seenProj = {};
+    for (i = 0; i < sim.projectiles.length; i++) {
+      var pr = sim.projectiles[i];
+      seenProj[pr.id] = true;
+      if (projFrom[pr.id] === undefined) projFrom[pr.id] = pr.x;
+      var from = projFrom[pr.id];
+      var total = Math.abs((pr.player === 0 ? BASE_FACE[1] : BASE_FACE[0]) - from) || 1;
+      var prog = Math.min(1, Math.abs(pr.x - from) / Math.max(300, total * 0.6));
+      var arc = Math.sin(prog * Math.PI) * H * 0.07 * (pr.era <= 1 ? 1 : 0.25);
+      var py = groundY - 34 * unitScale - arc;
+      var pxx = sx(pr.x);
+      var dirS = pr.player === viewPlayer ? 1 : -1;
+      ctx.save();
+      if (pr.era === 0) { ctx.fillStyle = '#78716c'; ctx.beginPath(); ctx.arc(pxx, py, 4.4 * unitScale + 1.6, 0, 7); ctx.fill(); }
+      else if (pr.era === 1) {
+        ctx.strokeStyle = '#78350f'; ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.moveTo(pxx - dirS * 13, py + 3); ctx.lineTo(pxx + dirS * 9, py - 2); ctx.stroke();
+        ctx.fillStyle = '#e5e7eb';
+        ctx.beginPath(); ctx.moveTo(pxx + dirS * 13, py - 3); ctx.lineTo(pxx + dirS * 6, py - 6); ctx.lineTo(pxx + dirS * 7, py + 1); ctx.closePath(); ctx.fill();
+      } else if (pr.era === 4) {
+        ctx.strokeStyle = TEAM_COLOR[pr.player]; ctx.lineWidth = 3.4;
+        ctx.shadowColor = TEAM_COLOR[pr.player]; ctx.shadowBlur = 8;
+        ctx.beginPath(); ctx.moveTo(pxx - dirS * 20, py); ctx.lineTo(pxx + dirS * 6, py); ctx.stroke();
+      } else {
+        ctx.strokeStyle = 'rgba(254,240,138,.95)'; ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.moveTo(pxx - dirS * 16, py); ctx.lineTo(pxx, py); ctx.stroke();
+        ctx.fillStyle = '#f8fafc'; ctx.beginPath(); ctx.arc(pxx, py, 2.2, 0, 7); ctx.fill();
+      }
+      ctx.restore();
+    }
+    for (var pid in projFrom) if (!seenProj[pid]) delete projFrom[pid];
+
+    /* Hiệu ứng đòn đặc biệt + tiến hóa (trang trí) */
+    effects = effects.filter(function (e) { return e.t < 1; });
+    for (i = 0; i < effects.length; i++) {
+      var ef = effects[i];
+      ef.t += 0.022;
+      if (ef.type === 'evolve') {
+        var bcx = baseInfo[ef.player].cx;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, 0.8 - ef.t * 0.8);
+        ctx.strokeStyle = '#c084fc'; ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.ellipse(bcx, groundY - 6, 30 + ef.t * 90, 10 + ef.t * 26, 0, 0, 7);
+        ctx.stroke();
+        ctx.restore();
+        continue;
+      }
+      /* Đòn đặc biệt giáng xuống nửa sân của địch */
+      var foeSide = 1 - ef.player;
+      var x0 = foeSide === viewPlayer ? W * 0.04 : W * 0.52;
+      var x1 = foeSide === viewPlayer ? W * 0.48 : W * 0.96;
+      ctx.save();
+      for (var m = 0; m < 26; m++) {
+        var seed = m * 137 + ef.era * 31;
+        var mx = x0 + ((seed * 53) % 1000) / 1000 * (x1 - x0);
+        var fall = (ef.t * 1.6 + (seed % 40) / 90) % 1;
+        var my = fall * groundY;
+        if (ef.era === 0) { /* thiên thạch */
+          ctx.fillStyle = '#78716c';
+          ctx.beginPath(); ctx.arc(mx, my, 5 + (seed % 5), 0, 7); ctx.fill();
+          ctx.strokeStyle = 'rgba(249,115,22,.8)'; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(mx - 8, my - 22); ctx.lineTo(mx, my); ctx.stroke();
+        } else if (ef.era === 1) { /* mưa tên */
+          ctx.strokeStyle = '#78350f'; ctx.lineWidth = 2.4;
+          ctx.beginPath(); ctx.moveTo(mx - 12, my - 26); ctx.lineTo(mx, my); ctx.stroke();
+        } else if (ef.era === 2) { /* đạn pháo + nổ */
+          ctx.fillStyle = '#1f2937';
+          ctx.beginPath(); ctx.arc(mx, my, 4.4, 0, 7); ctx.fill();
+          if (fall > 0.92) {
+            ctx.fillStyle = 'rgba(249,115,22,.85)';
+            ctx.beginPath(); ctx.arc(mx, groundY - 8, 13, 0, 7); ctx.fill();
+          }
+        } else if (ef.era === 3) { /* bom không kích */
+          ctx.fillStyle = '#374151';
+          ctx.save(); ctx.translate(mx, my); ctx.rotate(0.5);
+          rr(ctx, -4, -11, 8, 22, 4); ctx.fill(); ctx.restore();
+          if (fall > 0.92) {
+            ctx.fillStyle = 'rgba(239,68,68,.85)';
+            ctx.beginPath(); ctx.arc(mx, groundY - 10, 17, 0, 7); ctx.fill();
+          }
+        } else { /* mưa laser */
+          ctx.strokeStyle = TEAM_COLOR[ef.player]; ctx.lineWidth = 3;
+          ctx.shadowColor = TEAM_COLOR[ef.player]; ctx.shadowBlur = 9;
+          ctx.beginPath(); ctx.moveTo(mx - 26, my - 90); ctx.lineTo(mx, my); ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+    baseFlash[0] = Math.max(0, baseFlash[0] - 0.06);
+    baseFlash[1] = Math.max(0, baseFlash[1] - 0.06);
+  }
+
+  return { draw: draw, onEvents: onEvents, snapshotPrev: snapshotPrev };
+}
+
+/* ---------------- Ứng dụng ---------------- */
+(function () {
+  var params = new URLSearchParams(location.search);
+  var roomCode = (params.get('room') || '').toUpperCase();
+  var isHost = params.get('host') === '1';
+  var online = !!roomCode;
+  var INPUT_DELAY = 6;          // 6 tick = 300ms
+  var FORFEIT_MS = 15000;
+
+  var $ = function (id) { return document.getElementById(id); };
+  var statusEl = $('status'), roomLine = $('roomLine'), scoreLine = $('scoreLine');
+  var menuPanel = $('menuPanel'), gameWrap = $('gameWrap'), toolbar = $('toolbar');
+  var canvas = $('cv');
+  var renderer = createRenderer(canvas);
+
+  /* Tên hiển thị từ hồ sơ dùng chung */
+  var ANIMALS = ['Chó','Mèo','Rùa','Gà','Vịt','Cá','Khỉ','Hổ','Thỏ','Heo','Bò','Dê','Ngựa','Chim','Ếch','Gấu'];
+  var DESCRIPTORS = ['Đỏ','Xấu','Xanh','Nhanh','Lười','Béo','Dữ','Hiền','Ngầu','Khôn','Lém','Vui','Cao','Lạnh','Tếu','Gầy'];
+  function loadName() {
+    try {
+      var raw = localStorage.getItem('duo-profile');
+      if (raw) { var o = JSON.parse(raw); if (o && o.name) return String(o.name).slice(0, 24); }
+    } catch (e) {}
+    var n = ANIMALS[Math.floor(Math.random() * ANIMALS.length)] + ' ' +
+            DESCRIPTORS[Math.floor(Math.random() * DESCRIPTORS.length)] + ' ' +
+            (1 + Math.floor(Math.random() * 99));
+    try { localStorage.setItem('duo-profile', JSON.stringify({ name: n })); } catch (e) {}
+    return n;
+  }
+  var myName = loadName();
+  var oppName = '';
+
+  function setStatus(main, small) {
+    statusEl.textContent = main;
+    statusEl.className = small ? 'small' : '';
+  }
+
+  /* ----- Trạng thái ván ----- */
+  var sim = null;
+  var myPlayer = 0;
+  var phase = 'menu';           // menu | lobby | playing | over
+  var ai = null, aiLevel = 'normal';
+  var paused = false, speedMul = 1;
+  var spPending = [];           // lệnh của mình chờ áp ở tick kế (đấu máy)
+  var score = { host: 0, guest: 0 };
+  var scoreCounted = false;
+  var endTimer = null;
+
+  /* ----- Lockstep ----- */
+  var peer = null, conn = null, connected = false;
+  var myReady = false, oppReady = false;
+  var localCmds = {}, remoteCmds = {}, remoteThrough = -1;
+  var myHashes = {}, theirHashes = {};
+  var lastMsgAt = 0, lastConfirmAt = 0, stallSince = 0, desynced = false;
+  var pendingSpend = {};        // tick -> vàng đã hứa chi (để khóa nút đúng)
+
+  function issueCommand(cmd) {
+    if (phase !== 'playing' || !sim || sim.winner !== null) return;
+    if (!online) { spPending.push(cmd); return; }
+    var tick = sim.tick + INPUT_DELAY;
+    (localCmds[tick] = localCmds[tick] || []).push(cmd);
+    var cost = commandCost(sim, myPlayer, cmd);
+    if (cost > 0) pendingSpend[tick] = (pendingSpend[tick] || 0) + cost;
+    sendMsg({ type: 'cmd', tick: tick, cmd: cmd });
+  }
+  function commandCost(s, player, cmd) {
+    var p = s.players[player];
+    if (cmd.type === 'spawn') return unitStats(p.era, cmd.kind).cost;
+    if (cmd.type === 'buildTurret') return ERAS[p.era].turret.cost;
+    if (cmd.type === 'buySlot') return p.slots.length < 4 ? SLOT_COST[p.slots.length - 1] : 0;
+    return 0;
+  }
+  function effectiveGold() {
+    if (!sim) return 0;
+    var g = sim.players[myPlayer].gold;
+    for (var t in pendingSpend) if (+t >= sim.tick) g -= pendingSpend[t];
+    return g;
+  }
+
+  function initGame(seed, goldMul) {
+    sim = createSim(seed, { goldMul: goldMul || [1000, 1000] });
+    localCmds = {}; remoteCmds = {}; remoteThrough = -1;
+    myHashes = {}; theirHashes = {}; pendingSpend = {};
+    spPending = []; desynced = false; stallSince = 0;
+    scoreCounted = false;
+    phase = 'playing';
+    lastMsgAt = performance.now();
+    $('lobbyOverlay').classList.add('hidden');
+    $('endOverlay').classList.add('hidden');
+    gameWrap.classList.remove('hidden');
+    toolbar.classList.remove('hidden');
+    menuPanel.classList.add('hidden');
+    renderer.snapshotPrev(sim);
+    updateHud(true);
+  }
+
+  function gameOver(winner, reasonText) {
+    if (phase === 'over') return;
+    phase = 'over';
+    $('stallBanner').classList.add('hidden');
+    var iWon = winner === myPlayer;
+    if (online && !scoreCounted) {
+      scoreCounted = true;
+      if (winner === 0) score.host++; else if (winner === 1) score.guest++;
+      updateScoreLine();
+      if (isHost) sendMsg({ type: 'result', winner: winner, score: score });
+    }
+    var title = winner === 'draw' ? '🤝 Hòa!' : (iWon ? '🏆 Bạn thắng!' : '💀 Bạn thua');
+    if (endTimer) clearTimeout(endTimer);
+    endTimer = setTimeout(function () {
+      $('endTitle').textContent = title;
+      $('endReason').textContent = reasonText || '';
+      $('endScore').textContent = online
+        ? ('Tỉ số — ' + (isHost ? myName : (oppName || 'Chủ phòng')) + ' ' + score.host +
+           ' : ' + score.guest + ' ' + (isHost ? (oppName || 'Khách') : myName))
+        : ('Đấu với máy — độ khó ' + AI_LEVELS[aiLevel].label);
+      $('endWait').classList.add('hidden');
+      $('btnRematch').disabled = false;
+      $('btnRematch').textContent = online ? '🔁 Đấu lại' : '🔁 Chơi lại';
+      $('endOverlay').classList.remove('hidden');
+    }, 900);
+    setStatus(title, reasonText || '');
+  }
+
+  function checkSimEnd() {
+    if (!sim || sim.winner === null || phase !== 'playing') return;
+    var w = sim.winner;
+    var reason = sim.winReason === 'surrender'
+      ? (w === myPlayer ? 'Đối thủ đã đầu hàng.' : 'Bạn đã đầu hàng.')
+      : (w === 'draw' ? 'Cả hai thành cùng sập!' : (w === myPlayer ? 'Thành đối thủ đã sập!' : 'Thành của bạn đã sập!'));
+    gameOver(w, reason);
+  }
+
+  /* ----- Vòng lặp chính ----- */
+  var lastFrame = performance.now(), acc = 0;
+  function frame(now) {
+    requestAnimationFrame(frame);
+    var dt = Math.min(250, now - lastFrame);
+    lastFrame = now;
+    if (sim && phase === 'playing' && !paused && !desynced) {
+      acc += dt * (online ? 1 : speedMul);
+      var steps = 0;
+      while (acc >= 50 && steps < 10) {
+        if (online && sim.tick > remoteThrough) {
+          /* Chưa đủ lệnh của đối thủ cho tick này → đứng chờ (lockstep) */
+          if (!stallSince) stallSince = now;
+          acc = Math.min(acc, 200);
+          break;
+        }
+        stallSince = 0;
+        renderer.snapshotPrev(sim);
+        var cmds;
+        if (online) {
+          cmds = [[], []];
+          cmds[myPlayer] = localCmds[sim.tick] || [];
+          cmds[1 - myPlayer] = remoteCmds[sim.tick] || [];
+          delete localCmds[sim.tick]; delete remoteCmds[sim.tick];
+          delete pendingSpend[sim.tick];
+        } else {
+          var aiCmds = ai ? ai.decide(sim) : [];
+          cmds = [spPending, aiCmds];
+          spPending = [];
+        }
+        var events = stepSim(sim, cmds);
+        renderer.onEvents(events, sim);
+        acc -= 50; steps++;
+        if (online && sim.tick % 100 === 0 && sim.tick > 0) {
+          var h = hashState(sim);
+          myHashes[sim.tick] = h;
+          sendMsg({ type: 'hash', tick: sim.tick, hash: h });
+          if (theirHashes[sim.tick] && theirHashes[sim.tick] !== h) onDesync();
+        }
+        checkSimEnd();
+        if (phase !== 'playing') break;
+      }
+      if (online) {
+        if (now - lastConfirmAt > 150) {
+          lastConfirmAt = now;
+          sendMsg({ type: 'confirm', through: sim.tick + INPUT_DELAY - 1 });
+        }
+        var banner = $('stallBanner');
+        if (stallSince && now - stallSince > 800) {
+          var remain = Math.max(0, Math.ceil((FORFEIT_MS - (now - lastMsgAt)) / 1000));
+          banner.textContent = '⏳ Đang chờ đối thủ… (mất kết nối quá 15 giây sẽ xử thua — còn ' + remain + 's)';
+          banner.classList.remove('hidden');
+        } else {
+          banner.classList.add('hidden');
+        }
+        if (connected && now - lastMsgAt > FORFEIT_MS) {
+          gameOver(myPlayer, 'Đối thủ mất kết nối quá 15 giây — bạn thắng!');
+        }
+      }
+    }
+    if (sim && !gameWrap.classList.contains('hidden')) {
+      renderer.draw(sim, myPlayer, Math.min(1, acc / 50), now);
+      updateHud(false);
+    }
+  }
+  requestAnimationFrame(frame);
+
+  function onDesync() {
+    if (desynced) return;
+    desynced = true;
+    phase = 'over';
+    $('stallBanner').classList.add('hidden');
+    $('endTitle').textContent = '⚠️ Mất đồng bộ';
+    $('endReason').textContent = 'Hai máy tính ra hai trận đánh khác nhau nên ván này bị hủy, không tính tỉ số. Hãy đấu lại ván mới.';
+    $('endScore').textContent = '';
+    $('endWait').classList.add('hidden');
+    $('btnRematch').disabled = false;
+    $('endOverlay').classList.remove('hidden');
+    setStatus('⚠️ Mất đồng bộ — ván đã bị hủy.', '');
+  }
+
+  /* ----- HUD + nút điều khiển ----- */
+  var slotSig = '';
+  function updateHud(force) {
+    if (!sim) return;
+    var p = sim.players[myPlayer], e = sim.players[1 - myPlayer];
+    var gold = effectiveGold();
+    $('hudGold').textContent = gold;
+    $('hudXp').textContent = p.xp;
+    $('hudEra').textContent = '🏛️ ' + ERAS[p.era].name;
+    $('hudBase').textContent = '🏰 ' + Math.max(0, p.baseHp) + '/' + p.baseMax;
+    $('hudOpp').textContent = (online ? (oppName || 'Đối thủ') : 'Máy') + ': ' +
+      ERAS[e.era].name + ' · 🏰 ' + Math.max(0, e.baseHp);
+    for (var k = 0; k < 3; k++) {
+      var st = unitStats(p.era, k);
+      var btn = $('btnUnit' + k);
+      btn.querySelector('.nm').textContent = ['🗡️ ', '🏹 ', '🛡️ '][k] + st.name;
+      btn.querySelector('.cost').textContent = '🪙 ' + st.cost;
+      btn.disabled = phase !== 'playing' || gold < st.cost || p.queue.length >= MAX_QUEUE;
+    }
+    var evBtn = $('btnEvolve');
+    if (p.era >= 4) {
+      evBtn.querySelector('.nm').textContent = '⬆️ Thời kỳ cuối';
+      evBtn.querySelector('.cost').textContent = ERAS[4].name;
+      evBtn.disabled = true;
+    } else {
+      evBtn.querySelector('.nm').textContent = '⬆️ Lên ' + ERAS[p.era + 1].name;
+      evBtn.querySelector('.cost').textContent = '⭐ ' + EVOLVE_XP[p.era] + ' XP';
+      evBtn.disabled = phase !== 'playing' || p.xp < EVOLVE_XP[p.era];
+    }
+    var spBtn = $('btnSpecial');
+    spBtn.querySelector('.nm').textContent = '💥 ' + ERAS[p.era].special.name;
+    var cdLeft = Math.max(0, p.specialReady - sim.tick);
+    spBtn.querySelector('.cost').textContent = cdLeft > 0
+      ? ('Hồi chiêu ' + Math.ceil(cdLeft / TICK_RATE) + 's')
+      : ('Sát thương ' + ERAS[p.era].special.dmg + ' toàn bộ địch');
+    spBtn.disabled = phase !== 'playing' || cdLeft > 0;
+    $('specialCd').style.width = (cdLeft / SPECIAL_CD * 100) + '%';
+    /* Hàng đợi huấn luyện */
+    var q = p.queue.map(function (it, idx) {
+      return unitStats(it.era, it.kind).name + (idx === 0 ? ' (' + Math.ceil(it.left / TICK_RATE) + 's)' : '');
+    });
+    $('queueLine').textContent = q.length ? ('⏳ Đang huấn luyện: ' + q.join(' → ')) : '';
+    /* Ô tháp */
+    var sig = p.slots.map(function (s) { return s ? s.era : -1; }).join(',') + '|' + gold + '|' + p.era + '|' + phase;
+    if (force || sig !== slotSig) {
+      slotSig = sig;
+      var wrap = $('slotChips');
+      wrap.innerHTML = '';
+      p.slots.forEach(function (s, idx) {
+        var chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'slotChip' + (s ? ' filled' : '');
+        if (s) {
+          chip.textContent = '🗼 ' + ERAS[s.era].turret.name;
+          chip.title = 'Bấm hai lần để bán (hoàn ' + Math.floor(ERAS[s.era].turret.cost / 2) + ' vàng)';
+          chip.onclick = function () {
+            if (chip.classList.contains('armed')) {
+              chip.classList.remove('armed');
+              issueCommand({ type: 'sellTurret', slot: idx });
+            } else {
+              chip.classList.add('armed');
+              chip.textContent = 'Bán tháp này?';
+              setTimeout(function () { slotSig = ''; }, 2500);
+            }
+          };
+        } else {
+          var tc = ERAS[p.era].turret;
+          chip.textContent = '➕ ' + tc.name + ' · 🪙' + tc.cost;
+          chip.disabled = phase !== 'playing' || gold < tc.cost;
+          chip.onclick = function () { issueCommand({ type: 'buildTurret', slot: idx }); };
+        }
+        wrap.appendChild(chip);
+      });
+      var buyBtn = $('btnBuySlot');
+      if (p.slots.length >= 4) {
+        buyBtn.textContent = 'Đã đủ 4 ô tháp';
+        buyBtn.disabled = true;
+      } else {
+        var sc = SLOT_COST[p.slots.length - 1];
+        buyBtn.textContent = 'Mở thêm ô tháp · 🪙' + sc;
+        buyBtn.disabled = phase !== 'playing' || gold < sc;
+      }
+    }
+  }
+
+  $('btnUnit0').onclick = function () { issueCommand({ type: 'spawn', kind: 0 }); };
+  $('btnUnit1').onclick = function () { issueCommand({ type: 'spawn', kind: 1 }); };
+  $('btnUnit2').onclick = function () { issueCommand({ type: 'spawn', kind: 2 }); };
+  $('btnEvolve').onclick = function () { issueCommand({ type: 'evolve' }); };
+  $('btnSpecial').onclick = function () { issueCommand({ type: 'special' }); };
+  $('btnBuySlot').onclick = function () { issueCommand({ type: 'buySlot' }); };
+  document.addEventListener('keydown', function (e) {
+    if (phase !== 'playing') return;
+    var tag = (e.target && e.target.tagName) || '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+    if (e.key === '1') issueCommand({ type: 'spawn', kind: 0 });
+    else if (e.key === '2') issueCommand({ type: 'spawn', kind: 1 });
+    else if (e.key === '3') issueCommand({ type: 'spawn', kind: 2 });
+    else if (e.key === 'q' || e.key === 'Q') {
+      var p = sim.players[myPlayer];
+      for (var i = 0; i < p.slots.length; i++) {
+        if (!p.slots[i]) { issueCommand({ type: 'buildTurret', slot: i }); break; }
+      }
+    }
+    else if (e.key === 'w' || e.key === 'W') issueCommand({ type: 'evolve' });
+    else if (e.key === 'e' || e.key === 'E') issueCommand({ type: 'special' });
+  });
+
+  /* Đầu hàng: hai lần bấm */
+  var surrenderArmed = false, surrenderTimer = null;
+  $('btnSurrender').onclick = function () {
+    if (phase !== 'playing') return;
+    if (!surrenderArmed) {
+      surrenderArmed = true;
+      this.textContent = '🏳️ Chắc chắn đầu hàng?';
+      var btn = this;
+      surrenderTimer = setTimeout(function () {
+        surrenderArmed = false;
+        btn.textContent = '🏳️ Đầu hàng';
+      }, 3000);
+      return;
+    }
+    clearTimeout(surrenderTimer);
+    surrenderArmed = false;
+    this.textContent = '🏳️ Đầu hàng';
+    if (online) sendMsg({ type: 'surrender' });
+    gameOver(1 - myPlayer, 'Bạn đã đầu hàng.');
+  };
+
+  /* ----- Đấu với máy ----- */
+  function startAiGame(level) {
+    aiLevel = level;
+    myPlayer = 0;
+    var seed = (Math.random() * 0x7fffffff) >>> 0;
+    ai = createAI(1, level, seed);
+    paused = false; speedMul = 1;
+    $('btnPause').classList.remove('hidden');
+    $('btnSpeed').classList.remove('hidden');
+    $('btnPause').textContent = '⏸️ Tạm dừng';
+    $('btnSpeed').textContent = '⏩ Tốc độ ×1';
+    initGame(seed, [1000, AI_LEVELS[level].goldMul]);
+    setStatus('Đấu với máy — độ khó ' + AI_LEVELS[level].label + '. Phá sập thành của máy để thắng!', '');
+  }
+  $('btnAiEasy').onclick = function () { startAiGame('easy'); };
+  $('btnAiNormal').onclick = function () { startAiGame('normal'); };
+  $('btnAiHard').onclick = function () { startAiGame('hard'); };
+  $('btnPause').onclick = function () {
+    paused = !paused;
+    this.textContent = paused ? '▶️ Tiếp tục' : '⏸️ Tạm dừng';
+  };
+  $('btnSpeed').onclick = function () {
+    speedMul = speedMul === 1 ? 2 : 1;
+    this.textContent = '⏩ Tốc độ ×' + speedMul;
+  };
+  $('btnCreateRoom').onclick = function () {
+    var ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+    var code = 'A';
+    for (var i = 0; i < 5; i++) code += ALPHABET[Math.floor(Math.random() * ALPHABET.length)];
+    location.href = 'xuyen-the-ky.html?room=' + code + '&host=1';
+  };
+  $('btnRematch').onclick = function () {
+    if (!online) { startAiGame(aiLevel); return; }
+    myReady = true;
+    sendMsg({ type: 'ready', ready: true });
+    $('endOverlay').classList.add('hidden');
+    showLobby();
+    maybeStartOnline();
+  };
+
+  /* ----- Online: lobby + lockstep ----- */
+  function sendMsg(obj) {
+    if (!conn) return;
+    try { conn.send(obj); } catch (e) { /* kết nối đã đóng */ }
+  }
+  function updateScoreLine() {
+    if (!online) return;
+    scoreLine.classList.remove('hidden');
+    scoreLine.textContent = 'Tỉ số — ' + (isHost ? myName : (oppName || 'Chủ phòng')) + ' ' + score.host +
+      ' : ' + score.guest + ' ' + (isHost ? (oppName || 'Khách') : myName);
+  }
+  function showLobby() {
+    phase = 'lobby';
+    $('endOverlay').classList.add('hidden');
+    $('lobbyOverlay').classList.remove('hidden');
+    $('lobbyRoom').textContent = 'Phòng ' + roomCode + (isHost ? ' — bạn là chủ phòng' : '');
+    updateLobbyUI();
+  }
+  function updateLobbyUI() {
+    $('lobbyMe').textContent = (myReady ? '✅ ' : '⬜ ') + myName + ' (bạn)';
+    $('lobbyOpp').textContent = connected
+      ? ((oppReady ? '✅ ' : '⬜ ') + (oppName || 'Đối thủ'))
+      : '⏳ Đang chờ đối thủ vào phòng…';
+    $('btnReady').textContent = myReady ? 'Đã sẵn sàng — chờ đối thủ…' : '✅ Sẵn sàng';
+    $('btnReady').disabled = !connected;
+  }
+  $('btnReady').onclick = function () {
+    myReady = !myReady;
+    sendMsg({ type: 'ready', ready: myReady });
+    updateLobbyUI();
+    maybeStartOnline();
+  };
+  function maybeStartOnline() {
+    if (!isHost || !connected || !myReady || !oppReady || phase === 'playing') return;
+    var seed = (Math.random() * 0x7fffffff) >>> 0;
+    sendMsg({ type: 'start', seed: seed, score: score, names: { host: myName, guest: oppName } });
+    myReady = false; oppReady = false;
+    initGame(seed, [1000, 1000]);
+    setStatus('Ván đấu bắt đầu — phá sập thành của ' + (oppName || 'đối thủ') + '!', '');
+  }
+
+  function handleData(data) {
+    if (!data || typeof data.type !== 'string') return;
+    lastMsgAt = performance.now();
+    switch (data.type) {
+      case 'ready':
+        oppReady = !!data.ready;
+        if (phase === 'lobby') updateLobbyUI();
+        maybeStartOnline();
+        break;
+      case 'start':
+        if (isHost) break;
+        score = data.score || score;
+        if (data.names) oppName = data.names.host || oppName;
+        myReady = false; oppReady = false;
+        updateScoreLine();
+        initGame(data.seed >>> 0, [1000, 1000]);
+        setStatus('Ván đấu bắt đầu — phá sập thành của ' + (oppName || 'đối thủ') + '!', '');
+        break;
+      case 'cmd':
+        if (phase !== 'playing') break;
+        (remoteCmds[data.tick] = remoteCmds[data.tick] || []).push(data.cmd);
+        break;
+      case 'confirm':
+        if (typeof data.through === 'number' && data.through > remoteThrough) {
+          remoteThrough = data.through;
+        }
+        break;
+      case 'hash':
+        theirHashes[data.tick] = data.hash;
+        if (myHashes[data.tick] && myHashes[data.tick] !== data.hash) onDesync();
+        break;
+      case 'surrender':
+        if (phase === 'playing') gameOver(myPlayer, 'Đối thủ đã đầu hàng.');
+        break;
+      case 'result':
+        if (!isHost && data.score) { score = data.score; updateScoreLine(); }
+        break;
+      case 'name':
+        oppName = String(data.name || '').slice(0, 24);
+        updateScoreLine();
+        if (phase === 'lobby') updateLobbyUI();
+        break;
+    }
+  }
+
+  function onPeerGone() {
+    connected = false;
+    if (phase === 'lobby') {
+      oppReady = false; oppName = '';
+      setStatus(isHost ? 'Đối thủ đã rời phòng — đang chờ người khác vào…' : 'Chủ phòng đã rời phòng.', '');
+      updateLobbyUI();
+    }
+    /* Đang chơi: bộ đếm im lặng 15 giây trong vòng lặp sẽ xử thua đối thủ */
+  }
+
+  function setupOnline() {
+    myPlayer = isHost ? 0 : 1;
+    roomLine.classList.remove('hidden');
+    $('roomCodeLabel').textContent = roomCode;
+    $('btnCopyInvite').onclick = function () {
+      var url = location.origin + location.pathname + '?room=' + roomCode;
+      var btn = this;
+      function done() { btn.textContent = '✅ Đã sao chép'; setTimeout(function () { btn.textContent = '📋 Sao chép link mời'; }, 2000); }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(done, function () { prompt('Sao chép link mời:', url); });
+      } else prompt('Sao chép link mời:', url);
+    };
+    updateScoreLine();
+    showLobby();
+    setStatus(isHost ? 'Đang chờ đối thủ vào phòng…' : 'Đang kết nối tới phòng…', '');
+
+    if (typeof Peer === 'undefined' || (window.Relay && !window.Relay.configured)) {
+      setStatus('Không kết nối được máy chủ phòng. Hãy tải lại trang.', '');
+      return;
+    }
+    if (isHost) {
+      peer = new Peer('duogames-' + roomCode);
+      peer.on('error', function (err) {
+        if (err && err.type === 'unavailable-id') {
+          setStatus('Phòng này đang có chủ phòng khác. Hãy tạo phòng mới từ trang chủ.', '');
+        }
+      });
+      peer.on('connection', function (c) {
+        if (conn && connected) {
+          /* Đã đủ 2 người: báo ván/phòng đã đầy rồi đóng */
+          var late = c;
+          late.on('open', function () {
+            try { late.send({ type: 'full', phase: phase }); } catch (e) {}
+            setTimeout(function () { try { late.close(); } catch (e) {} }, 400);
+          });
+          return;
+        }
+        conn = c;
+        c.on('data', function (data) {
+          if (data && data.type === 'hello') {
+            oppName = String(data.name || '').slice(0, 24);
+            connected = true;
+            lastMsgAt = performance.now();
+            sendMsg({ type: 'welcome', phase: phase, score: score, names: { host: myName, guest: oppName } });
+            updateScoreLine();
+            if (phase === 'lobby') { updateLobbyUI(); setStatus('Đối thủ đã vào phòng — cả hai bấm Sẵn sàng để bắt đầu.', ''); }
+            return;
+          }
+          handleData(data);
+        });
+        c.on('close', function () { if (conn === c) { conn = null; onPeerGone(); } });
+      });
+    } else {
+      peer = new Peer();
+      peer.on('open', function () {
+        conn = peer.connect('duogames-' + roomCode);
+        conn.on('open', function () {
+          sendMsg({ type: 'hello', name: myName });
+        });
+        conn.on('data', function (data) {
+          if (data && data.type === 'welcome') {
+            connected = true;
+            lastMsgAt = performance.now();
+            score = data.score || score;
+            if (data.names) oppName = data.names.host || '';
+            updateScoreLine();
+            if (data.phase === 'playing') {
+              $('lobbyOverlay').classList.add('hidden');
+              setStatus('Ván đấu trong phòng này đã bắt đầu rồi. Hãy chờ ván sau hoặc tạo phòng mới từ trang chủ.', '');
+              phase = 'over';
+            } else {
+              showLobby();
+              setStatus('Đã vào phòng — cả hai bấm Sẵn sàng để bắt đầu.', '');
+            }
+            return;
+          }
+          if (data && data.type === 'full') {
+            $('lobbyOverlay').classList.add('hidden');
+            setStatus(data.phase === 'playing'
+              ? 'Ván đấu trong phòng này đã bắt đầu rồi. Hãy tạo phòng mới từ trang chủ.'
+              : 'Phòng này đã đủ 2 người. Hãy tạo phòng mới từ trang chủ.', '');
+            phase = 'over';
+            return;
+          }
+          handleData(data);
+        });
+        conn.on('close', function () { onPeerGone(); });
+      });
+      peer.on('error', function (err) {
+        if (err && err.type === 'peer-unavailable') {
+          setStatus('Không tìm thấy phòng ' + roomCode + ' — kiểm tra lại mã hoặc nhờ bạn bè tạo phòng trước.', '');
+        }
+      });
+    }
+  }
+
+  /* ----- Kích thước canvas ----- */
+  function resizeCanvas() {
+    var w = gameWrap.clientWidth || 960;
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(w * 0.42 * dpr);
+  }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  /* ----- Khởi động ----- */
+  if (online) {
+    setupOnline();
+  } else {
+    phase = 'menu';
+    menuPanel.classList.remove('hidden');
+    setStatus('Chọn chế độ chơi:', '');
+  }
+
+  /* Hook kiểm thử (harness) — không ảnh hưởng gameplay */
+  window.XTK_DEBUG = {
+    createSim: createSim, stepSim: stepSim, hashState: hashState,
+    applyCommand: applyCommand, createAI: createAI, AI_LEVELS: AI_LEVELS,
+    ERAS: ERAS, EVOLVE_XP: EVOLVE_XP, BASE_HP: BASE_HP,
+    getSim: function () { return sim; },
+    getPhase: function () { return phase; },
+    hashAt: function (t) { return myHashes[t]; }
+  };
+})();
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('./sw.js').catch(function () {});
+  });
+}
+</script>
+</body>
+</html>
