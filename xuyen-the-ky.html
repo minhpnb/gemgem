@@ -325,7 +325,7 @@ function applyCommand(sim, player, cmd) {
       if (sim.tick < p.specialReady) return false;
       p.specialReady = sim.tick + SPECIAL_CD;
       var dmg = ERAS[p.era].special.dmg;
-      sim.players[1 - player].baseHp -= [12, 22, 36, 54, 80][p.era];
+      /* Đòn đặc biệt chỉ gây sát thương lên lính địch, không bào máu thành */
       for (i = 0; i < sim.units.length; i++) {
         var u = sim.units[i];
         if (u.player !== player && u.hp > 0) { u.hp -= dmg; u.lastHitBy = player; }
@@ -1513,7 +1513,7 @@ function createRenderer(canvas) {
     var cdLeft = Math.max(0, p.specialReady - sim.tick);
     spBtn.querySelector('.cost').textContent = cdLeft > 0
       ? ('Hồi chiêu ' + Math.ceil(cdLeft / TICK_RATE) + 's')
-      : ('Sát thương ' + ERAS[p.era].special.dmg + ' toàn bộ địch');
+      : ('Sát thương ' + ERAS[p.era].special.dmg + ' toàn bộ lính địch');
     spBtn.disabled = phase !== 'playing' || cdLeft > 0;
     $('specialCd').style.width = (cdLeft / SPECIAL_CD * 100) + '%';
     /* Hàng đợi huấn luyện */
