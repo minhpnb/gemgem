@@ -95,7 +95,8 @@
       <button id="btnAiHard" type="button">🤖 Đấu với máy — Khó</button>
       <button id="btnCreateRoom" class="secondary" type="button">🌐 Tạo phòng online 2 người</button>
     </div>
-    <p style="color:#94a3b8;margin:12px 0 0;font-size:.92rem;">Cách chơi: giết lính địch để kiếm <b style="color:#facc15;">vàng</b> và <b style="color:#c084fc;">kinh nghiệm</b>. Vàng mua lính + tháp pháo, kinh nghiệm để tiến hóa qua 5 thời kỳ (Đồ đá → Trung cổ → Thuốc súng → Hiện đại → Tương lai). Mỗi thời kỳ có đòn đặc biệt riêng (tốn kinh nghiệm + hồi chiêu, chỉ sát thương lính địch trên toàn bản đồ). Tháp pháo giá 250 vàng ở mọi thời kỳ. Phím tắt: 1/2/3 mua lính, Q xây tháp, W tiến hóa, E đòn đặc biệt.</p>
+    <p style="color:#94a3b8;margin:12px 0 0;font-size:.92rem;">Độ khó đấu máy: lính hai bên như nhau, khác ở tốc độ ra quyết định và vàng máy nhận — <b>Dễ</b> máy nghĩ chậm (1,6 giây/lượt) và chỉ nhận 72% vàng, <b>Thường</b> ngang bằng (1 giây, 100%), <b>Khó</b> máy nghĩ nhanh gấp đôi (0,5 giây) và nhận 150% vàng.</p>
+    <p style="color:#94a3b8;margin:12px 0 0;font-size:.92rem;">Cách chơi: giết lính địch để kiếm <b style="color:#facc15;">vàng</b> và <b style="color:#c084fc;">kinh nghiệm</b> (mỗi lính địch bị hạ thưởng 60% giá lính + 2 vàng và 70% giá + 3 kinh nghiệm, hiện số bay lên ngay tại chỗ lính ngã). Vàng mua lính + tháp pháo, kinh nghiệm để tiến hóa qua 5 thời kỳ (Đồ đá → Trung cổ → Thuốc súng → Hiện đại → Tương lai). Mỗi thời kỳ có đòn đặc biệt riêng (tốn kinh nghiệm + hồi chiêu, chỉ sát thương lính địch trên toàn bản đồ). Tháp pháo giá 250 vàng ở mọi thời kỳ. Phím tắt: 1/2/3 mua lính, Q xây tháp, W tiến hóa, E đòn đặc biệt.</p>
   </div>
 
   <div id="gameWrap" class="hidden">
@@ -587,14 +588,20 @@ function stepSim(sim, cmds) {
   for (i = 0; i < sim.units.length; i++) {
     u = sim.units[i];
     if (u.hp > 0) { alive.push(u); continue; }
-    sim.events.push({ type: 'death', id: u.id, player: u.player, era: u.era, kind: u.kind, x: u.x });
+    var bounty = null;
     if (u.lastHitBy >= 0 && u.lastHitBy !== u.player) {
       var killer = sim.players[u.lastHitBy];
       var cost = unitStats(u.era, u.kind).cost;
-      killer.gold += Math.floor(bountyGold(cost) * killer.goldMul / 1000);
-      killer.xp += bountyXp(cost);
+      bounty = {
+        killer: u.lastHitBy,
+        gold: Math.floor(bountyGold(cost) * killer.goldMul / 1000),
+        xp: bountyXp(cost)
+      };
+      killer.gold += bounty.gold;
+      killer.xp += bounty.xp;
       killer.kills++;
     }
+    sim.events.push({ type: 'death', id: u.id, player: u.player, era: u.era, kind: u.kind, x: u.x, bounty: bounty });
   }
   sim.units = alive;
 
@@ -1158,6 +1165,7 @@ function createRenderer(canvas) {
   var lastHp = {};
   var corpses = [];     // {x, era, kind, player, t}
   var effects = [];     // {type:'special'|'evolve', player, era, t}
+  var floaters = [];    // {x, killer, gold, xp, t} số thưởng bay lên khi hạ lính địch
   var baseFlash = [0, 0];
   var projFrom = {};    // id đạn -> x lúc xuất hiện (tính cung bay trang trí)
 
@@ -1165,7 +1173,13 @@ function createRenderer(canvas) {
     for (var i = 0; i < events.length; i++) {
       var ev = events[i];
       if (ev.type === 'hit') flash[ev.id] = 1;
-      else if (ev.type === 'death') corpses.push({ x: ev.x, era: ev.era, kind: ev.kind, player: ev.player, t: 0 });
+      else if (ev.type === 'death') {
+        corpses.push({ x: ev.x, era: ev.era, kind: ev.kind, player: ev.player, t: 0 });
+        if (ev.bounty) {
+          floaters.push({ x: ev.x, killer: ev.bounty.killer, gold: ev.bounty.gold, xp: ev.bounty.xp, t: 0 });
+          if (floaters.length > 20) floaters.splice(0, floaters.length - 20);
+        }
+      }
       else if (ev.type === 'special') effects.push({ type: 'special', player: ev.player, era: ev.era, t: 0 });
       else if (ev.type === 'evolve') effects.push({ type: 'evolve', player: ev.player, era: ev.era, t: 0 });
       else if (ev.type === 'baseHit') baseFlash[ev.player] = 1;
@@ -1339,6 +1353,25 @@ function createRenderer(canvas) {
           ctx.beginPath(); ctx.moveTo(mx - 26, my - 90); ctx.lineTo(mx, my); ctx.stroke();
         }
       }
+      ctx.restore();
+    }
+    /* Số thưởng hạ lính: chỉ hiện cho phía được thưởng, bay lên rồi mờ dần */
+    floaters = floaters.filter(function (f) { return f.t < 1; });
+    for (i = 0; i < floaters.length; i++) {
+      var fl2 = floaters[i];
+      fl2.t += 0.016;
+      if (fl2.killer !== viewPlayer) continue;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, 1 - fl2.t * fl2.t);
+      ctx.font = '700 ' + Math.max(12, H * 0.038) + 'px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = 'rgba(2,6,23,.75)';
+      var flText = '+' + fl2.gold + ' 🪙  +' + fl2.xp + ' ⭐';
+      var flY = groundY - 64 * unitScale - fl2.t * 44 * unitScale;
+      ctx.strokeText(flText, sx(fl2.x), flY);
+      ctx.fillStyle = '#fde68a';
+      ctx.fillText(flText, sx(fl2.x), flY);
       ctx.restore();
     }
     baseFlash[0] = Math.max(0, baseFlash[0] - 0.06);
