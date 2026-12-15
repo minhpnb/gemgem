@@ -4,7 +4,7 @@
    online; cache is only the offline fallback). Same-origin assets:
    stale-while-revalidate. Cross-origin traffic (Firebase, dictionary API…)
    is never intercepted. Bump CACHE_VERSION on breaking shell changes. */
-const CACHE_VERSION = 'gemgem-pwa-v21';
+const CACHE_VERSION = 'gemgem-pwa-v22';
 
 const CORE = [
   './',
@@ -21,6 +21,7 @@ const CORE = [
   './phom.html',
   './maybay.html',
   './doan-so.html',
+  './doan-chuoi.html',
   './nhanvat.html',
   './doan-tuong.html',
   './goiy.html',
