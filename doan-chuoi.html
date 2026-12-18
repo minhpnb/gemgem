@@ -90,7 +90,7 @@
 <body>
 <main>
   <h1><a class="logoLink" href="index.html" aria-label="Về trang chủ" title="Về trang chủ"><img class="title-logo" src="logo.svg" alt="gemgem"></a>🔤 Đoán mật mã chữ</h1>
-  <p class="sub">Đầu mỗi ván, hệ thống ngẫu nhiên chọn độ dài chuỗi chẵn từ 4 đến 12 ký tự (4, 6, 8, 10 hoặc 12) — cả hai người chơi dùng chung độ dài đó. Mỗi người bí mật đặt một chuỗi chỉ gồm chữ cái A–Z không dấu (được trùng chữ), rồi cả hai CÙNG đoán chuỗi của đối thủ theo nhịp riêng, không chờ lượt. Trong lịch sử đoán: xanh dương = đúng chữ đúng vị trí, vàng = có chữ này nhưng sai vị trí, mờ = không có chữ này. Đoán trúng thì khóa số lượt; cả hai cùng trúng thì ít lượt hơn thắng, bằng lượt hòa. Có thể bấm 🏳️ Chịu thua nếu thấy quá khó.</p>
+  <p class="sub">Đầu mỗi ván, hệ thống ngẫu nhiên chọn độ dài chuỗi từ 4 đến 12 ký tự — cả hai người chơi dùng chung độ dài đó. Mỗi người bí mật đặt một chuỗi chỉ gồm chữ cái A–Z không dấu (được trùng chữ), rồi cả hai CÙNG đoán chuỗi của đối thủ theo nhịp riêng, không chờ lượt. Trong lịch sử đoán: xanh dương = đúng chữ đúng vị trí, vàng = có chữ này nhưng sai vị trí, mờ = không có chữ này. Đoán trúng thì khóa số lượt; cả hai cùng trúng thì ít lượt hơn thắng, bằng lượt hòa. Có thể bấm 🏳️ Chịu thua nếu thấy quá khó.</p>
 
   <!-- Màn hình thiết lập khi mở trực tiếp không có tham số -->
   <div id="setup" class="panel hidden">
@@ -235,7 +235,7 @@
   'use strict';
 
   var MIN_LEN = 4, MAX_LEN = 12;
-  var codeLen = 6; // độ dài chuỗi của ván hiện tại; host bốc ngẫu nhiên số chẵn 4–12 và công bố trong pub.len
+  var codeLen = 6; // độ dài chuỗi của ván hiện tại; host bốc ngẫu nhiên 4–12 (số nào cũng được, lẻ cũng được) và công bố trong pub.len
 
   var params = new URLSearchParams(location.search);
   var roomCode = (params.get('room') || '').toUpperCase();
@@ -321,7 +321,7 @@
   }
 
   // ---------- Logic thuần: chuỗi chữ & phán quyết ----------
-  function randomLength() { return MIN_LEN + 2 * Math.floor(Math.random() * ((MAX_LEN - MIN_LEN) / 2 + 1)); }
+  function randomLength() { return MIN_LEN + Math.floor(Math.random() * (MAX_LEN - MIN_LEN + 1)); }
   function isValidLength(n) { return typeof n === 'number' && isFinite(n) && Math.floor(n) === n && n >= MIN_LEN && n <= MAX_LEN; }
   // Kiểm tra chuỗi người chơi nhập: đúng độ dài của ván, chỉ chữ cái A-Z
   // không dấu. Chữ thường được chuẩn hóa thành chữ hoa; số/ký hiệu/khoảng
@@ -808,7 +808,7 @@
     renderAll();
   }
   // Cả hai cùng sẵn sàng → bắt đầu giai đoạn đặt chuỗi. Host bốc độ dài
-  // chuỗi của ván (số chẵn 4–12) và công bố cho cả hai máy.
+  // chuỗi của ván (4–12, lẻ cũng được) và công bố cho cả hai máy.
   function maybeStartSetup() {
     if (phase !== 'ready' || !myReady || !oppReady) return;
     stopCountdown();
@@ -817,7 +817,7 @@
       gamesStarted++;
       gameToken = genToken();
       scoreCounted = false;
-      // Host bốc độ dài MỘT lần cho cả ván (số chẵn 4–12, đều nhau) và công bố
+      // Host bốc độ dài MỘT lần cho cả ván (4–12, đều nhau) và công bố
       // trong trạng thái để hai máy luôn dùng cùng một độ dài.
       setCodeLen(randomLength());
       pub = freshPub(codeLen);

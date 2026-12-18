@@ -53,9 +53,9 @@
   .logoLink { display: inline-flex; vertical-align: -6px; line-height: 0; text-decoration: none; cursor: pointer; }
   .logoLink:hover { opacity: .85; }
 
-  /* Ô nhập mã PIN 6 số */
-  .pinRow { display: flex; gap: 8px; justify-content: center; margin: 14px 0; flex-wrap: nowrap; }
-  .pinBox { width: 46px; height: 58px; text-align: center; font-size: 1.7rem; font-weight: 800; padding: 0; border-radius: 10px; border: 2px solid #334155; background: #0f172a; color: #e2e8f0; text-transform: none; }
+  /* Ô nhập mã PIN (độ dài chẵn 4–12 theo ván, ô tự co lại cho vừa) */
+  .pinRow { display: flex; gap: 6px; justify-content: center; margin: 14px 0; flex-wrap: nowrap; }
+  .pinBox { flex: 1 1 0; min-width: 0; max-width: 46px; height: 58px; text-align: center; font-size: 1.7rem; font-weight: 800; padding: 0; border-radius: 10px; border: 2px solid #334155; background: #0f172a; color: #e2e8f0; text-transform: none; }
   .pinBox:focus { border-color: #38bdf8; outline: none; }
   .pinBox:disabled { opacity: .55; }
   #btnSetCode, #btnGuess { font-size: 1.05rem; padding: 11px 22px; }
@@ -64,7 +64,7 @@
   .progBlock { margin-bottom: 12px; }
   .progTitle { font-weight: 600; margin-bottom: 6px; }
   .progressStrip { display: flex; gap: 6px; }
-  .slot { width: 38px; height: 48px; display: flex; align-items: center; justify-content: center; border: 1px solid #334155; border-radius: 8px; background: #0f172a; font-size: 1.3rem; font-weight: 800; color: #64748b; }
+  .slot { flex: 1 1 0; min-width: 0; max-width: 38px; height: 48px; display: flex; align-items: center; justify-content: center; border: 1px solid #334155; border-radius: 8px; background: #0f172a; font-size: 1.3rem; font-weight: 800; color: #64748b; }
   .slot.open { background: #2563eb; border-color: #60a5fa; color: #fff; }
 
   /* Bảng lịch sử đoán */
@@ -73,19 +73,20 @@
   .histCol.mine { border-color: #38bdf8; }
   .histCol h3 { margin: 2px 0 10px; font-size: 1rem; }
   .hrow { display: flex; align-items: center; gap: 5px; margin-bottom: 6px; }
-  .hround { width: 52px; flex: 0 0 52px; color: #94a3b8; font-size: .82rem; }
-  .dcell { width: 34px; height: 42px; display: flex; align-items: center; justify-content: center; border: 1px solid #334155; border-radius: 6px; background: #1e293b; font-weight: 700; font-size: 1.15rem; color: #64748b; }
+  .hround { width: 44px; flex: 0 0 44px; color: #94a3b8; font-size: .82rem; }
+  .dcell { flex: 1 1 0; min-width: 0; max-width: 34px; height: 42px; display: flex; align-items: center; justify-content: center; border: 1px solid #334155; border-radius: 6px; background: #1e293b; font-weight: 700; font-size: 1.15rem; color: #64748b; }
   .dcell.hit { background: #2563eb; border-color: #60a5fa; color: #fff; font-weight: 800; }
   .dcell.mis { background: #f59e0b; border-color: #fbbf24; color: #1c1917; font-weight: 800; }
   .hempty { color: #64748b; font-size: .92rem; }
   #turnLine { font-weight: 700; color: #facc15; margin-bottom: 10px; }
   #myCodePlayLine { letter-spacing: 2px; }
+  .lengthLine { text-align: center; font-weight: 800; color: #facc15; margin: 8px 0; font-size: 1.05rem; }
 </style>
 </head>
 <body>
 <main>
   <h1><a class="logoLink" href="index.html" aria-label="Về trang chủ" title="Về trang chủ"><img class="title-logo" src="logo.svg" alt="gemgem"></a>🔢 Đoán Mã Số</h1>
-  <p class="sub">Mỗi người bí mật đặt một mã 6 số, rồi thay nhau đoán mã của đối thủ. Trong lịch sử đoán: xanh dương = đúng số đúng vị trí, vàng = có số này nhưng sai vị trí, mờ = không có số này. Ai mở đủ 6 số trước là thắng, nhưng người đi sau vẫn còn lượt gỡ hòa trong cùng vòng!</p>
+  <p class="sub">Đầu mỗi ván, hệ thống ngẫu nhiên chọn độ dài mã chẵn từ 4 đến 12 chữ số (4, 6, 8, 10 hoặc 12) — cả hai người chơi dùng chung độ dài đó. Mỗi người bí mật đặt một mã số, rồi thay nhau đoán mã của đối thủ. Trong lịch sử đoán: xanh dương = đúng số đúng vị trí, vàng = có số này nhưng sai vị trí, mờ = không có số này. Ai mở đủ các số trước là thắng, nhưng người đi sau vẫn còn lượt gỡ hòa trong cùng vòng!</p>
 
   <!-- Màn hình thiết lập khi mở trực tiếp không có tham số -->
   <div id="setup" class="panel hidden">
@@ -125,7 +126,8 @@
 
   <!-- Khu vực đặt mã bí mật (chỉ hiện ở giai đoạn đặt mã) -->
   <div id="codePanel" class="panel hidden">
-    <div><strong>🔒 Đặt mã bí mật của bạn</strong> — nhập 6 chữ số (được trùng số, được bắt đầu bằng số 0). Mã này chỉ nằm trên máy của bạn, đối thủ không bao giờ nhìn thấy cho tới khi ván kết thúc.</div>
+    <div id="lengthLine" class="lengthLine"></div>
+    <div><strong>🔒 Đặt mã bí mật của bạn</strong> — <span id="setupLabel">nhập đủ các chữ số</span> (được trùng số, được bắt đầu bằng số 0). Mã này chỉ nằm trên máy của bạn, đối thủ không bao giờ nhìn thấy cho tới khi ván kết thúc.</div>
     <div id="setupPinRow" class="pinRow"></div>
     <div style="text-align:center;">
       <button id="btnSetCode" type="button">🔒 Đặt mã này</button>
@@ -136,6 +138,7 @@
 
   <!-- Khu vực đoán + lịch sử -->
   <div id="playPanel" class="panel hidden">
+    <div id="lengthLinePlay" class="lengthLine"></div>
     <div id="turnLine"></div>
     <div class="progBlock">
       <div class="progTitle" id="progTitleA"></div>
@@ -147,7 +150,7 @@
     </div>
     <div id="myCodePlayLine" class="small" style="margin-bottom:6px;"></div>
     <div id="guessArea">
-      <div><strong>🔍 Đoán mã của đối thủ</strong> — nhập 6 chữ số rồi bấm Đoán:</div>
+      <div><strong>🔍 Đoán mã của đối thủ</strong> — <span id="guessLabel">nhập đủ các chữ số</span> rồi bấm Đoán:</div>
       <div id="guessPinRow" class="pinRow"></div>
       <div style="text-align:center;">
         <button id="btnGuess" type="button">🔍 Đoán</button>
@@ -224,7 +227,8 @@
 (function () {
   'use strict';
 
-  var CODE_LEN = 6;
+  var MIN_LEN = 4, MAX_LEN = 12;
+  var codeLen = 6; // độ dài mã của ván hiện tại; host bốc ngẫu nhiên số chẵn 4–12 và công bố trong pub.len
 
   var params = new URLSearchParams(location.search);
   var roomCode = (params.get('room') || '').toUpperCase();
@@ -238,6 +242,8 @@
   var roomInfoEl = el('roomInfo'), roomCodeText = el('roomCodeText'), btnCopy = el('btnCopy');
   var setupEl = el('setup'), btnRestart = el('btnRestart'), btnChangeName = el('btnChangeName');
   var codePanel = el('codePanel'), setupPinRow = el('setupPinRow'), btnSetCode = el('btnSetCode');
+  var lengthLineEl = el('lengthLine'), lengthLinePlayEl = el('lengthLinePlay');
+  var setupLabelEl = el('setupLabel'), guessLabelEl = el('guessLabel');
   var myCodeLine = el('myCodeLine'), setStatusLine = el('setStatusLine');
   var playPanel = el('playPanel'), turnLineEl = el('turnLine');
   var progTitleA = el('progTitleA'), progA = el('progA'), progTitleB = el('progTitleB'), progB = el('progB');
@@ -308,44 +314,58 @@
   }
 
   // ---------- Logic thuần: mã số & phán quyết ----------
-  function isValidCode(s) { return typeof s === 'string' && /^[0-9]{6}$/.test(s); }
+  function randomLength() { return MIN_LEN + 2 * Math.floor(Math.random() * ((MAX_LEN - MIN_LEN) / 2 + 1)); }
+  // Độ dài hợp lệ trong trạng thái: bất kỳ số nguyên 4–12 (chỉ độ dài MỚI bốc mới là số chẵn;
+  // ván cũ đang chạy với độ dài khác vẫn được chấp nhận).
+  function isValidLength(n) { return typeof n === 'number' && isFinite(n) && Math.floor(n) === n && n >= MIN_LEN && n <= MAX_LEN; }
+  function isValidCode(s, len) {
+    var L = isValidLength(len) ? len : codeLen;
+    return typeof s === 'string' && s.length === L && /^[0-9]+$/.test(s);
+  }
   // Phán quyết theo từng vị trí: '1' = đúng số đúng vị trí, '2' = có số này nhưng sai vị trí, '0' = không có số này.
   // Thuật toán hai lượt (chuẩn): lượt 1 đánh dấu các vị trí khớp đúng và "tiêu thụ" chúng trong mã bí mật;
   // lượt 2 xét các vị trí còn lại từ trái sang phải — chỉ cho '2' khi số đó còn một lượt xuất hiện
   // chưa bị tiêu thụ trong mã bí mật (mỗi '2' tiêu thụ một lượt xuất hiện).
   // Mã bí mật KHÔNG bao giờ rời máy của chủ mã — chỉ chuỗi phán quyết này là công khai.
   function computeMatch(secret, guess) {
-    var res = ['0', '0', '0', '0', '0', '0'];
+    var L = secret.length;
+    var res = [];
+    for (var k = 0; k < L; k++) res.push('0');
     var rest = {}; // số -> số lần còn chưa tiêu thụ ở các vị trí không khớp đúng
     var i, d;
-    for (i = 0; i < CODE_LEN; i++) {
+    for (i = 0; i < L; i++) {
       if (secret.charAt(i) === guess.charAt(i)) res[i] = '1';
       else { d = secret.charAt(i); rest[d] = (rest[d] || 0) + 1; }
     }
-    for (i = 0; i < CODE_LEN; i++) {
+    for (i = 0; i < L; i++) {
       if (res[i] === '1') continue;
       d = guess.charAt(i);
       if (rest[d] > 0) { res[i] = '2'; rest[d]--; }
     }
     return res.join('');
   }
-  function isValidMatch(m) { return typeof m === 'string' && /^[012]{6}$/.test(m); }
+  function isValidMatch(m, len) {
+    var L = isValidLength(len) ? len : codeLen;
+    return typeof m === 'string' && m.length === L && /^[012]+$/.test(m);
+  }
   // Dải tiến độ: từ lịch sử đoán của một người, suy ra các số của đối thủ đã mở được.
-  function deriveProgress(entries) {
-    var res = [null, null, null, null, null, null];
+  function deriveProgress(entries, len) {
+    var L = isValidLength(len) ? len : codeLen;
+    var res = [];
+    for (var k = 0; k < L; k++) res.push(null);
     (entries || []).forEach(function (e) {
-      for (var i = 0; i < CODE_LEN; i++) {
+      for (var i = 0; i < L; i++) {
         if (e.m.charAt(i) === '1') res[i] = e.g.charAt(i);
       }
     });
     return res;
   }
 
-  // ---------- Ô nhập PIN 6 số ----------
-  function buildPinRow(container) {
+  // ---------- Ô nhập PIN (độ dài thay đổi theo ván) ----------
+  function buildPinRow(container, len) {
     container.innerHTML = '';
     var inputs = [];
-    for (var i = 0; i < CODE_LEN; i++) {
+    for (var i = 0; i < len; i++) {
       (function (idx) {
         var inp = document.createElement('input');
         inp.type = 'text';
@@ -357,7 +377,7 @@
         inp.addEventListener('input', function () {
           var v = inp.value.replace(/[^0-9]/g, '');
           inp.value = v.slice(-1);
-          if (inp.value && idx < CODE_LEN - 1) inputs[idx + 1].focus();
+          if (inp.value && idx < len - 1) inputs[idx + 1].focus();
         });
         inp.addEventListener('keydown', function (ev) {
           if (ev.key === 'Backspace' && !inp.value && idx > 0) inputs[idx - 1].focus();
@@ -369,11 +389,11 @@
         inp.addEventListener('paste', function (ev) {
           var text = '';
           try { text = (ev.clipboardData || window.clipboardData).getData('text'); } catch (e) { /* bỏ qua */ }
-          var digits = String(text || '').replace(/[^0-9]/g, '').slice(0, CODE_LEN);
+          var digits = String(text || '').replace(/[^0-9]/g, '').slice(0, len);
           if (digits) {
             setPin(inputs, digits);
             if (ev.preventDefault) ev.preventDefault();
-            var nxt = Math.min(digits.length, CODE_LEN - 1);
+            var nxt = Math.min(digits.length, len - 1);
             inputs[nxt].focus();
           }
         });
@@ -387,12 +407,27 @@
     return inputs.map(function (i) { return i.value || ''; }).join('');
   }
   function setPin(inputs, code) {
-    for (var i = 0; i < CODE_LEN; i++) inputs[i].value = code && code.charAt(i) ? code.charAt(i) : '';
+    for (var i = 0; i < inputs.length; i++) inputs[i].value = code && code.charAt(i) ? code.charAt(i) : '';
   }
   function clearPin(inputs) { setPin(inputs, ''); }
   function setPinEnabled(inputs, en) { inputs.forEach(function (i) { i.disabled = !en; }); }
-  var setupPinInputs = buildPinRow(setupPinRow);
-  var guessPinInputs = buildPinRow(guessPinRow);
+  var setupPinInputs = buildPinRow(setupPinRow, codeLen);
+  var guessPinInputs = buildPinRow(guessPinRow, codeLen);
+  // Đổi độ dài ván: dựng lại hai hàng ô nhập đúng số ô của ván này.
+  function setCodeLen(n) {
+    if (!isValidLength(n)) return;
+    codeLen = n;
+    setupPinInputs = buildPinRow(setupPinRow, codeLen);
+    guessPinInputs = buildPinRow(guessPinRow, codeLen);
+    updateLengthUI();
+  }
+  function lengthText() { return '🎲 Độ dài mã ván này: ' + codeLen + ' chữ số (cả hai người chơi cùng độ dài)'; }
+  function updateLengthUI() {
+    lengthLineEl.textContent = lengthText();
+    lengthLinePlayEl.textContent = lengthText();
+    setupLabelEl.textContent = 'nhập ' + codeLen + ' chữ số';
+    guessLabelEl.textContent = 'nhập ' + codeLen + ' chữ số';
+  }
 
   // ---------- Trạng thái ván (online) ----------
   // phase: 'waiting' (sảnh) | 'ready' (popup sẵn sàng) | 'setup' (đặt mã) | 'guessing' (đoán)
@@ -432,8 +467,9 @@
     for (var i = 0; i < 10; i++) t += chars.charAt(Math.floor(Math.random() * chars.length));
     return t;
   }
-  function freshPub(first) {
+  function freshPub(first, len) {
     return {
+      len: isValidLength(len) ? len : codeLen,
       phase: 'setup',
       setReady: { host: false, guest: false },
       first: first, turn: first, round: 1, firstCompleted: false,
@@ -445,15 +481,17 @@
   // (bài học từ phỏm) nên history rỗng có thể biến mất — luôn dựng lại đủ trường.
   function normalizeState(s) {
     if (!s || typeof s !== 'object') return null;
+    var len = isValidLength(s.len) ? s.len : 6; // trạng thái cũ không có len → mặc định 6 như trước
     function normHist(a) {
       if (!Array.isArray(a)) return [];
       var out = [];
       a.forEach(function (e) {
-        if (e && typeof e.g === 'string' && typeof e.m === 'string') out.push({ g: e.g, m: e.m });
+        if (e && isValidCode(e.g, len) && isValidMatch(e.m, len)) out.push({ g: e.g, m: e.m });
       });
       return out;
     }
     return {
+      len: len,
       phase: (s.phase === 'guessing' || s.phase === 'over') ? s.phase : 'setup',
       setReady: { host: !!(s.setReady && s.setReady.host), guest: !!(s.setReady && s.setReady.guest) },
       first: s.first === 'guest' ? 'guest' : 'host',
@@ -464,7 +502,7 @@
       winner: (s.winner === 'host' || s.winner === 'guest' || s.winner === 'draw') ? s.winner : null,
       reason: s.reason || null,
       secrets: (s.secrets && typeof s.secrets === 'object')
-        ? { host: s.secrets.host || null, guest: s.secrets.guest || null } : null
+        ? { host: isValidCode(s.secrets.host, len) ? s.secrets.host : null, guest: isValidCode(s.secrets.guest, len) ? s.secrets.guest : null } : null
     };
   }
 
@@ -514,7 +552,7 @@
       lab.className = 'hround';
       lab.textContent = 'Vòng ' + (idx + 1);
       row.appendChild(lab);
-      for (var i = 0; i < CODE_LEN; i++) {
+      for (var i = 0; i < codeLen; i++) {
         var c = document.createElement('div');
         c.className = 'dcell' + (en.m.charAt(i) === '1' ? ' hit' : (en.m.charAt(i) === '2' ? ' mis' : ''));
         c.textContent = en.g.charAt(i);
@@ -584,6 +622,7 @@
 
   // ---------- Vẽ toàn bộ theo trạng thái ----------
   function renderAll() {
+    updateLengthUI();
     FavDot.set(online && !isSpectator && !!pub && pub.phase === 'guessing' && pub.turn === myRole() && !pendingGuess && !gameOver);
     updateScoreUI();
     if (isLocal) { renderLocal(); syncEndPopup(); return; }
@@ -647,7 +686,7 @@
       return;
     }
     if (phase === 'setup') {
-      if (!mySetDone) setStatus('🔒 Hãy đặt mã bí mật của bạn', 'Nhập 6 chữ số vào các ô bên dưới rồi bấm "Đặt mã này". Mã chỉ nằm trên máy của bạn.');
+      if (!mySetDone) setStatus('🔒 Hãy đặt mã bí mật của bạn', 'Nhập ' + codeLen + ' chữ số vào các ô bên dưới rồi bấm "Đặt mã này". Mã chỉ nằm trên máy của bạn.');
       else setStatus('✅ Bạn đã đặt mã xong!', 'Chờ ' + dispOpp() + ' đặt mã xong là bắt đầu đoán.');
       return;
     }
@@ -656,7 +695,7 @@
         if (pub.turn === myRole()) setStatus('⚠️ ' + dispOpp() + ' đã đoán trúng mã của bạn!', 'Đây là lượt gỡ hòa của bạn ở vòng ' + pub.round + ' — đoán trúng thì hòa, đoán trượt là thua ván này.');
         else setStatus('🎉 Bạn đã đoán trúng mã của ' + dispOpp() + '!', 'Chờ ' + dispOpp() + ' đoán lượt gỡ hòa ở vòng ' + pub.round + '…');
       } else if (pub.turn === myRole()) {
-        setStatus('🔍 Lượt của bạn — đoán mã của ' + dispOpp(), 'Nhập 6 chữ số rồi bấm Đoán. Xanh dương = đúng số đúng vị trí, vàng = có số này nhưng sai vị trí. Vòng ' + pub.round + '.');
+        setStatus('🔍 Lượt của bạn — đoán mã của ' + dispOpp(), 'Nhập ' + codeLen + ' chữ số rồi bấm Đoán. Xanh dương = đúng số đúng vị trí, vàng = có số này nhưng sai vị trí. Vòng ' + pub.round + '.');
       } else {
         setStatus('Chờ ' + dispOpp() + ' đoán…', dispOpp() + ' đang đoán mã của bạn. Vòng ' + pub.round + '.');
       }
@@ -717,8 +756,9 @@
     setStatus('Cả hai người chơi đã vào phòng!', 'Bấm "Sẵn sàng" trong cửa sổ đếm ngược để bắt đầu ván đấu.');
     renderAll();
   }
-  // Cả hai cùng sẵn sàng → bắt đầu giai đoạn đặt mã. Host quyết định người đoán trước:
-  // ván đầu của trận bốc thăm, các ván sau luân phiên.
+  // Cả hai cùng sẵn sàng → bắt đầu giai đoạn đặt mã. Host bốc độ dài mã của
+  // ván (số chẵn 4–12) và quyết định người đoán trước: ván đầu bốc thăm,
+  // các ván sau luân phiên.
   function maybeStartSetup() {
     if (phase !== 'ready' || !myReady || !oppReady) return;
     stopCountdown();
@@ -729,7 +769,10 @@
       gamesStarted++;
       gameToken = genToken();
       scoreCounted = false;
-      pub = freshPub(firstRole);
+      // Host bốc độ dài MỘT lần cho cả ván (số chẵn 4–12, đều nhau) và công bố
+      // trong trạng thái để hai máy luôn dùng cùng một độ dài.
+      setCodeLen(randomLength());
+      pub = freshPub(firstRole, codeLen);
       matchActive = true;
       mySecret = null; mySetDone = false; secretSent = false; pendingGuess = null;
       guestEndSecret = null;
@@ -738,7 +781,7 @@
       var msg = { type: 'setup', state: pub, token: gameToken, score: score, names: namesPayload() };
       sendMsg(msg);
       broadcastToSpectators(msg);
-      setStatus('Cả hai đã sẵn sàng! Hãy đặt mã bí mật.', '');
+      setStatus('Cả hai đã sẵn sàng! Hãy đặt mã bí mật.', lengthText() + '.');
     }
     renderAll();
   }
@@ -752,11 +795,10 @@
   });
 
   // ---------- Đặt mã & đoán (online) ----------
-  function confirmSetup() {
-    var code = getPin(setupPinInputs);
+  function confirmSetup(raw) {
+    var code = typeof raw === 'string' ? raw : getPin(setupPinInputs);
     if (!isValidCode(code)) {
-      if (isLocal) setStatus('⚠️ Mã phải gồm đúng 6 chữ số.', 'Hãy nhập đủ 6 ô số rồi bấm "Đặt mã này".');
-      else setStatus('⚠️ Mã phải gồm đúng 6 chữ số.', 'Hãy nhập đủ 6 ô số rồi bấm "Đặt mã này".');
+      setStatus('⚠️ Mã phải gồm đúng ' + codeLen + ' chữ số.', 'Hãy nhập đủ ' + codeLen + ' ô số rồi bấm "Đặt mã này".');
       return;
     }
     if (isLocal) { localConfirmSetup(code); return; }
@@ -785,10 +827,10 @@
       pub.turn = pub.first;
     }
   }
-  function submitGuess() {
-    var code = getPin(guessPinInputs);
+  function submitGuess(raw) {
+    var code = typeof raw === 'string' ? raw : getPin(guessPinInputs);
     if (!isValidCode(code)) {
-      guessHint.textContent = 'Hãy nhập đủ 6 chữ số.';
+      guessHint.textContent = 'Hãy nhập đủ ' + codeLen + ' chữ số.';
       return;
     }
     guessHint.textContent = '';
@@ -807,7 +849,7 @@
   // vẫn được đoán nốt lượt của vòng đó (trúng → hòa, trượt → thua).
   function applyGuess(role, guess, match) {
     pub.history[role].push({ g: guess, m: match });
-    var complete = match === '111111';
+    var complete = match.length === codeLen && /^1+$/.test(match);
     var first = pub.first, second = otherRole(first);
     if (role === first) {
       if (complete) pub.firstCompleted = true;
@@ -1089,6 +1131,7 @@
       gameToken = data.token || gameToken;
       pub = normalizeState(data.state);
       if (!pub) return;
+      setCodeLen(pub.len); // độ dài host đã bốc — hai máy dùng chung
       specReady = { host: false, guest: false };
       if (isSpectator) {
         spectatorStatus();
@@ -1098,7 +1141,7 @@
         gameOver = false;
         stopCountdown();
         readyOverlay.classList.add('hidden');
-        setStatus('Cả hai đã sẵn sàng! Hãy đặt mã bí mật.', '');
+        setStatus('Cả hai đã sẵn sàng! Hãy đặt mã bí mật.', lengthText() + '.');
       }
       updateScoreUI();
       renderAll();
@@ -1109,6 +1152,7 @@
       if (data.score) score = { host: data.score.host | 0, guest: data.score.guest | 0, draws: data.score.draws | 0 };
       var myHistBefore = pub ? pub.history[myRole()].length : 0;
       pub = st;
+      if (pub.len !== codeLen) setCodeLen(pub.len);
       if (pub.phase === 'setup' || pub.phase === 'guessing') phase = pub.phase;
       if (pub.phase === 'over') {
         gameOver = true;
@@ -1147,7 +1191,7 @@
         applyGuess('guest', data.guess, computeMatch(mySecret, data.guess));
       } else {
         // Host đoán mã của khách: khách tính phán quyết rồi gửi về cho host áp dụng.
-        // Host chỉ kiểm tra được ĐÚNG ĐỊNH DẠNG phán quyết (6 ký tự 0/1) — không có
+        // Host chỉ kiểm tra được ĐÚNG ĐỊNH DẠNG phán quyết (đúng độ dài ván, chỉ 0/1/2) — không có
         // cơ chế chống gian lận, đúng tinh thần các game gemgem khác.
         if (pub.turn !== 'host') return;
         sendMsg({ type: 'verdict', guess: data.guess, match: computeMatch(mySecret, data.guess) });
@@ -1197,6 +1241,7 @@
       if (data.ready.inReady) phase = 'ready'; else if (!pub) phase = 'waiting';
     }
     pub = data.state ? normalizeState(data.state) : null;
+    if (pub && pub.len !== codeLen) setCodeLen(pub.len);
     if (pub && pub.phase === 'over') gameOver = true;
     updateScoreUI();
     spectatorStatus();
@@ -1338,7 +1383,10 @@
   function freshLocal() {
     var first = localGamesStarted === 0 ? (Math.random() < 0.5 ? 0 : 1) : (1 - lastLocalFirst);
     lastLocalFirst = first;
+    var len = randomLength(); // bốc MỘT lần cho cả ván (số chẵn 4–12), hai người cùng độ dài
+    setCodeLen(len);
     return {
+      len: len,
       secrets: [null, null], setupFor: 0, phase: 'cover',
       first: first, turn: first, round: 1, firstCompleted: false,
       history: [[], []], winner: null, reason: null,
@@ -1348,7 +1396,7 @@
   function showCover(player) {
     coverNext = { player: player };
     coverTitleEl.textContent = 'Đưa máy cho Người chơi ' + (player + 1);
-    coverTextEl.textContent = 'Người chơi ' + (player + 1) + ' sẽ đặt mã bí mật 6 số của mình. Người kia đừng nhìn nhé!';
+    coverTextEl.textContent = lengthText() + '. Người chơi ' + (player + 1) + ' sẽ đặt mã bí mật ' + codeLen + ' số của mình. Người kia đừng nhìn nhé!';
     btnCover.textContent = 'Tôi là Người chơi ' + (player + 1) + ' — đặt mã';
     coverOverlay.classList.remove('hidden');
   }
@@ -1373,7 +1421,7 @@
     var atk = L.turn, def = 1 - atk;
     var match = computeMatch(L.secrets[def], code);
     L.history[atk].push({ g: code, m: match });
-    var complete = match === '111111';
+    var complete = match.length === codeLen && /^1+$/.test(match);
     var first = L.first, second = 1 - first;
     if (atk === first) {
       if (complete) L.firstCompleted = true;
@@ -1433,7 +1481,7 @@
         if (L.firstCompleted) {
           if (L.turn === (1 - L.first)) setStatus('⚠️ Người chơi ' + (L.first + 1) + ' đã đoán trúng!', 'Đây là lượt gỡ hòa của Người chơi ' + (L.turn + 1) + ' ở vòng ' + L.round + ' — đoán trúng thì hòa, trượt là thua.');
         } else {
-          setStatus('🔍 Lượt của Người chơi ' + (L.turn + 1) + ' — đoán mã của Người chơi ' + (2 - L.turn), 'Nhập 6 chữ số rồi bấm Đoán. Vòng ' + L.round + '.');
+          setStatus('🔍 Lượt của Người chơi ' + (L.turn + 1) + ' — đoán mã của Người chơi ' + (2 - L.turn), 'Nhập ' + codeLen + ' chữ số rồi bấm Đoán. Vòng ' + L.round + '.');
         }
       }
     }
@@ -1459,7 +1507,7 @@
     if (!L || !coverNext) return;
     L.phase = 'setup';
     renderAll();
-    setStatus('Người chơi ' + (coverNext.player + 1) + ' đặt mã bí mật', 'Nhập 6 chữ số rồi bấm "🔒 Đặt mã này", sau đó chuyền máy cho người kia.');
+    setStatus('Người chơi ' + (coverNext.player + 1) + ' đặt mã bí mật', 'Nhập ' + codeLen + ' chữ số rồi bấm "🔒 Đặt mã này", sau đó chuyền máy cho người kia.');
   });
 
   // ---------- Nút bấm chung ----------
@@ -1532,12 +1580,14 @@
         endVisible: !endOverlay.classList.contains('hidden'),
         endTitle: endTitleEl.textContent, endSecrets: endSecretsEl.textContent,
         status: statusEl.textContent,
+        codeLen: codeLen, lengthText: lengthLineEl.textContent, lengthTextPlay: lengthLinePlayEl.textContent,
+        setupPinCount: setupPinInputs.length, guessPinCount: guessPinInputs.length,
         secretSet: !!mySecret, mySetDone: mySetDone, pendingGuess: !!pendingGuess,
         pub: pub ? JSON.parse(JSON.stringify(pub)) : null,
         gameToken: gameToken,
         score: { host: score.host, guest: score.guest, draws: score.draws },
         local: (isLocal && L) ? {
-          phase: L.phase, setupFor: L.setupFor, first: L.first, turn: L.turn, round: L.round,
+          len: L.len, phase: L.phase, setupFor: L.setupFor, first: L.first, turn: L.turn, round: L.round,
           firstCompleted: L.firstCompleted, winner: L.winner, reason: L.reason,
           secrets: L.secrets.slice(), history: JSON.parse(JSON.stringify(L.history)),
           score: L.score.slice(),
@@ -1547,9 +1597,14 @@
     },
     computeMatch: computeMatch,
     deriveProgress: deriveProgress,
+    randomLength: randomLength,
+    isValidLength: isValidLength,
+    isValidCode: isValidCode,
+    isValidMatch: isValidMatch,
+    normalizeState: normalizeState,
     ready: function () { btnReady.click(); },
-    setCode: function (code) { setPin(setupPinInputs, code); confirmSetup(); },
-    guess: function (code) { setPin(guessPinInputs, code); submitGuess(); },
+    setCode: function (code) { confirmSetup(code); },
+    guess: function (code) { submitGuess(code); },
     cover: function () { btnCover.click(); },
     rematch: function () { btnEndRematch.click(); },
     restart: function () { btnRestart.click(); }
