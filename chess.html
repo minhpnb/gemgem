@@ -786,7 +786,7 @@ btnResign.addEventListener('click', () => {
 document.getElementById('btnCopy').addEventListener('click', async () => {
   const inp = document.getElementById('inviteLink');
   try { await navigator.clipboard.writeText(inp.value); }
-  catch (e) { inp.select(); document.execCommand('copy'); }
+  catch (e) { inp.select(); if (!document.execCommand('copy')) window.prompt('Sao chép link mời:', inp.value); }
   const b = document.getElementById('btnCopy');
   b.textContent = 'Đã chép ✓';
   setTimeout(() => { b.textContent = 'Sao chép link mời'; }, 1800);

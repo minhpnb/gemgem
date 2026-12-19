@@ -136,6 +136,7 @@
     <div class="modal">
       <h2>⚔️ Xuyên Thế Kỷ</h2>
       <div id="lobbyRoom" style="color:#94a3b8;"></div>
+      <div style="margin:8px 0;">Mã phòng: <span class="roomcode" id="lobbyRoomCode"></span> <button class="secondary" id="btnLobbyCopyInvite" type="button" style="margin-left:8px;">📋 Sao chép link mời</button></div>
       <div class="ready-lines">
         <div id="lobbyMe"></div>
         <div id="lobbyOpp"></div>
@@ -1925,14 +1926,17 @@ function createRenderer(canvas) {
     myPlayer = isHost ? 0 : 1;
     roomLine.classList.remove('hidden');
     $('roomCodeLabel').textContent = roomCode;
-    $('btnCopyInvite').onclick = function () {
+    $('lobbyRoomCode').textContent = roomCode;
+    function copyInvite() {
       var url = location.origin + location.pathname + '?room=' + roomCode;
       var btn = this;
       function done() { btn.textContent = '✅ Đã sao chép'; setTimeout(function () { btn.textContent = '📋 Sao chép link mời'; }, 2000); }
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(url).then(done, function () { prompt('Sao chép link mời:', url); });
       } else prompt('Sao chép link mời:', url);
-    };
+    }
+    $('btnCopyInvite').onclick = copyInvite;
+    $('btnLobbyCopyInvite').onclick = copyInvite;
     updateScoreLine();
     showLobby();
     setStatus(isHost ? 'Đang chờ đối thủ vào phòng…' : 'Đang kết nối tới phòng…', '');

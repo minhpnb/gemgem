@@ -582,8 +582,8 @@ resignBtn.addEventListener('click', function(){
 copyBtn.addEventListener('click', function(){
   var link = shareLink();
   if(navigator.clipboard && navigator.clipboard.writeText){
-    navigator.clipboard.writeText(link).then(function(){ copyBtn.textContent='Đã sao chép ✓'; setTimeout(function(){ copyBtn.textContent='Sao chép link mời'; },2000); });
-  }
+    navigator.clipboard.writeText(link).then(function(){ copyBtn.textContent='Đã sao chép ✓'; setTimeout(function(){ copyBtn.textContent='Sao chép link mời'; },2000); }, function(){ window.prompt('Sao chép link mời:', link); });
+  } else window.prompt('Sao chép link mời:', link);
 });
 function shareLink(){
   var u=new URL(location.href);
@@ -1059,8 +1059,8 @@ function initOnline(){
   roomInfoEl.innerHTML = 'Mã phòng: <b>'+escapeHtml(roomCode)+'</b>';
   resignBtn.style.display='';
   if(typeof Peer==='undefined' || (window.Relay && !Relay.configured)){ setStatus('⚠️ Chưa cấu hình máy chủ trung chuyển (Firebase) — trang chưa thể chơi online. Cần điền cấu hình Firebase vào relay.js trước.'); return; }
+  copyBtn.style.display='';
   if(isHost){
-    copyBtn.style.display='';
     registerHost();
   } else {
     peer=new Peer();

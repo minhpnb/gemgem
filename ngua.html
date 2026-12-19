@@ -1599,8 +1599,7 @@
       registerHost();
       renderAll();
     } else {
-      shareText.textContent = 'Bạn đang vào phòng với tư cách khách.';
-      btnCopy.classList.add('hidden');
+      shareText.textContent = 'Gửi link mời này cho bạn bè:';
       setStatus('Đang kết nối tới phòng…', 'Vui lòng chờ chủ phòng sẵn sàng.');
       peer = new Peer();
       peer.on('open', function () { connectToHost(); });
