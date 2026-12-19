@@ -81,6 +81,20 @@
   #raiseRow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; margin-top: 6px; }
   #raiseSlider { flex: 1 1 180px; max-width: 320px; accent-color: #facc15; }
   #raiseAmt { width: 110px; text-align: center; font-weight: 800; }
+  /* Trong phòng: thu gọn để bàn + thanh hành động vừa một màn hình */
+  #actionBar { position: sticky; bottom: 8px; z-index: 40; box-shadow: 0 8px 24px rgba(0,0,0,.5); }
+  @media (min-width: 641px) {
+    main:has(> #roomInfo:not(.hidden)) { padding-top: 12px; }
+    main:has(> #roomInfo:not(.hidden)) h1 { font-size: 1.25rem; }
+    main:has(> #roomInfo:not(.hidden)) .sub { display: none; }
+    main:has(> #roomInfo:not(.hidden)) .panel { padding: 10px 14px; margin-bottom: 8px; }
+    main:has(> #roomInfo:not(.hidden)) #roomInfo,
+    main:has(> #roomInfo:not(.hidden)) #statusPanel { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
+    main:has(> #roomInfo:not(.hidden)) #shareText { display: none; }
+    main:has(> #roomInfo:not(.hidden)) #roomInfo .toolbar,
+    main:has(> #roomInfo:not(.hidden)) #statusPanel .toolbar { margin: 0; }
+    main:has(> #roomInfo:not(.hidden)) #tableWrap { width: min(100%, 820px, calc((100dvh - 400px) * 1.6)); min-height: 360px; }
+  }
   @media (max-width: 640px) {
     main { padding: 14px 8px 40px; }
     #tableWrap { min-height: 470px; aspect-ratio: auto; height: 500px; }
@@ -112,7 +126,7 @@
     <div class="toolbar"><button id="btnCopy" type="button">Sao chép link mời</button></div>
   </div>
 
-  <div class="panel">
+  <div class="panel" id="statusPanel">
     <div id="status">Đang khởi tạo…</div>
     <div id="statusSub" class="small"></div>
     <div class="toolbar">
