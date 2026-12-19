@@ -213,6 +213,14 @@
   </div>
 
   <div class="card">
+    <h2>🃏 Poker</h2>
+    <p>Texas Hold'em No Limit 2–6 người: mỗi người 1.000 chip, blind tăng dần, chip giữ qua từng ván — hết chip bị loại, người cuối cùng còn chip thắng cả giải. Mất kết nối vào lại đúng ghế bằng token.</p>
+    <div class="row">
+      <button class="btn-primary" onclick="createRoom('K','poker.html')">Tạo phòng</button>
+    </div>
+  </div>
+
+  <div class="card">
     <h2>✈️ Máy bay giấy</h2>
     <p>Chơi một mình: lượn máy bay giấy qua hẻm núi ngoằn ngoèo, nhặt đá quý dọc đường — bay càng xa điểm càng cao.</p>
     <div class="row">
@@ -222,7 +230,7 @@
 
   <div class="card">
     <h2>🔑 Vào phòng bằng mã</h2>
-    <p>Nhận được mã phòng từ bạn bè? Nhập vào đây (mã bắt đầu bằng V = cờ vua, T = cờ tướng, C = cờ caro, N = cờ cá ngựa, B = bắn tàu, X = xì dách, W = nối chữ, Q = ô ăn quan, P = phỏm, S = đoán mã số, M = đoán mật mã chữ, D = đoán nhân vật, G = đoán nhân vật qua gợi ý, L = đoán tướng, A = xuyên thế kỷ).</p>
+    <p>Nhận được mã phòng từ bạn bè? Nhập vào đây (mã bắt đầu bằng V = cờ vua, T = cờ tướng, C = cờ caro, N = cờ cá ngựa, B = bắn tàu, X = xì dách, W = nối chữ, Q = ô ăn quan, P = phỏm, S = đoán mã số, M = đoán mật mã chữ, D = đoán nhân vật, G = đoán nhân vật qua gợi ý, L = đoán tướng, A = xuyên thế kỷ, K = poker).</p>
     <div class="row">
       <input id="code" maxlength="6" placeholder="Ví dụ: VAB12C" autocomplete="off">
       <button class="btn-primary" onclick="joinRoom()">Vào phòng</button>
@@ -234,7 +242,7 @@
 </main>
 <script>
   var ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-  var PAGES = { V: 'chess.html', T: 'xiangqi.html', C: 'caro.html', N: 'ngua.html', B: 'battleship.html', X: 'xidach.html', W: 'wordchain.html', Q: 'oanquan.html', P: 'phom.html', S: 'doan-so.html', M: 'doan-chuoi.html', D: 'nhanvat.html', G: 'goiy.html', L: 'doan-tuong.html', A: 'xuyen-the-ky.html' };
+  var PAGES = { V: 'chess.html', T: 'xiangqi.html', C: 'caro.html', N: 'ngua.html', B: 'battleship.html', X: 'xidach.html', W: 'wordchain.html', Q: 'oanquan.html', P: 'phom.html', S: 'doan-so.html', M: 'doan-chuoi.html', D: 'nhanvat.html', G: 'goiy.html', L: 'doan-tuong.html', A: 'xuyen-the-ky.html', K: 'poker.html' };
   function randomCode(prefix) {
     var s = prefix;
     for (var i = 0; i < 5; i++) s += ALPHABET[Math.floor(Math.random() * ALPHABET.length)];
