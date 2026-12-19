@@ -95,28 +95,41 @@
   #raiseSlider { flex: 1 1 100%; width: 100%; accent-color: #facc15; }
   #raiseAmt { width: 100px; text-align: center; font-weight: 800; }
   /* Chip dealer / blind nằm trên mặt bàn, cạnh ghế tương ứng */
-  .tableChip { position: absolute; transform: translate(-50%, -50%); z-index: 2;
+  /* Chip neo theo tâm ghế rồi dịch ra cạnh hộp ghế (về phía tâm bàn) bằng px,
+     z-index trên ghế nên không bao giờ bị hộp ghế che — kể cả ghế mình ở dưới */
+  .tableChip { position: absolute; z-index: 4; --chipOff: 88px; --slotX: 0px; --slotY: 0px;
     width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
     font-weight: 900; font-size: .8rem; box-shadow: 0 2px 6px rgba(0,0,0,.6); border: 2px dashed rgba(15,23,42,.55); }
+  .tableChip.chipRel0 { transform: translate(-50%, -50%) translate(calc(var(--chipOff) + var(--slotX)), calc(-14px + var(--slotY))); }
+  .tableChip.chipRel1, .tableChip.chipRel2 { transform: translate(-50%, -50%) translate(calc(var(--chipOff) + var(--slotX)), var(--slotY)); }
+  .tableChip.chipRel3 { transform: translate(-50%, -50%) translate(calc(var(--chipOff) + var(--slotX)), calc(14px + var(--slotY))); }
+  .tableChip.chipRel4, .tableChip.chipRel5 { transform: translate(-50%, -50%) translate(calc(-1 * var(--chipOff) + var(--slotX)), var(--slotY)); }
   .dealerChip { background: #f8fafc; color: #0f172a; width: 34px; height: 34px; font-size: .95rem; }
   .sbChip { background: #38bdf8; color: #082f49; font-size: .68rem; }
   .bbChip { background: #facc15; color: #422006; font-size: .68rem; }
   /* All-in: hiệu ứng cháy quanh ghế + badge lửa */
-  .seat.allin .box { border-color: #f97316; animation: allinFlame .55s ease-in-out infinite alternate; }
-  .seat.allin .cards .pcard { box-shadow: 0 0 10px 2px rgba(249,115,22,.85), 0 -4px 14px 2px rgba(239,68,68,.65); }
-  .allinBadge { display: inline-block; margin-top: 3px; padding: 1px 10px; border-radius: 999px;
-    background: linear-gradient(180deg, #f59e0b, #dc2626); color: #fff7ed; font-weight: 900; font-size: .82rem;
-    letter-spacing: .5px; animation: allinBadgeFlicker .4s ease-in-out infinite alternate; }
+  .seat.allin { opacity: 1; filter: none; z-index: 4; } /* all-in còn tranh pot: không làm mờ như bỏ bài/hết chip */
+  .seat.allin .box { position: relative; border: 3px solid #ff6a00;
+    background: linear-gradient(180deg, rgba(69,10,10,.94), rgba(2,6,23,.92));
+    animation: allinFlame .45s ease-in-out infinite alternate; }
+  .seat.allin .box::before, .seat.allin .box::after { content: '🔥'; position: absolute; top: -15px;
+    font-size: 1.05rem; opacity: 1; pointer-events: none; animation: allinBadgeFlicker .35s ease-in-out infinite alternate; }
+  .seat.allin .box::before { left: -7px; } .seat.allin .box::after { right: -7px; }
+  .seat.allin .cards .pcard { box-shadow: 0 0 14px 3px rgba(249,115,22,.95), 0 -6px 20px 4px rgba(239,68,68,.85); }
+  .allinBadge { display: inline-block; margin-top: 3px; padding: 2px 12px; border-radius: 999px; opacity: 1;
+    background: linear-gradient(180deg, #fbbf24, #ea580c 55%, #b91c1c); color: #ffffff; font-weight: 900; font-size: .88rem;
+    border: 1px solid #fde68a; box-shadow: 0 0 12px 2px rgba(249,115,22,.9);
+    letter-spacing: .5px; animation: allinBadgeFlicker .35s ease-in-out infinite alternate; }
   @keyframes allinFlame {
-    from { box-shadow: 0 0 6px 1px rgba(249,115,22,.55), 0 -3px 10px 1px rgba(239,68,68,.45); }
-    to { box-shadow: 0 0 16px 5px rgba(249,115,22,.95), 0 -8px 22px 6px rgba(239,68,68,.8); }
+    from { box-shadow: 0 0 10px 2px rgba(249,115,22,.8), 0 -5px 16px 3px rgba(239,68,68,.7); }
+    to { box-shadow: 0 0 24px 8px rgba(249,115,22,1), 0 -12px 32px 10px rgba(239,68,68,.95); }
   }
   @keyframes allinBadgeFlicker {
     from { transform: scale(1) rotate(-1deg); filter: brightness(1); }
     to { transform: scale(1.08) rotate(1deg); filter: brightness(1.25); }
   }
   @media (prefers-reduced-motion: reduce) {
-    .seat.allin .box, .allinBadge { animation: none; }
+    .seat.allin .box, .seat.allin .box::before, .seat.allin .box::after, .allinBadge { animation: none; }
   }
   @media (min-width: 641px) {
     main:has(> #roomInfo:not(.hidden)) { padding-top: 12px; }
@@ -141,6 +154,7 @@
     main { padding: 14px 8px 40px; }
     #tableWrap { min-height: 470px; aspect-ratio: auto; height: 500px; }
     .seat { width: 104px; }
+    .tableChip { --chipOff: 72px; }
     .seat .sname { font-size: .8rem; } .seat .stack { font-size: .82rem; }
     .pcard { width: 27px; height: 38px; } .pcard.big { width: 36px; height: 50px; }
     #board { min-height: 50px; }
@@ -1196,16 +1210,22 @@
     // Chip dealer/SB/BB trên mặt bàn, cạnh ghế tương ứng (kéo về phía tâm bàn)
     chipsEl.innerHTML = '';
     var baseSeat = mySeat >= 0 ? mySeat : 0;
-    function tableChip(seat, cls, label, pull, side) {
+    function tableChip(seat, cls, label, slot) {
       if (seat < 0 || !pub.players[seat]) return;
       var rel = ((seat - baseSeat) % MAX_SEATS + MAX_SEATS) % MAX_SEATS;
       var sp = SEAT_POS[rel];
       var chip = document.createElement('div');
-      chip.className = 'tableChip ' + cls;
+      chip.className = 'tableChip ' + cls + ' chipRel' + rel;
       chip.setAttribute('data-seat', String(seat));
       chip.textContent = label;
-      chip.style.left = (sp.left + (50 - sp.left) * pull + (side || 0)) + '%';
-      chip.style.top = (sp.top + (50 - sp.top) * pull) + '%';
+      // Neo tại tâm ghế; CSS dịch chip ra cạnh hộp ghế về phía tâm bàn.
+      // slot tách hai chip cùng ghế (heads-up D+SB) dọc theo mép bàn.
+      chip.style.left = sp.left + '%';
+      chip.style.top = sp.top + '%';
+      if (slot) {
+        if (rel === 0 || rel === 3) chip.style.setProperty('--slotX', (slot * 20) + 'px');
+        else chip.style.setProperty('--slotY', (slot * 20) + 'px');
+      }
       chipsEl.appendChild(chip);
     }
     if (pub.phase === 'playing' || pub.phase === 'handOver') {
@@ -1215,9 +1235,9 @@
         if (pub.players[k].isSB) sbSeat = +k;
         if (pub.players[k].isBB) bbSeat = +k;
       });
-      tableChip(dealerSeat, 'dealerChip', 'D', 0.30, dealerSeat === sbSeat ? -3.2 : 0);
-      tableChip(sbSeat, 'sbChip', 'SB', 0.42, sbSeat === dealerSeat ? 3.2 : 0);
-      tableChip(bbSeat, 'bbChip', 'BB', 0.42, 0);
+      tableChip(dealerSeat, 'dealerChip', 'D', dealerSeat === sbSeat ? -1 : 0);
+      tableChip(sbSeat, 'sbChip', 'SB', sbSeat === dealerSeat ? 1 : 0);
+      tableChip(bbSeat, 'bbChip', 'BB', 0);
     }
     // Ghế
     seatsEl.innerHTML = '';
@@ -1228,7 +1248,7 @@
       var pos = SEAT_POS[rel];
       var div = document.createElement('div');
       div.className = 'seat' + (pub.turnSeat === s && pub.phase === 'playing' ? ' turn' : '') +
-        (s === mySeat ? ' me' : '') + (p.folded ? ' folded' : '') + (p.eliminated ? ' eliminated' : '') +
+        (s === mySeat ? ' me' : '') + (p.folded ? ' folded' : '') + (p.eliminated && !(p.allin && p.inHand && !p.folded) ? ' eliminated' : '') +
         (p.allin && p.inHand && !p.folded ? ' allin' : '');
       div.setAttribute('data-seat', String(s));
       div.style.left = pos.left + '%';
