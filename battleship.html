@@ -61,6 +61,10 @@
   input[type="text"] { padding: 9px 12px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #e2e8f0; font-size: 1rem; text-transform: uppercase; }
   #nameInput { text-transform: none; }
   .hidden { display: none; }
+  #placeHint { color:#facc15; font-weight:600; min-height:1.3em; margin:6px 0; }
+  body.placing .sub { display:none; }
+  body.placing main { padding-top:10px; }
+  body.placing .panel { padding:10px 14px; margin-bottom:10px; }
   a { color: #38bdf8; }
 
   .title-logo { width: 28px; height: 28px; vertical-align: -6px; margin-right: 8px; }
@@ -119,6 +123,7 @@
       <button id="btnRandomPlace" type="button" class="secondary">🎲 Xếp ngẫu nhiên</button>
       <button id="btnClearPlace" type="button" class="secondary">🗑 Xếp lại</button>
     </div>
+    <div id="placeHint" class="small"></div>
     <div id="placeStatus" class="small" style="margin:6px 0 10px;"></div>
     <button id="btnPlaceReady" type="button" disabled>✅ Sẵn sàng</button>
   </div>
@@ -213,6 +218,7 @@
   var btnClearPlace = document.getElementById('btnClearPlace');
   var btnPlaceReady = document.getElementById('btnPlaceReady');
   var placeStatusEl = document.getElementById('placeStatus');
+  var placeHintEl = document.getElementById('placeHint');
   var myBoardBox = document.getElementById('myBoardBox');
   var targetBoardBox = document.getElementById('targetBoardBox');
   var myBoardEl = document.getElementById('myBoard');
@@ -515,11 +521,14 @@
       b.textContent = s.name + ' (' + s.size + ' ô)' + (editFleet[i] ? ' ✓' : '');
       b.disabled = placeLocked;
       b.addEventListener('click', function () {
-        if (placeLocked || editFleet[i]) return;
+        if (placeLocked) return;
+        if (editFleet[i]) editFleet[i] = null; // bấm tàu đã đặt trong danh sách: gỡ ra để xếp lại
         selShip = i;
         clearPreview();
+        placeHint(selectedHint());
         renderShipList();
         renderBoards();
+        updatePlaceUI();
       });
       shipListEl.appendChild(b);
       chipEls.push(b);
@@ -548,6 +557,28 @@
     previewCells = { cells: cells, ok: canPlace(editFleet, selShip, r, c, orient) };
     applyPreviewPaint();
   }
+  function placeHint(msg) { if (placeHintEl) placeHintEl.textContent = msg || ''; }
+  function selectedHint() {
+    if (placeLocked) return 'Đã sẵn sàng — chờ đối thủ xếp xong.';
+    if (selShip < 0) return 'Đã đặt đủ 5 tàu — bấm ✅ Sẵn sàng, hoặc bấm một tàu để xếp lại.';
+    return 'Đang xếp ' + SHIPS[selShip].name + ' (' + SHIPS[selShip].size + ' ô, ' + (orient === 'h' ? 'ngang' : 'dọc') + ') — bấm một ô trên bàn để đặt. Phím R hoặc chuột phải để xoay.';
+  }
+  function tryPlaceAt(r, c) {
+    // Neo tàu tại ô bấm; nếu tàu tràn mép bàn thì tự lùi neo vào trong cho vừa
+    // thay vì im lặng bỏ qua (nguyên nhân cảm giác "bấm không ăn / bị kẹt").
+    var size = SHIPS[selShip].size;
+    var rr = orient === 'v' ? Math.min(r, N - size) : r;
+    var cc = orient === 'h' ? Math.min(c, N - size) : c;
+    if (!canPlace(editFleet, selShip, rr, cc, orient)) {
+      placeHint('⚠️ Không đặt được ở đó — tàu chồng lên tàu khác. Chọn ô khác hoặc xoay tàu (R).');
+      return false;
+    }
+    editFleet[selShip] = { r: rr, c: cc, dir: orient };
+    selShip = nextUnplaced();
+    placeHint(selectedHint());
+    afterPlaceChange();
+    return true;
+  }
   function afterPlaceChange() {
     renderShipList();
     renderBoards();
@@ -568,17 +599,17 @@
     if (idx >= 0) { // bấm vào tàu đã đặt → gỡ ra
       editFleet[idx] = null;
       selShip = idx;
+      placeHint(selectedHint());
       afterPlaceChange();
       return;
     }
-    if (selShip < 0 || editFleet[selShip]) return;
-    if (!canPlace(editFleet, selShip, r, c, orient)) return; // ngoài bàn / chồng tàu: bỏ qua
-    editFleet[selShip] = { r: r, c: c, dir: orient };
-    selShip = nextUnplaced();
-    afterPlaceChange();
+    if (selShip < 0 || editFleet[selShip]) { placeHint(selectedHint()); return; }
+    tryPlaceAt(r, c);
   }
   function updatePlaceUI() {
+    document.body.classList.toggle('placing', !isSpectator && (isLocal ? (L && (L.phase === 'placing' || L.phase === 'cover')) : phase === 'placing'));
     if (isSpectator) return;
+    if (!placeHintEl.textContent || placeLocked || selShip < 0) placeHint(selectedHint());
     var complete = fleetComplete(editFleet);
     btnPlaceReady.disabled = !complete || placeLocked;
     btnPlaceReady.textContent = placeLocked ? '✅ Đã sẵn sàng — chờ đối thủ…' : '✅ Sẵn sàng';
@@ -1368,14 +1399,12 @@
     if (idx >= 0) { // gỡ tàu đã đặt
       editFleet[idx] = null;
       selShip = idx;
+      placeHint(selectedHint());
       afterPlaceChange();
       return;
     }
-    if (selShip < 0 || editFleet[selShip]) return;
-    if (!canPlace(editFleet, selShip, r, c, orient)) return;
-    editFleet[selShip] = { r: r, c: c, dir: orient };
-    selShip = nextUnplaced();
-    afterPlaceChange();
+    if (selShip < 0 || editFleet[selShip]) { placeHint(selectedHint()); return; }
+    tryPlaceAt(r, c);
   }
   function startLocalBattle() {
     L.cur = L.games % 2; // ván đầu Người chơi 1 bắn trước, các ván sau luân phiên
@@ -1450,17 +1479,30 @@
   }
 
   // ---------- Nút bấm ----------
-  btnRotate.addEventListener('click', function () {
+  function rotateShip() {
     if (placeLocked) return;
+    if (!isLocal && phase !== 'placing') return;
+    if (isLocal && (!L || L.phase !== 'placing')) return;
     orient = orient === 'h' ? 'v' : 'h';
     btnRotate.textContent = orient === 'h' ? '🔄 Xoay: Ngang' : '🔄 Xoay: Dọc';
     clearPreview();
+    placeHint(selectedHint());
+  }
+  btnRotate.addEventListener('click', rotateShip);
+  document.addEventListener('keydown', function (ev) {
+    var t = ev.target;
+    var typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
+    if (!typing && !ev.repeat && (ev.key === 'r' || ev.key === 'R') && !ev.metaKey && !ev.ctrlKey && !ev.altKey) rotateShip();
+  });
+  myBoardEl.addEventListener('contextmenu', function (ev) {
+    if (phase === 'placing' || (isLocal && L && L.phase === 'placing')) { ev.preventDefault(); rotateShip(); }
   });
   btnRandomPlace.addEventListener('click', function () {
     if (placeLocked) return;
     setEditFleet(randomFleet());
     selShip = -1;
     clearPreview();
+    placeHint(selectedHint());
     afterPlaceChange();
   });
   btnClearPlace.addEventListener('click', function () {
@@ -1468,6 +1510,7 @@
     setEditFleet(emptyFleet());
     selShip = 0;
     clearPreview();
+    placeHint(selectedHint());
     afterPlaceChange();
   });
   btnPlaceReady.addEventListener('click', function () {

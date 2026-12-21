@@ -49,6 +49,7 @@
   input[type="text"] { padding: 9px 12px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #e2e8f0; font-size: 1rem; }
   #nameInput { text-transform: none; }
   .hidden { display: none; }
+  #charTip { position: fixed; z-index: 99999; pointer-events: none; background: #020617; color: #f8fafc; border: 1px solid #38bdf8; border-radius: 8px; padding: 4px 10px; font-weight: 700; font-size: .92rem; box-shadow: 0 4px 16px rgba(0,0,0,.5); display: none; max-width: 80vw; }
   a { color: #38bdf8; }
   .title-logo { width: 28px; height: 28px; vertical-align: -6px; margin-right: 8px; }
   .logoLink { display: inline-flex; vertical-align: -6px; line-height: 0; text-decoration: none; cursor: pointer; }
@@ -354,7 +355,38 @@
   // và bất cứ lúc nào qua im._nvCheck() — vì trên trình duyệt thật, ảnh lỗi
   // sẵn (CDN chặn hotlink, trả 403…) có thể đã "tải xong trong trạng thái
   // lỗi" trước khi sự kiện error đến được handler, khiến ảnh vỡ nằm lại.
+  // Tooltip tên hiện NGAY khi di chuột qua avatar (title gốc của trình duyệt
+  // chậm ~1 giây và bản emoji dự phòng trước đây không có). Tooltip cố định
+  // theo con trỏ, không bị cắt bởi khung cuộn của lưới chọn/lịch sử/dropdown.
+  var charTipEl = null;
+  function ensureCharTip() {
+    if (charTipEl) return charTipEl;
+    charTipEl = document.createElement('div');
+    charTipEl.id = 'charTip';
+    document.body.appendChild(charTipEl);
+    document.addEventListener('mouseover', function (ev) {
+      var t = ev.target && ev.target.closest ? ev.target.closest('[data-char-name]') : null;
+      if (!t) { charTipEl.style.display = 'none'; return; }
+      charTipEl.textContent = t.getAttribute('data-char-name');
+      charTipEl.style.display = 'block';
+      moveCharTip(ev);
+    });
+    document.addEventListener('mousemove', moveCharTip);
+    document.addEventListener('mouseout', function (ev) {
+      if (ev.target && ev.target.closest && ev.target.closest('[data-char-name]')) charTipEl.style.display = 'none';
+    });
+    document.addEventListener('scroll', function () { charTipEl.style.display = 'none'; }, true);
+    return charTipEl;
+  }
+  function moveCharTip(ev) {
+    if (!charTipEl || charTipEl.style.display === 'none' || !ev) return;
+    var x = Math.min((ev.clientX || 0) + 14, window.innerWidth - 180);
+    var y = Math.max((ev.clientY || 0) - 38, 6);
+    charTipEl.style.left = Math.max(x, 6) + 'px';
+    charTipEl.style.top = y + 'px';
+  }
   function charVisual(ch, picCls, emoCls) {
+    ensureCharTip();
     var urls = [];
     if (ch.img) urls.push(ch.img);
     if (ch.img2 && ch.img2 !== ch.img) urls.push(ch.img2);
@@ -362,12 +394,15 @@
       var em = document.createElement('span');
       em.className = emoCls;
       em.textContent = ch.emoji;
+      em.setAttribute('data-char-name', ch.name);
+      em.setAttribute('aria-label', ch.name);
       return em;
     }
     var im = document.createElement('img');
     im.className = picCls;
     im.alt = ch.name;
-    im.title = ch.name;
+    im.setAttribute('data-char-name', ch.name);
+    im.setAttribute('aria-label', ch.name);
     im.setAttribute('referrerpolicy', 'no-referrer');
     try { im.referrerPolicy = 'no-referrer'; } catch (e) { /* bỏ qua */ }
     try { im.loading = 'lazy'; } catch (e) { /* bỏ qua */ }
@@ -379,6 +414,8 @@
       var em2 = document.createElement('span');
       em2.className = emoCls;
       em2.textContent = ch.emoji;
+      em2.setAttribute('data-char-name', ch.name);
+      em2.setAttribute('aria-label', ch.name);
       if (im.parentNode) im.parentNode.replaceChild(em2, im);
     }
     function advance() {
@@ -1213,7 +1250,8 @@
             // Ô nhân vật: ảnh chân dung (chuỗi dự phòng img → img2 → emoji),
             // tên chỉ còn trong tooltip, không hiện chữ cạnh ảnh.
             cell.appendChild(charVisual(ch, 'hpic', 'hemo'));
-            cell.title = ch.name;
+            cell.setAttribute('data-char-name', ch.name);
+            cell.setAttribute('aria-label', ch.name);
           } else {
             cell.textContent = vals[f];
           }
