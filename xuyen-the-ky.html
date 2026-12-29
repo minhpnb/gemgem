@@ -1404,6 +1404,10 @@ function createRenderer(canvas) {
     var W = canvas.width, H = canvas.height;
     if (!W || !H) return;
     var groundY = H * 0.86;
+    var unitScale = W / 960;
+    /* Unit vẽ thấp hơn mặt đất nền 14px (ở canvas 960) cho khớp cảnh/nhà đã chìm,
+       tránh cảm giác lính chạy ra từ giữa tháp. Chỉ hiển thị, sim không đổi. */
+    var unitGroundY = groundY + 14 * unitScale;
     var scale = W / WORLD_W;
     function sx(worldX) {
       var vx = viewPlayer === 0 ? worldX : WORLD_W - worldX;
@@ -1441,17 +1445,16 @@ function createRenderer(canvas) {
       c.t += 0.03;
       ctx.save();
       ctx.globalAlpha = Math.max(0, 0.75 - c.t * 0.75);
-      ctx.translate(sx(c.x), groundY);
+      ctx.translate(sx(c.x), unitGroundY);
       ctx.rotate((c.player === viewPlayer ? -1 : 1) * c.t * 1.2);
-      ctx.translate(-sx(c.x), -groundY);
+      ctx.translate(-sx(c.x), -unitGroundY);
       var ch = (c.kind === 2 ? 99 : 74) * (W / 960);
-      if (c.kind === 2) drawHeavy(ctx, sx(c.x), groundY, ch, c.era, c.player, c.player === viewPlayer ? 1 : -1, 0, false, 0);
-      else drawFigure(ctx, sx(c.x), groundY, ch, c.era, c.kind, c.player, c.player === viewPlayer ? 1 : -1, 0, false, 0);
+      if (c.kind === 2) drawHeavy(ctx, sx(c.x), unitGroundY, ch, c.era, c.player, c.player === viewPlayer ? 1 : -1, 0, false, 0);
+      else drawFigure(ctx, sx(c.x), unitGroundY, ch, c.era, c.kind, c.player, c.player === viewPlayer ? 1 : -1, 0, false, 0);
       ctx.restore();
     }
 
     /* Đơn vị */
-    var unitScale = W / 960;
     for (var i = 0; i < sim.units.length; i++) {
       var u = sim.units[i];
       var px = prevX[u.id] !== undefined ? prevX[u.id] : u.x;
@@ -1475,22 +1478,22 @@ function createRenderer(canvas) {
         var age = 1 - sg; // 0 -> 1
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
-        var pg = ctx.createLinearGradient(0, groundY - h * 1.25, 0, groundY);
+        var pg = ctx.createLinearGradient(0, unitGroundY - h * 1.25, 0, unitGroundY);
         pg.addColorStop(0, 'rgba(255,255,255,0)');
         pg.addColorStop(1, ringColor);
         ctx.globalAlpha = 0.34 * sg;
         ctx.fillStyle = pg;
         ctx.beginPath();
-        ctx.ellipse(X, groundY - h * 0.55, h * (0.34 - 0.14 * age), h * 0.72, 0, 0, 7);
+        ctx.ellipse(X, unitGroundY - h * 0.55, h * (0.34 - 0.14 * age), h * 0.72, 0, 0, 7);
         ctx.fill();
         ctx.restore();
         fl = Math.max(fl, sg * 0.9); // thân lính chớp sáng rồi dịu dần
         spawnGlow[u.id] = Math.max(0, sg - 1 / 30);
         if (spawnGlow[u.id] <= 0) delete spawnGlow[u.id];
       }
-      if (u.kind === 2) drawHeavy(ctx, X, groundY, h, u.era, u.player, facingU, phase, attacking, fl, animFrame);
-      else drawFigure(ctx, X, groundY, h, u.era, u.kind, u.player, facingU, phase, attacking, fl, animFrame);
-      if (u.hp < u.maxHp) drawHpBar(ctx, X, groundY - h - 12 * unitScale, Math.max(26, h * 0.72), u.hp / u.maxHp, u.player);
+      if (u.kind === 2) drawHeavy(ctx, X, unitGroundY, h, u.era, u.player, facingU, phase, attacking, fl, animFrame);
+      else drawFigure(ctx, X, unitGroundY, h, u.era, u.kind, u.player, facingU, phase, attacking, fl, animFrame);
+      if (u.hp < u.maxHp) drawHpBar(ctx, X, unitGroundY - h - 12 * unitScale, Math.max(26, h * 0.72), u.hp / u.maxHp, u.player);
       if (fl > 0) flash[u.id] = Math.max(0, fl - 0.12);
     }
 
@@ -1504,7 +1507,7 @@ function createRenderer(canvas) {
       var total = Math.abs((pr.player === 0 ? BASE_FACE[1] : BASE_FACE[0]) - from) || 1;
       var prog = Math.min(1, Math.abs(pr.x - from) / Math.max(300, total * 0.6));
       var arc = Math.sin(prog * Math.PI) * H * 0.07 * (pr.era <= 1 ? 1 : 0.25);
-      var py = groundY - 34 * unitScale - arc;
+      var py = unitGroundY - 34 * unitScale - arc;
       var pxx = sx(pr.x);
       var dirS = pr.player === viewPlayer ? 1 : -1;
       ctx.save();
@@ -1551,7 +1554,7 @@ function createRenderer(canvas) {
         var seed = m * 137 + ef.era * 31;
         var mx = x0 + ((seed * 53) % 1000) / 1000 * (x1 - x0);
         var fall = (ef.t * 1.6 + (seed % 40) / 90) % 1;
-        var my = fall * groundY;
+        var my = fall * unitGroundY;
         if (ef.era === 0) { /* thiên thạch */
           ctx.fillStyle = '#78716c';
           ctx.beginPath(); ctx.arc(mx, my, 5 + (seed % 5), 0, 7); ctx.fill();
@@ -1565,7 +1568,7 @@ function createRenderer(canvas) {
           ctx.beginPath(); ctx.arc(mx, my, 4.4, 0, 7); ctx.fill();
           if (fall > 0.92) {
             ctx.fillStyle = 'rgba(249,115,22,.85)';
-            ctx.beginPath(); ctx.arc(mx, groundY - 8, 13, 0, 7); ctx.fill();
+            ctx.beginPath(); ctx.arc(mx, unitGroundY - 8, 13, 0, 7); ctx.fill();
           }
         } else if (ef.era === 3) { /* bom không kích */
           ctx.fillStyle = '#374151';
@@ -1573,7 +1576,7 @@ function createRenderer(canvas) {
           rr(ctx, -4, -11, 8, 22, 4); ctx.fill(); ctx.restore();
           if (fall > 0.92) {
             ctx.fillStyle = 'rgba(239,68,68,.85)';
-            ctx.beginPath(); ctx.arc(mx, groundY - 10, 17, 0, 7); ctx.fill();
+            ctx.beginPath(); ctx.arc(mx, unitGroundY - 10, 17, 0, 7); ctx.fill();
           }
         } else { /* mưa laser */
           ctx.strokeStyle = TEAM_COLOR[ef.player]; ctx.lineWidth = 3;
@@ -1596,7 +1599,7 @@ function createRenderer(canvas) {
       ctx.lineWidth = 3;
       ctx.strokeStyle = 'rgba(2,6,23,.75)';
       var flText = '+' + fl2.gold + ' vàng  +' + fl2.xp + ' XP';
-      var flY = groundY - 64 * unitScale - fl2.t * 44 * unitScale;
+      var flY = unitGroundY - 64 * unitScale - fl2.t * 44 * unitScale;
       ctx.strokeText(flText, sx(fl2.x), flY);
       ctx.fillStyle = '#fde68a';
       ctx.fillText(flText, sx(fl2.x), flY);
