@@ -930,51 +930,76 @@ function buildingImg(era, kind) {
 
 /* Thềm cỏ tiền cảnh che chân nhà chính: vẽ sau nhà+tháp, trước đơn vị
    nên lính không bị che; tạo cảm giác nhà/hang chìm vào mặt đất. */
+var FRINGE_CACHE = {};
 function drawBaseFringe(ctx, cx, w, groundY, era, unitScale) {
   var us = unitScale || 1;
-  var half = (w || 180 * us) * 0.54;
-  var top = groundY - 7 * us, bot = groundY + 30 * us;
-  var pal = [['#5c7016', '#8a9a2e', '#b5b84a'], ['#2f6b1e', '#4d9a2a', '#6fbf3a'],
-             ['#8a5a10', '#b8860b', '#d9a62e'], ['#4a5548', '#66755f', '#8a9a7d'],
-             ['#0d2b3a', '#155e75', '#22d3ee']][era] || ['#5c7016', '#8a9a2e', '#b5b84a'];
-  ctx.save();
-  /* Dải đất/cỏ sẫm với mép trên gợn sóng, phủ qua chân sprite */
-  var g = ctx.createLinearGradient(0, top, 0, bot);
-  g.addColorStop(0, pal[1]); g.addColorStop(1, pal[0]);
-  ctx.fillStyle = g;
-  ctx.beginPath();
-  ctx.moveTo(cx - half, bot);
-  ctx.lineTo(cx - half, top + 5 * us);
-  for (var i = 0; i <= 12; i++) {
-    var fx = cx - half + (2 * half) * i / 12;
-    var fy = top + ((i * 37) % 5) * 1.6 * us;
-    ctx.quadraticCurveTo(fx - half / 12, fy - 4 * us, fx, fy);
+  var half = (w || 180 * us) * 0.58;
+  /* Màu lấy mẫu từ dải cỏ của nền từng đời, giảm bão hòa cho hòa vào cảnh */
+  var pal = [['#8a6d2c', '#b08a35', '#c9a44a'], ['#5d7a2e', '#7d9438', '#9cae4e'],
+             ['#8a621f', '#a87c28', '#c0963a'], ['#46585a', '#5c7273', '#7d9291'],
+             ['#123a4d', '#1b4f63', '#2e7d94']][era] || ['#8a6d2c', '#b08a35', '#c9a44a'];
+  var key = era + '|' + Math.round(half) + '|' + Math.round(us * 100);
+  var cv = FRINGE_CACHE[key];
+  if (!cv) {
+    var padTop = 26 * us, stripH = 64 * us;
+    cv = document.createElement('canvas');
+    cv.width = Math.ceil(2 * half); cv.height = Math.ceil(stripH);
+    var c = cv.getContext('2d');
+    var top = padTop - 7 * us, bot = padTop + 30 * us, gy = padTop;
+    /* Dải đất/cỏ mép trên gợn sóng, phủ qua chân sprite */
+    var g = c.createLinearGradient(0, top, 0, bot);
+    g.addColorStop(0, pal[1]); g.addColorStop(1, pal[0]);
+    c.fillStyle = g;
+    c.beginPath();
+    c.moveTo(0, bot); c.lineTo(0, top + 5 * us);
+    for (var i = 0; i <= 12; i++) {
+      var fx = 2 * half * i / 12;
+      var fy = top + ((i * 37) % 5) * 1.6 * us;
+      c.quadraticCurveTo(fx - half / 12, fy - 4 * us, fx, fy);
+    }
+    c.lineTo(2 * half, bot); c.closePath(); c.fill();
+    /* Bóng tiếp đất ngay dưới chân nhà */
+    c.globalAlpha = 0.22; c.fillStyle = '#000';
+    c.beginPath(); c.ellipse(half, gy + 3 * us, half * 0.8, 7 * us, 0, 0, 7); c.fill();
+    c.globalAlpha = 1;
+    /* Lá cỏ deterministic, cao dần ở giữa, mờ dần về hai đầu thềm */
+    for (var b = 0; b < 46; b++) {
+      var t = b / 45, bx = 2 * half * t;
+      var bh2 = (9 + ((b * 53) % 13) + Math.sin(t * Math.PI) * 7) * us;
+      var lean = (((b * 29) % 9) - 4) * 1.1 * us;
+      c.globalAlpha = 0.25 + 0.75 * Math.sin(t * Math.PI);
+      c.strokeStyle = b % 3 ? pal[1] : pal[2];
+      c.lineWidth = Math.max(1, 1.8 * us);
+      c.beginPath();
+      c.moveTo(bx, gy + 8 * us);
+      c.quadraticCurveTo(bx + lean * 0.4, gy + 8 * us - bh2 * 0.6, bx + lean, gy + 8 * us - bh2);
+      c.stroke();
+    }
+    c.globalAlpha = 1;
+    /* Vài viên đá nhỏ trên thềm */
+    c.fillStyle = 'rgba(0,0,0,.22)';
+    for (var r = 0; r < 7; r++) {
+      var rx = half * 0.15 + ((r * 173) % 100) / 100 * half * 1.7;
+      c.beginPath(); c.ellipse(rx, gy + (12 + (r * 31) % 12) * us, (4 + r % 3) * us, 2.4 * us, 0, 0, 7); c.fill();
+    }
+    /* Feather: xóa dần alpha ở hai đầu ngang và mép dưới để thềm tan vào nền,
+       không còn cạnh chữ nhật cứng */
+    c.globalCompositeOperation = 'destination-out';
+    var fade = half * 0.55;
+    var gl = c.createLinearGradient(0, 0, fade, 0);
+    gl.addColorStop(0, 'rgba(0,0,0,1)'); gl.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = gl; c.fillRect(0, 0, fade, stripH);
+    var gr = c.createLinearGradient(2 * half, 0, 2 * half - fade, 0);
+    gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = gr; c.fillRect(2 * half - fade, 0, fade, stripH);
+    var gb = c.createLinearGradient(0, bot - 16 * us, 0, bot + 6 * us);
+    gb.addColorStop(0, 'rgba(0,0,0,0)'); gb.addColorStop(1, 'rgba(0,0,0,1)');
+    c.fillStyle = gb; c.fillRect(0, bot - 16 * us, 2 * half, 22 * us);
+    c.globalCompositeOperation = 'source-over';
+    cv._padTop = padTop;
+    FRINGE_CACHE[key] = cv;
   }
-  ctx.lineTo(cx + half, bot);
-  ctx.closePath(); ctx.fill();
-  /* Bóng tiếp đất ngay dưới chân nhà */
-  ctx.globalAlpha = 0.25; ctx.fillStyle = '#000';
-  ctx.beginPath(); ctx.ellipse(cx, groundY + 3 * us, half * 0.82, 7 * us, 0, 0, 7); ctx.fill();
-  ctx.globalAlpha = 1;
-  /* Lá cỏ / bụi cỏ deterministic, cao dần ở giữa thềm */
-  for (var b = 0; b < 46; b++) {
-    var t = b / 45, bx = cx - half + 2 * half * t;
-    var bh2 = (9 + ((b * 53) % 13) + Math.sin(t * Math.PI) * 7) * us;
-    var lean = (((b * 29) % 9) - 4) * 1.1 * us;
-    ctx.strokeStyle = b % 3 ? pal[1] : pal[2];
-    ctx.lineWidth = Math.max(1, 1.8 * us);
-    ctx.beginPath();
-    ctx.moveTo(bx, groundY + 8 * us);
-    ctx.quadraticCurveTo(bx + lean * 0.4, groundY + 8 * us - bh2 * 0.6, bx + lean, groundY + 8 * us - bh2);
-    ctx.stroke();
-  }
-  /* Vài viên đá nhỏ trên thềm */
-  ctx.fillStyle = 'rgba(0,0,0,.28)';
-  for (var r = 0; r < 7; r++) {
-    var rx = cx - half * 0.85 + ((r * 173) % 100) / 100 * half * 1.7;
-    ctx.beginPath(); ctx.ellipse(rx, groundY + (12 + (r * 31) % 12) * us, (4 + r % 3) * us, 2.4 * us, 0, 0, 7); ctx.fill();
-  }
-  ctx.restore();
+  ctx.drawImage(cv, cx - half, groundY - cv._padTop);
 }
 
 /* Vẽ thành của một người chơi. cx = tâm thành (px), dir = hướng ra chiến trường (+1/-1) */
@@ -1398,6 +1423,7 @@ function createRenderer(canvas) {
   var ctx = canvas.getContext ? canvas.getContext('2d') : null;
   var prevX = {};       // id -> x ở tick trước (nội suy)
   var flash = {};       // id -> 0..1
+  var spawnGlow = {};   // id -> 1..0 phát sáng khi mới xuất quân (~0,5s)
   var lastHp = {};
   var corpses = [];     // {x, era, kind, player, t}
   var effects = [];     // {type:'special'|'evolve', player, era, t}
@@ -1409,6 +1435,7 @@ function createRenderer(canvas) {
     for (var i = 0; i < events.length; i++) {
       var ev = events[i];
       if (ev.type === 'hit') flash[ev.id] = 1;
+      else if (ev.type === 'spawn') spawnGlow[ev.id] = 1;
       else if (ev.type === 'death') {
         corpses.push({ x: ev.x, era: ev.era, kind: ev.kind, player: ev.player, t: 0 });
         if (ev.bounty) {
@@ -1508,6 +1535,31 @@ function createRenderer(canvas) {
       ctx.lineWidth = Math.max(1, 2 * unitScale);
       ctx.beginPath(); ctx.ellipse(X, groundY, h * 0.4, Math.max(3, h * 0.1), 0, 0, 7); ctx.stroke();
       ctx.restore();
+      /* Phát sáng xuất quân: cột sáng mờ + vòng lan dưới chân, mờ dần ~0,5s */
+      var sg = spawnGlow[u.id] || 0;
+      if (sg > 0) {
+        var age = 1 - sg; // 0 -> 1
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        var pg = ctx.createLinearGradient(0, groundY - h * 1.25, 0, groundY);
+        pg.addColorStop(0, 'rgba(255,255,255,0)');
+        pg.addColorStop(1, ringColor);
+        ctx.globalAlpha = 0.34 * sg;
+        ctx.fillStyle = pg;
+        ctx.beginPath();
+        ctx.ellipse(X, groundY - h * 0.55, h * (0.34 - 0.14 * age), h * 0.72, 0, 0, 7);
+        ctx.fill();
+        ctx.globalAlpha = 0.85 * sg;
+        ctx.strokeStyle = ringColor;
+        ctx.lineWidth = Math.max(1.5, 3 * unitScale * sg);
+        ctx.beginPath();
+        ctx.ellipse(X, groundY, h * (0.42 + 0.55 * age), Math.max(3, h * (0.105 + 0.14 * age)), 0, 0, 7);
+        ctx.stroke();
+        ctx.restore();
+        fl = Math.max(fl, sg * 0.9); // thân lính chớp sáng rồi dịu dần
+        spawnGlow[u.id] = Math.max(0, sg - 1 / 30);
+        if (spawnGlow[u.id] <= 0) delete spawnGlow[u.id];
+      }
       if (u.kind === 2) drawHeavy(ctx, X, groundY, h, u.era, u.player, facingU, phase, attacking, fl, animFrame);
       else drawFigure(ctx, X, groundY, h, u.era, u.kind, u.player, facingU, phase, attacking, fl, animFrame);
       if (u.hp < u.maxHp) drawHpBar(ctx, X, groundY - h - 12 * unitScale, Math.max(26, h * 0.72), u.hp / u.maxHp, u.player);
