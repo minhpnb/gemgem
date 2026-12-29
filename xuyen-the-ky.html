@@ -1299,9 +1299,17 @@ function createRenderer(canvas) {
       var attacking = (u.atkTick !== undefined && sim.tick - u.atkTick <= 3);
       var fl = flash[u.id] || 0;
       var facingU = u.player === viewPlayer ? 1 : -1;
-      /* bóng */
-      ctx.fillStyle = 'rgba(0,0,0,.25)';
-      ctx.beginPath(); ctx.ellipse(X, groundY + 3, h * 0.34, 4.5 * unitScale + 2, 0, 0, 7); ctx.fill();
+      /* vòng màu đội dưới chân: mình xanh, địch đỏ */
+      var ringColor = (u.player === viewPlayer) ? TEAM_COLOR[0] : TEAM_COLOR[1];
+      ctx.save();
+      ctx.globalAlpha = 0.22;
+      ctx.fillStyle = ringColor;
+      ctx.beginPath(); ctx.ellipse(X, groundY, h * 0.4, Math.max(3, h * 0.1), 0, 0, 7); ctx.fill();
+      ctx.globalAlpha = 0.85;
+      ctx.strokeStyle = ringColor;
+      ctx.lineWidth = Math.max(1, 2 * unitScale);
+      ctx.beginPath(); ctx.ellipse(X, groundY, h * 0.4, Math.max(3, h * 0.1), 0, 0, 7); ctx.stroke();
+      ctx.restore();
       if (u.kind === 2) drawHeavy(ctx, X, groundY, h, u.era, u.player, facingU, phase, attacking, fl);
       else drawFigure(ctx, X, groundY, h, u.era, u.kind, u.player, facingU, phase, attacking, fl);
       if (u.hp < u.maxHp) drawHpBar(ctx, X, groundY - h - 12 * unitScale, Math.max(26, h * 0.72), u.hp / u.maxHp, u.player);
