@@ -937,8 +937,12 @@ var DRONE_SPRITES = DRONE_SRC.map(function (src) {
 function dronePos(baseCx, topY, index, facing, unitScale, nowMs, player) {
   var us = unitScale || 1;
   var bob = Math.sin(nowMs / 420 + index * 1.9 + player * 2.6) * 4 * us;
+  /* Xếp từ trên nhà chính lan dần ra phía chiến trường (theo facing) để
+     không chiếc nào bị cắt ở mép canvas, cả hai phía. Chiếc đầu ở ngay
+     trên tâm nhà (cách mép > nửa bề rộng sprite lớn nhất), các chiếc sau
+     tiến ra sân, so le độ cao. */
   return {
-    x: baseCx + facing * 26 * us + (index - 1.5) * 58 * us,
+    x: baseCx + facing * (6 + index * 54) * us,
     y: topY - 34 * us - (index % 2) * 18 * us + bob
   };
 }
@@ -1053,7 +1057,7 @@ function drawBase(ctx, cx, groundY, era, player, flash, facing, unitScale) {
    nhấp nhô + nghiêng nhẹ; flash = chớp lửa đầu nòng + giật lùi khi bắn. */
 function drawDrone(ctx, cx, cy, index, era, player, facing, unitScale, nowMs, flash) {
   var us = unitScale || 1;
-  var h = [64, 64, 82, 58, 54][era] * us;
+  var h = [58, 58, 74, 52, 50][era] * us;
   var tilt = Math.sin(nowMs / 520 + index * 1.9 + player * 2.6) * 0.045;
   var recoil = flash > 0 ? -facing * 5 * us * flash : 0;
   var img = DRONE_SPRITES[era];
@@ -1541,15 +1545,31 @@ function createRenderer(canvas) {
       var targetY = unitGroundY - 34 * unitScale;
       var py = targetY - arc;
       var isDrone = pr.drone !== undefined && pr.drone >= 0;
+      var pxx = sx(pr.x);
       if (isDrone) {
         var bi = baseInfo[pr.player];
         var srcPos = dronePos(bi.cx, bi.topY, pr.drone, bi.facing, unitScale, nowMs, pr.player);
-        var ease = prog * prog * (3 - 2 * prog);
-        py = srcPos.y + (targetY - srcPos.y) * ease - arc * 0.4;
+        /* Tiến trình thật của đạn drone: quãng đã bay / tổng quãng tới mục
+           tiêu hiện tại (prog chung tính theo cả bản đồ nên đạn drone chỉ
+           nhích được ~1/4 rồi trúng, trông như rơi từ lưng chừng trời). */
+        var tgt = null;
+        for (var ti = 0; ti < sim.units.length; ti++) {
+          if (sim.units[ti].id === pr.targetId) { tgt = sim.units[ti]; break; }
+        }
+        var traveled = Math.abs(pr.x - from);
+        var remain = tgt ? Math.abs(tgt.x - pr.x) : 0;
+        var dprog = (traveled + remain) > 0 ? traveled / (traveled + remain) : 1;
+        var ease = dprog * dprog * (3 - 2 * dprog);
+        py = srcPos.y + 10 * unitScale + (targetY - srcPos.y - 10 * unitScale) * ease
+             - Math.sin(dprog * Math.PI) * H * 0.03 * (pr.era <= 1 ? 1 : 0.3);
+        /* Điểm xuất phát vẽ đúng ở đầu nòng drone (trước thân, hơi thấp),
+           rồi nhập dần vào toạ độ đạn thật của sim. */
+        var muzzleX = srcPos.x + bi.facing * 36 * unitScale;
+        var blend = Math.min(1, dprog * 2.5);
+        pxx = muzzleX + (pxx - muzzleX) * blend;
       }
-      var pxx = sx(pr.x);
       var dirS = pr.player === viewPlayer ? 1 : -1;
-      var big = isDrone ? 1.55 : 1; // đạn drone to hơn hẳn
+      var big = isDrone ? 1.9 : 1; // đạn drone to hơn hẳn
       ctx.save();
       ctx.lineCap = 'round';
       if (isDrone) {
@@ -1557,13 +1577,22 @@ function createRenderer(canvas) {
         var trailCol = ['rgba(251,146,60,.55)', 'rgba(74,222,128,.5)', 'rgba(253,224,71,.6)',
                         'rgba(254,240,138,.65)', 'rgba(216,180,254,.7)'][pr.era];
         ctx.strokeStyle = trailCol;
-        ctx.lineWidth = 5.5 * unitScale + 1.5;
+        ctx.lineWidth = 7.5 * unitScale + 2;
         ctx.shadowColor = trailCol; ctx.shadowBlur = 10;
         ctx.beginPath();
-        ctx.moveTo(pxx - dirS * 30 * unitScale, py + (isDrone ? 7 * unitScale : 0));
+        ctx.moveTo(pxx - dirS * 44 * unitScale, py + (isDrone ? 9 * unitScale : 0));
         ctx.lineTo(pxx, py);
         ctx.stroke();
         ctx.shadowBlur = 0;
+        /* Đầu đạn phát sáng rõ để mắt bắt được đường đạn từ drone */
+        ctx.globalCompositeOperation = 'lighter';
+        var hg = ctx.createRadialGradient(pxx, py, 0, pxx, py, 11 * unitScale + 3);
+        hg.addColorStop(0, 'rgba(255,255,255,.95)');
+        hg.addColorStop(0.45, trailCol);
+        hg.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = hg;
+        ctx.beginPath(); ctx.arc(pxx, py, 11 * unitScale + 3, 0, 7); ctx.fill();
+        ctx.globalCompositeOperation = 'source-over';
       }
       if (pr.era === 0) {
         ctx.fillStyle = '#57534e';
