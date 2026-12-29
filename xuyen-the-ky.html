@@ -877,6 +877,55 @@ function buildingImg(era, kind) {
   return (img && img.complete && img.naturalWidth) ? img : null;
 }
 
+/* Thềm cỏ tiền cảnh che chân nhà chính: vẽ sau nhà+tháp, trước đơn vị
+   nên lính không bị che; tạo cảm giác nhà/hang chìm vào mặt đất. */
+function drawBaseFringe(ctx, cx, w, groundY, era, unitScale) {
+  var us = unitScale || 1;
+  var half = (w || 180 * us) * 0.54;
+  var top = groundY - 7 * us, bot = groundY + 30 * us;
+  var pal = [['#3f6212', '#65a30d', '#84cc16'], ['#365314', '#4d7c0f', '#65a30d'],
+             ['#713f12', '#a16207', '#ca8a04'], ['#44403c', '#57534e', '#78716c'],
+             ['#134e4a', '#155e75', '#22d3ee']][era] || ['#3f6212', '#65a30d', '#84cc16'];
+  ctx.save();
+  /* Dải đất/cỏ sẫm với mép trên gợn sóng, phủ qua chân sprite */
+  var g = ctx.createLinearGradient(0, top, 0, bot);
+  g.addColorStop(0, pal[1]); g.addColorStop(1, pal[0]);
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.moveTo(cx - half, bot);
+  ctx.lineTo(cx - half, top + 5 * us);
+  for (var i = 0; i <= 12; i++) {
+    var fx = cx - half + (2 * half) * i / 12;
+    var fy = top + ((i * 37) % 5) * 1.6 * us;
+    ctx.quadraticCurveTo(fx - half / 12, fy - 4 * us, fx, fy);
+  }
+  ctx.lineTo(cx + half, bot);
+  ctx.closePath(); ctx.fill();
+  /* Bóng tiếp đất ngay dưới chân nhà */
+  ctx.globalAlpha = 0.25; ctx.fillStyle = '#000';
+  ctx.beginPath(); ctx.ellipse(cx, groundY + 3 * us, half * 0.82, 7 * us, 0, 0, 7); ctx.fill();
+  ctx.globalAlpha = 1;
+  /* Lá cỏ / bụi cỏ deterministic, cao dần ở giữa thềm */
+  for (var b = 0; b < 46; b++) {
+    var t = b / 45, bx = cx - half + 2 * half * t;
+    var bh2 = (9 + ((b * 53) % 13) + Math.sin(t * Math.PI) * 7) * us;
+    var lean = (((b * 29) % 9) - 4) * 1.1 * us;
+    ctx.strokeStyle = b % 3 ? pal[1] : pal[2];
+    ctx.lineWidth = Math.max(1, 1.8 * us);
+    ctx.beginPath();
+    ctx.moveTo(bx, groundY + 8 * us);
+    ctx.quadraticCurveTo(bx + lean * 0.4, groundY + 8 * us - bh2 * 0.6, bx + lean, groundY + 8 * us - bh2);
+    ctx.stroke();
+  }
+  /* Vài viên đá nhỏ trên thềm */
+  ctx.fillStyle = 'rgba(0,0,0,.28)';
+  for (var r = 0; r < 7; r++) {
+    var rx = cx - half * 0.85 + ((r * 173) % 100) / 100 * half * 1.7;
+    ctx.beginPath(); ctx.ellipse(rx, groundY + (12 + (r * 31) % 12) * us, (4 + r % 3) * us, 2.4 * us, 0, 0, 7); ctx.fill();
+  }
+  ctx.restore();
+}
+
 /* Vẽ thành của một người chơi. cx = tâm thành (px), dir = hướng ra chiến trường (+1/-1) */
 function drawBase(ctx, cx, groundY, era, player, flash, facing, unitScale) {
   var bimg = buildingImg(era, 0);
@@ -884,9 +933,11 @@ function drawBase(ctx, cx, groundY, era, player, flash, facing, unitScale) {
     var bh = [132, 152, 138, 128, 148][era] * (unitScale || 1);
     var bw = bh * bimg.naturalWidth / bimg.naturalHeight;
     var bcx = cx + (facing || 1) * 52 * (unitScale || 1);
+    /* Hạ nhà xuống chìm vào đất, thềm cỏ vẽ sau sẽ che chân sprite */
+    var sink = [22, 18, 20, 18, 20][era] * (unitScale || 1);
     ctx.save();
     if (flash > 0) { ctx.shadowColor = '#f87171'; ctx.shadowBlur = 18 * flash; }
-    ctx.translate(bcx, groundY);
+    ctx.translate(bcx, groundY + sink);
     ctx.scale(facing || 1, 1);
     ctx.drawImage(bimg, -bw / 2, -bh, bw, bh);
     if (flash > 0) {
@@ -895,9 +946,10 @@ function drawBase(ctx, cx, groundY, era, player, flash, facing, unitScale) {
       ctx.drawImage(bimg, -bw / 2, -bh, bw, bh);
     }
     ctx.restore();
-    return { topY: groundY - bh, w: bw, h: bh, cx: bcx };
+    return { topY: groundY + sink - bh, w: bw, h: bh, cx: bcx };
   }
   var w = 92, h = [86, 118, 112, 100, 128][era];
+  groundY = groundY + [22, 18, 20, 18, 20][era] * (unitScale || 1); /* chìm như sprite */
   var x = cx - w / 2, y = groundY - h;
   var tc = TEAM_COLOR[player];
   ctx.save();
@@ -958,7 +1010,7 @@ function drawBase(ctx, cx, groundY, era, player, flash, facing, unitScale) {
     ctx.fillStyle = '#111827'; rr(ctx, cx - 12, groundY - 42, 24, 42, 10); ctx.fill();
   }
   ctx.restore();
-  return { topY: y, w: w, h: h };
+  return { topY: y, w: w, h: h, cx: cx };
 }
 
 /* Tháp pháo nhỏ đặt trên thành, slotIndex 0..3 */
@@ -1351,6 +1403,7 @@ function createRenderer(canvas) {
       for (var si = 0; si < slots.length; si++) {
         if (slots[si]) drawTurret(ctx, info.cx || cx, info.topY + 4, si, slots[si].era, pl, facing, W / 960);
       }
+      drawBaseFringe(ctx, info.cx || cx, info.w, groundY, sim.players[pl].era, W / 960);
       drawHpBar(ctx, info.cx || cx, Math.max(8, info.topY - 34), 96,
         sim.players[pl].baseHp / sim.players[pl].baseMax, pl);
       ctx.fillStyle = '#f8fafc';
