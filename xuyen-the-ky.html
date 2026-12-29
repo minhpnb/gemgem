@@ -928,78 +928,22 @@ function buildingImg(era, kind) {
   return (img && img.complete && img.naturalWidth) ? img : null;
 }
 
-/* Thềm cỏ tiền cảnh che chân nhà chính: vẽ sau nhà+tháp, trước đơn vị
-   nên lính không bị che; tạo cảm giác nhà/hang chìm vào mặt đất. */
-var FRINGE_CACHE = {};
-function drawBaseFringe(ctx, cx, w, groundY, era, unitScale) {
+/* Mảng đất mềm dưới chân nhà chính: ellipse gradient tan dần, màu theo nền
+   từng đời, che mép dưới sprite cho nhà trông chìm vào cảnh. Không thềm cỏ. */
+function drawBaseGroundPatch(ctx, cx, w, groundY, era, unitScale) {
   var us = unitScale || 1;
-  var half = (w || 180 * us) * 0.58;
-  /* Màu lấy mẫu từ dải cỏ của nền từng đời, giảm bão hòa cho hòa vào cảnh */
-  var pal = [['#8a6d2c', '#b08a35', '#c9a44a'], ['#5d7a2e', '#7d9438', '#9cae4e'],
-             ['#8a621f', '#a87c28', '#c0963a'], ['#46585a', '#5c7273', '#7d9291'],
-             ['#123a4d', '#1b4f63', '#2e7d94']][era] || ['#8a6d2c', '#b08a35', '#c9a44a'];
-  var key = era + '|' + Math.round(half) + '|' + Math.round(us * 100);
-  var cv = FRINGE_CACHE[key];
-  if (!cv) {
-    var padTop = 26 * us, stripH = 64 * us;
-    cv = document.createElement('canvas');
-    cv.width = Math.ceil(2 * half); cv.height = Math.ceil(stripH);
-    var c = cv.getContext('2d');
-    var top = padTop - 7 * us, bot = padTop + 30 * us, gy = padTop;
-    /* Dải đất/cỏ mép trên gợn sóng, phủ qua chân sprite */
-    var g = c.createLinearGradient(0, top, 0, bot);
-    g.addColorStop(0, pal[1]); g.addColorStop(1, pal[0]);
-    c.fillStyle = g;
-    c.beginPath();
-    c.moveTo(0, bot); c.lineTo(0, top + 5 * us);
-    for (var i = 0; i <= 12; i++) {
-      var fx = 2 * half * i / 12;
-      var fy = top + ((i * 37) % 5) * 1.6 * us;
-      c.quadraticCurveTo(fx - half / 12, fy - 4 * us, fx, fy);
-    }
-    c.lineTo(2 * half, bot); c.closePath(); c.fill();
-    /* Bóng tiếp đất ngay dưới chân nhà */
-    c.globalAlpha = 0.22; c.fillStyle = '#000';
-    c.beginPath(); c.ellipse(half, gy + 3 * us, half * 0.8, 7 * us, 0, 0, 7); c.fill();
-    c.globalAlpha = 1;
-    /* Lá cỏ deterministic, cao dần ở giữa, mờ dần về hai đầu thềm */
-    for (var b = 0; b < 46; b++) {
-      var t = b / 45, bx = 2 * half * t;
-      var bh2 = (9 + ((b * 53) % 13) + Math.sin(t * Math.PI) * 7) * us;
-      var lean = (((b * 29) % 9) - 4) * 1.1 * us;
-      c.globalAlpha = 0.25 + 0.75 * Math.sin(t * Math.PI);
-      c.strokeStyle = b % 3 ? pal[1] : pal[2];
-      c.lineWidth = Math.max(1, 1.8 * us);
-      c.beginPath();
-      c.moveTo(bx, gy + 8 * us);
-      c.quadraticCurveTo(bx + lean * 0.4, gy + 8 * us - bh2 * 0.6, bx + lean, gy + 8 * us - bh2);
-      c.stroke();
-    }
-    c.globalAlpha = 1;
-    /* Vài viên đá nhỏ trên thềm */
-    c.fillStyle = 'rgba(0,0,0,.22)';
-    for (var r = 0; r < 7; r++) {
-      var rx = half * 0.15 + ((r * 173) % 100) / 100 * half * 1.7;
-      c.beginPath(); c.ellipse(rx, gy + (12 + (r * 31) % 12) * us, (4 + r % 3) * us, 2.4 * us, 0, 0, 7); c.fill();
-    }
-    /* Feather: xóa dần alpha ở hai đầu ngang và mép dưới để thềm tan vào nền,
-       không còn cạnh chữ nhật cứng */
-    c.globalCompositeOperation = 'destination-out';
-    var fade = half * 0.55;
-    var gl = c.createLinearGradient(0, 0, fade, 0);
-    gl.addColorStop(0, 'rgba(0,0,0,1)'); gl.addColorStop(1, 'rgba(0,0,0,0)');
-    c.fillStyle = gl; c.fillRect(0, 0, fade, stripH);
-    var gr = c.createLinearGradient(2 * half, 0, 2 * half - fade, 0);
-    gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
-    c.fillStyle = gr; c.fillRect(2 * half - fade, 0, fade, stripH);
-    var gb = c.createLinearGradient(0, bot - 16 * us, 0, bot + 6 * us);
-    gb.addColorStop(0, 'rgba(0,0,0,0)'); gb.addColorStop(1, 'rgba(0,0,0,1)');
-    c.fillStyle = gb; c.fillRect(0, bot - 16 * us, 2 * half, 22 * us);
-    c.globalCompositeOperation = 'source-over';
-    cv._padTop = padTop;
-    FRINGE_CACHE[key] = cv;
-  }
-  ctx.drawImage(cv, cx - half, groundY - cv._padTop);
+  var pal = [['106,84,40'], ['84,96,44'], ['110,80,36'], ['70,86,84'], ['18,58,72']][era] || ['106,84,40'];
+  var rx = (w || 180 * us) * 0.62, ry = 20 * us;
+  ctx.save();
+  ctx.translate(cx, groundY + 8 * us);
+  ctx.scale(1, ry / rx);
+  var g = ctx.createRadialGradient(0, 0, rx * 0.25, 0, 0, rx);
+  g.addColorStop(0, 'rgba(' + pal[0] + ',.55)');
+  g.addColorStop(0.65, 'rgba(' + pal[0] + ',.32)');
+  g.addColorStop(1, 'rgba(' + pal[0] + ',0)');
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(0, 0, rx, 0, 7); ctx.fill();
+  ctx.restore();
 }
 
 /* Vẽ thành của một người chơi. cx = tâm thành (px), dir = hướng ra chiến trường (+1/-1) */
@@ -1009,8 +953,8 @@ function drawBase(ctx, cx, groundY, era, player, flash, facing, unitScale) {
     var bh = [132, 152, 138, 128, 148][era] * (unitScale || 1);
     var bw = bh * bimg.naturalWidth / bimg.naturalHeight;
     var bcx = cx + (facing || 1) * 52 * (unitScale || 1);
-    /* Hạ nhà xuống chìm vào đất, thềm cỏ vẽ sau sẽ che chân sprite */
-    var sink = [22, 18, 20, 18, 20][era] * (unitScale || 1);
+    /* Hạ nhà xuống chìm vào đất, mảng đất mềm vẽ sau che mép dưới sprite */
+    var sink = [30, 26, 28, 26, 28][era] * (unitScale || 1);
     ctx.save();
     if (flash > 0) { ctx.shadowColor = '#f87171'; ctx.shadowBlur = 18 * flash; }
     ctx.translate(bcx, groundY + sink);
@@ -1025,7 +969,7 @@ function drawBase(ctx, cx, groundY, era, player, flash, facing, unitScale) {
     return { topY: groundY + sink - bh, w: bw, h: bh, cx: bcx };
   }
   var w = 92, h = [86, 118, 112, 100, 128][era];
-  groundY = groundY + [22, 18, 20, 18, 20][era] * (unitScale || 1); /* chìm như sprite */
+  groundY = groundY + [30, 26, 28, 26, 28][era] * (unitScale || 1); /* chìm như sprite */
   var x = cx - w / 2, y = groundY - h;
   var tc = TEAM_COLOR[player];
   ctx.save();
@@ -1481,7 +1425,7 @@ function createRenderer(canvas) {
       for (var si = 0; si < slots.length; si++) {
         if (slots[si]) drawTurret(ctx, info.cx || cx, info.topY + 4, si, slots[si].era, pl, facing, W / 960);
       }
-      drawBaseFringe(ctx, info.cx || cx, info.w, groundY, sim.players[pl].era, W / 960);
+      drawBaseGroundPatch(ctx, info.cx || cx, info.w, groundY, sim.players[pl].era, W / 960);
       drawHpBar(ctx, info.cx || cx, Math.max(8, info.topY - 34), 96,
         sim.players[pl].baseHp / sim.players[pl].baseMax, pl);
       ctx.fillStyle = '#f8fafc';
@@ -1524,18 +1468,8 @@ function createRenderer(canvas) {
                     : moving ? (Math.floor(nowMs / 130 + u.id) % 4) : 1;
       var fl = flash[u.id] || 0;
       var facingU = u.player === viewPlayer ? 1 : -1;
-      /* vòng màu đội dưới chân: mình xanh, địch đỏ */
       var ringColor = (u.player === viewPlayer) ? TEAM_COLOR[0] : TEAM_COLOR[1];
-      ctx.save();
-      ctx.globalAlpha = 0.22;
-      ctx.fillStyle = ringColor;
-      ctx.beginPath(); ctx.ellipse(X, groundY, h * 0.4, Math.max(3, h * 0.1), 0, 0, 7); ctx.fill();
-      ctx.globalAlpha = 0.85;
-      ctx.strokeStyle = ringColor;
-      ctx.lineWidth = Math.max(1, 2 * unitScale);
-      ctx.beginPath(); ctx.ellipse(X, groundY, h * 0.4, Math.max(3, h * 0.1), 0, 0, 7); ctx.stroke();
-      ctx.restore();
-      /* Phát sáng xuất quân: cột sáng mờ + vòng lan dưới chân, mờ dần ~0,5s */
+      /* Phát sáng xuất quân: cột sáng mờ + thân chớp sáng, mờ dần ~0,5s (không vòng dưới chân) */
       var sg = spawnGlow[u.id] || 0;
       if (sg > 0) {
         var age = 1 - sg; // 0 -> 1
@@ -1549,12 +1483,6 @@ function createRenderer(canvas) {
         ctx.beginPath();
         ctx.ellipse(X, groundY - h * 0.55, h * (0.34 - 0.14 * age), h * 0.72, 0, 0, 7);
         ctx.fill();
-        ctx.globalAlpha = 0.85 * sg;
-        ctx.strokeStyle = ringColor;
-        ctx.lineWidth = Math.max(1.5, 3 * unitScale * sg);
-        ctx.beginPath();
-        ctx.ellipse(X, groundY, h * (0.42 + 0.55 * age), Math.max(3, h * (0.105 + 0.14 * age)), 0, 0, 7);
-        ctx.stroke();
         ctx.restore();
         fl = Math.max(fl, sg * 0.9); // thân lính chớp sáng rồi dịu dần
         spawnGlow[u.id] = Math.max(0, sg - 1 / 30);
@@ -1615,12 +1543,11 @@ function createRenderer(canvas) {
         ctx.restore();
         continue;
       }
-      /* Đòn đặc biệt giáng xuống nửa sân của địch */
-      var foeSide = 1 - ef.player;
-      var x0 = foeSide === viewPlayer ? W * 0.04 : W * 0.52;
-      var x1 = foeSide === viewPlayer ? W * 0.48 : W * 0.96;
+      /* Đòn đặc biệt phủ toàn bộ bản đồ (sát thương vẫn chỉ lên lính địch) */
+      var x0 = 0;
+      var x1 = W;
       ctx.save();
-      for (var m = 0; m < 26; m++) {
+      for (var m = 0; m < 44; m++) {
         var seed = m * 137 + ef.era * 31;
         var mx = x0 + ((seed * 53) % 1000) / 1000 * (x1 - x0);
         var fall = (ef.t * 1.6 + (seed % 40) / 90) % 1;
