@@ -175,6 +175,10 @@
 
 /* ---------------- Dữ liệu cân bằng ---------------- */
 var TICK_RATE = 20;
+/* Phiên bản lõi sim cho PvP lockstep: hai máy phải khớp tuyệt đối, nếu không
+   ván sẽ mất đồng bộ giữa chừng. BẮT BUỘC đổi chuỗi này mỗi khi sửa bất kỳ
+   hằng số/luật nào ảnh hưởng tới sim (bản đồ, tầm bắn, sát thương, giá…). */
+var SIM_VERSION = 'xtk-sim-2026-12-30-map14000';
 var WORLD_W = 14000;
 var BASE_FACE = [600, 13400];      // mặt trước của thành (người chơi 0 trái, 1 phải)
 var SPAWN_X = [790, 13210];
@@ -2212,10 +2216,19 @@ function createRenderer(canvas) {
     updateLobbyUI();
     maybeStartOnline();
   };
+  /* Hai máy khác phiên bản sim (một bên còn tab cũ chưa tải lại sau bản cập
+     nhật) thì chặn ngay ở lobby thay vì để ván mất đồng bộ giữa chừng. */
+  function onVersionMismatch() {
+    connected = false;
+    myReady = false; oppReady = false;
+    if (phase === 'lobby') updateLobbyUI();
+    setStatus('⚠️ Hai bên đang dùng hai phiên bản game khác nhau nên không đấu PvP được. ' +
+      'Cả hai hãy tải lại trang rồi vào lại phòng nhé.', '');
+  }
   function maybeStartOnline() {
     if (!isHost || !connected || !myReady || !oppReady || phase === 'playing') return;
     var seed = (Math.random() * 0x7fffffff) >>> 0;
-    sendMsg({ type: 'start', seed: seed, score: score, names: { host: myName, guest: oppName } });
+    sendMsg({ type: 'start', seed: seed, score: score, simVersion: SIM_VERSION, names: { host: myName, guest: oppName } });
     myReady = false; oppReady = false;
     initGame(seed, [1000, 1000]);
     setStatus('Ván đấu bắt đầu — phá sập thành của ' + (oppName || 'đối thủ') + '!', '');
@@ -2232,6 +2245,7 @@ function createRenderer(canvas) {
         break;
       case 'start':
         if (isHost) break;
+        if (data.simVersion !== SIM_VERSION) { onVersionMismatch(); break; }
         score = data.score || score;
         if (data.names) oppName = data.names.host || oppName;
         myReady = false; oppReady = false;
@@ -2320,9 +2334,14 @@ function createRenderer(canvas) {
         c.on('data', function (data) {
           if (data && data.type === 'hello') {
             oppName = String(data.name || '').slice(0, 24);
+            if (data.simVersion !== SIM_VERSION) {
+              sendMsg({ type: 'version-mismatch', simVersion: SIM_VERSION });
+              onVersionMismatch();
+              return;
+            }
             connected = true;
             lastMsgAt = performance.now();
-            sendMsg({ type: 'welcome', phase: phase, score: score, names: { host: myName, guest: oppName } });
+            sendMsg({ type: 'welcome', phase: phase, score: score, simVersion: SIM_VERSION, names: { host: myName, guest: oppName } });
             updateScoreLine();
             if (phase === 'lobby') { updateLobbyUI(); setStatus('Đối thủ đã vào phòng — cả hai bấm Sẵn sàng để bắt đầu.', ''); }
             return;
@@ -2336,10 +2355,12 @@ function createRenderer(canvas) {
       peer.on('open', function () {
         conn = peer.connect('duogames-' + roomCode);
         conn.on('open', function () {
-          sendMsg({ type: 'hello', name: myName });
+          sendMsg({ type: 'hello', name: myName, simVersion: SIM_VERSION });
         });
         conn.on('data', function (data) {
+          if (data && data.type === 'version-mismatch') { onVersionMismatch(); return; }
           if (data && data.type === 'welcome') {
+            if (data.simVersion !== SIM_VERSION) { onVersionMismatch(); return; }
             connected = true;
             lastMsgAt = performance.now();
             score = data.score || score;
@@ -2406,7 +2427,7 @@ function createRenderer(canvas) {
     FRIENDLY_GAP_BASE_ZONE: FRIENDLY_GAP_BASE_ZONE,
     FRIENDLY_GAP_FIELD_FROM: FRIENDLY_GAP_FIELD_FROM,
     friendlyGapAt: friendlyGapAt,
-    WORLD_W: WORLD_W, BASE_FACE: BASE_FACE, SPAWN_X: SPAWN_X,
+    WORLD_W: WORLD_W, BASE_FACE: BASE_FACE, SPAWN_X: SPAWN_X, SIM_VERSION: SIM_VERSION,
     getSim: function () { return sim; },
     getPhase: function () { return phase; },
     hashAt: function (t) { return myHashes[t]; }
