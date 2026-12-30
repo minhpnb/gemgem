@@ -1184,7 +1184,6 @@ function drawUnitSprite(ctx, x, groundY, h, era, kind, facing, phase, attacking,
   ctx.save();
   ctx.translate(x, groundY - bob);
   ctx.scale(facing, 1);
-  if (flash > 0) { ctx.shadowColor = '#fff'; ctx.shadowBlur = 14 * flash; }
   ctx.drawImage(img, frame * fw, 0, fw, fh, -w / 2, -baseline * scale, w, dh);
   if (flash > 0) { /* chớp trắng khi trúng đòn */
     ctx.globalAlpha = 0.35 * flash;
@@ -1209,7 +1208,6 @@ function drawFigure(ctx, x, groundY, h, era, kind, player, facing, phase, attack
   ctx.save();
   ctx.translate(x, 0);
   ctx.scale(facing, 1);
-  if (flash > 0) { ctx.shadowColor = '#fff'; ctx.shadowBlur = 12 * flash; }
   /* chân */
   ctx.strokeStyle = era === 4 ? '#374151' : '#44403c';
   ctx.lineWidth = Math.max(2.4, h * 0.075); ctx.lineCap = 'round';
@@ -1309,7 +1307,6 @@ function drawHeavy(ctx, x, groundY, h, era, player, facing, phase, attacking, fl
   ctx.save();
   ctx.translate(x, groundY - bob);
   ctx.scale(facing, 1);
-  if (flash > 0) { ctx.shadowColor = '#fff'; ctx.shadowBlur = 12 * flash; }
   var legSwing = Math.sin(phase * 1.4) * h * 0.12;
   if (era === 0) { /* khủng long + người cưỡi */
     ctx.strokeStyle = '#4d7c0f'; ctx.lineWidth = h * 0.09; ctx.lineCap = 'round';
@@ -1468,6 +1465,21 @@ function createRenderer(canvas) {
       return vx * scale;
     }
     var myEra = sim.players[viewPlayer].era;
+    /* Phòng thủ chống xé hình chéo: mỗi frame bắt đầu từ trạng thái sạch.
+       Nếu một frame trước ném lỗi giữa chừng (save chưa kịp restore) hoặc
+       còn sót transform/alpha/shadow, frame này không kế thừa độ nghiêng đó
+       để tích lũy dần. finally đảm bảo restore kể cả khi vẽ dở bị lỗi;
+       lỗi vẫn nổi lên console, rAF đã đặt lịch từ đầu frame() nên vòng lặp
+       không chết. Chỉ hiển thị, sim không đổi. */
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = 1;
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.shadowBlur = 0;
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = 0;
+    ctx.shadowColor = 'rgba(0,0,0,0)';
+    ctx.save();
+    try {
     drawBackground(ctx, W, H, groundY, myEra, nowMs);
 
     /* Thành hai bên + drone bay phía trên + thanh máu thành */
@@ -1609,13 +1621,11 @@ function createRenderer(canvas) {
         ctx.translate(pxx, py); ctx.rotate(ang);
         var us = unitScale;
         if (pr.era === 0) { /* tảng đá */
-          ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 3;
           ctx.fillStyle = '#78716c'; ctx.strokeStyle = '#292524'; ctx.lineWidth = 2.4;
           ctx.beginPath();
           var rr = 14 * us + 4;
           for (var vi = 0; vi < 8; vi++) { var va = vi / 8 * Math.PI * 2, vr = rr * (vi % 2 ? 0.82 : 1); var vx = Math.cos(va) * vr, vy = Math.sin(va) * vr; if (vi === 0) ctx.moveTo(vx, vy); else ctx.lineTo(vx, vy); }
           ctx.closePath(); ctx.fill(); ctx.stroke();
-          ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
           ctx.fillStyle = '#d6d3d1'; ctx.beginPath(); ctx.arc(-rr * 0.3, -rr * 0.35, rr * 0.32, 0, 7); ctx.fill();
         } else if (pr.era === 1) { /* cầu lửa */
           ctx.globalCompositeOperation = 'lighter';
@@ -1628,10 +1638,8 @@ function createRenderer(canvas) {
           fg.addColorStop(0.7, 'rgba(249,115,22,.9)'); fg.addColorStop(1, 'rgba(220,38,38,0)');
           ctx.fillStyle = fg; ctx.beginPath(); ctx.arc(0, 0, 16.9 * us + 4, 0, 7); ctx.fill();
         } else if (pr.era === 2) { /* mũi tên dài */
-          ctx.shadowColor = 'rgba(0,0,0,.4)'; ctx.shadowBlur = 4; ctx.shadowOffsetY = 2;
           ctx.strokeStyle = '#92400e'; ctx.lineWidth = 4.7 * us + 1;
           ctx.beginPath(); ctx.moveTo(-26 * us, 0); ctx.lineTo(14 * us, 0); ctx.stroke();
-          ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
           ctx.fillStyle = '#e5e7eb'; ctx.strokeStyle = '#374151'; ctx.lineWidth = 1.4;
           ctx.beginPath(); ctx.moveTo(31.2 * us, 0); ctx.lineTo(14.3 * us, -7.8 * us); ctx.lineTo(16.9 * us, 0); ctx.lineTo(14.3 * us, 7.8 * us); ctx.closePath(); ctx.fill(); ctx.stroke();
           ctx.fillStyle = '#dc2626';
@@ -1642,14 +1650,13 @@ function createRenderer(canvas) {
           bg.addColorStop(0, 'rgba(250,204,21,0)'); bg.addColorStop(1, 'rgba(254,240,138,.9)');
           ctx.strokeStyle = bg; ctx.lineWidth = 6.5 * us + 1.5;
           ctx.beginPath(); ctx.moveTo(-39 * us, 0); ctx.lineTo(7.8 * us, 0); ctx.stroke();
-          ctx.fillStyle = '#fffbeb'; ctx.shadowColor = '#facc15'; ctx.shadowBlur = 12;
+          ctx.fillStyle = '#fffbeb';
           ctx.beginPath(); ctx.ellipse(10.4 * us, 0, 11.7 * us + 2, 4.7 * us + 1, 0, 0, 7); ctx.fill();
         } else { /* tia laser */
           ctx.globalCompositeOperation = 'lighter';
           ctx.strokeStyle = 'rgba(192,132,252,.85)'; ctx.lineWidth = 10.4 * us + 2;
-          ctx.shadowColor = '#a855f7'; ctx.shadowBlur = 16;
           ctx.beginPath(); ctx.moveTo(-31.2 * us, 0); ctx.lineTo(20.8 * us, 0); ctx.stroke();
-          ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3.9 * us + 1; ctx.shadowBlur = 8;
+          ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3.9 * us + 1;
           ctx.beginPath(); ctx.moveTo(-26 * us, 0); ctx.lineTo(23.4 * us, 0); ctx.stroke();
         }
       } else if (pr.era === 0) {
@@ -1762,6 +1769,9 @@ function createRenderer(canvas) {
     }
     baseFlash[0] = Math.max(0, baseFlash[0] - 0.06);
     baseFlash[1] = Math.max(0, baseFlash[1] - 0.06);
+    } finally {
+      ctx.restore();
+    }
   }
 
   return { draw: draw, onEvents: onEvents, snapshotPrev: snapshotPrev };
@@ -1873,6 +1883,10 @@ function createRenderer(canvas) {
     gameWrap.classList.remove('hidden');
     toolbar.classList.remove('hidden');
     menuPanel.classList.add('hidden');
+    /* Khung vừa hiện nên clientWidth mới đúng bề rộng thật (lần gọi lúc tải
+       trang khung còn ẩn, phải dùng fallback 960). Đo lại ngay để canvas
+       khớp khung ngay từ frame đầu, không chờ sự kiện resize. */
+    resizeCanvas();
     renderer.snapshotPrev(sim);
     updateHud(true);
   }
@@ -2399,9 +2413,19 @@ function createRenderer(canvas) {
   /* ----- Kích thước canvas ----- */
   function resizeCanvas() {
     var w = gameWrap.clientWidth || 960;
-    var dpr = Math.min(2, window.devicePixelRatio || 1);
-    canvas.width = Math.round(w * dpr);
-    canvas.height = Math.round(w * 0.42 * dpr);
+    /* Trần DPR 1,5 (trước 2): backing store nhỏ hơn ~44% diện tích, nhẹ GPU
+       hơn khi vẽ lại toàn cảnh 60fps; CSS vẫn kéo canvas đầy bề rộng khung. */
+    var dpr = Math.min(1.5, window.devicePixelRatio || 1);
+    var nw = Math.round(w * dpr);
+    var nh = Math.round(w * 0.42 * dpr);
+    /* Chỉ gán khi kích thước thật sự đổi: mỗi lần gán canvas.width/height
+       trình duyệt xóa sạch + cấp phát lại backing store, kể cả gán cùng giá
+       trị. Sự kiện resize bắn liên tục (kéo cửa sổ, zoom, thanh địa chỉ
+       mobile) mà realloc mỗi lần là đường dễ gây xé hình/stride lệch. */
+    if (canvas.width !== nw || canvas.height !== nh) {
+      canvas.width = nw;
+      canvas.height = nh;
+    }
   }
   window.addEventListener('resize', resizeCanvas);
   resizeCanvas();
