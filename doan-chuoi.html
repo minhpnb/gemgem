@@ -534,7 +534,11 @@
       history: { host: normHist(s.history && s.history.host), guest: normHist(s.history && s.history.guest) },
       winner: (s.winner === 'host' || s.winner === 'guest' || s.winner === 'draw') ? s.winner : null,
       reason: (s.reason === 'fewer' || s.reason === 'only' || s.reason === 'draw-equal' || s.reason === 'draw-giveup') ? s.reason : null,
-      secrets: (s.secrets && typeof s.secrets === 'object')
+      // Chuỗi bí mật chỉ được tồn tại trong trạng thái khi ván đã kết
+      // thúc VÀ cả hai phía đều đã xong; mọi trạng thái khác (kể cả bản
+      // cũ còn sót) đều bị tước phần này trước khi vẽ.
+      secrets: (s.phase === 'over' && s.done && normDone(s.done.host) && normDone(s.done.guest) &&
+          s.secrets && typeof s.secrets === 'object')
         ? {
             host: isValidCode(s.secrets.host, s.len) ? s.secrets.host : null,
             guest: isValidCode(s.secrets.guest, s.len) ? s.secrets.guest : null
@@ -626,7 +630,7 @@
       secretsLine = 'Chuỗi của ' + n1 + ': ' + L.secrets[0] + ' • Chuỗi của ' + n2 + ': ' + L.secrets[1];
       scoreLine = 'Tỉ số — ' + n1 + ' ' + L.score[0] + ' : ' + L.score[1] + ' ' + n2 + ' • Hòa: ' + L.score[2];
     } else {
-      if (!pub || pub.phase !== 'over' || !pub.secrets) { if (endPopupKey !== null || !endOverlay.classList.contains('hidden')) hideEndPopup(); return; }
+      if (!pub || pub.phase !== 'over' || !pub.secrets || !pub.done.host || !pub.done.guest) { if (endPopupKey !== null || !endOverlay.classList.contains('hidden')) hideEndPopup(); return; }
       over = true;
       key = (gameToken || 'g') + '|' + pub.winner;
       if (pub.winner === 'draw') title = '🤝 Hòa!';
@@ -873,7 +877,12 @@
   }
   function maybeStartGuessing() {
     if (!pub || pub.phase !== 'setup') return;
-    if (pub.setReady.host && pub.setReady.guest) pub.phase = 'guessing';
+    if (pub.setReady.host && pub.setReady.guest) {
+      pub.phase = 'guessing';
+      // Host cũng phải rời giai đoạn 'setup' như khách, nếu không banner
+      // "chờ đối thủ đặt chuỗi" còn sót lại suốt ván đoán.
+      phase = 'guessing';
+    }
   }
   function submitGuess(raw) {
     var v = validateLetters(typeof raw === 'string' ? raw : getPin(guessPinInputs), codeLen);
@@ -956,6 +965,7 @@
   function finishReveal() {
     if (revealTimer) { clearTimeout(revealTimer); revealTimer = null; }
     if (!pub || pub.phase !== 'over' || pub.secrets) return;
+    if (!pub.done.host || !pub.done.guest) return; // chưa cả hai xong thì chưa lộ
     pub.secrets = { host: mySecret, guest: guestEndSecret || null };
     broadcastState();
     renderAll();
@@ -1233,8 +1243,9 @@
       if (pub.phase === 'over') {
         gameOver = true;
         phase = 'guessing'; // giữ nguyên panel chơi phía dưới popup kết thúc
-        // Ván vừa kết thúc: đây là lúc DUY NHẤT mã của mình được gửi đi (để lộ mã hai bên)
-        if (!isSpectator && mySecret && !secretSent) {
+        // Ván vừa kết thúc: đây là lúc DUY NHẤT mã của mình được gửi đi
+        // (để lộ mã hai bên) — và chỉ khi cả hai phía đều đã xong.
+        if (!isSpectator && mySecret && !secretSent && pub.done.host && pub.done.guest) {
           secretSent = true;
           sendMsg({ type: 'mysecret', code: mySecret });
         }
@@ -1289,7 +1300,7 @@
     } else if (data.type === 'mysecret') {
       // Chỉ nhận ở cuối ván, khi ván đã kết thúc — phục vụ lộ chuỗi hai bên.
       if (!isHost || isSpectator) return;
-      if (!pub || pub.phase !== 'over') return;
+      if (!pub || pub.phase !== 'over' || !pub.done.host || !pub.done.guest) return;
       if (!isValidCode(data.code, pub.len)) return;
       guestEndSecret = data.code;
       finishReveal();

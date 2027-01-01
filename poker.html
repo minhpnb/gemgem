@@ -1329,7 +1329,12 @@
       raiseSlider.step = 10;
       if (+raiseSlider.value < minTarget || +raiseSlider.value > maxTarget) {
         raiseSlider.value = minTarget;
-        raiseAmt.value = minTarget;
+      }
+      // Ô số tiền phải luôn khớp thanh trượt: trình duyệt tự kẹp giá trị
+      // thanh trượt khi min/max đổi nên ô tiền (mặc định 0) có thể bị
+      // bỏ lại phía sau, khiến nút Tố bấm không ăn.
+      if (+raiseAmt.value < minTarget || +raiseAmt.value > maxTarget) {
+        raiseAmt.value = raiseSlider.value;
       }
       btnRaise.textContent = 'Tố lên ' + fmt(+raiseAmt.value || minTarget);
     }
@@ -1358,7 +1363,23 @@
     if (me.bet + me.stack > pub.currentBet) doMyAction('raise', me.bet + me.stack);
     else doMyAction('call');
   });
-  btnRaise.addEventListener('click', function () { doMyAction('raise', +raiseAmt.value); });
+  btnRaise.addEventListener('click', function () {
+    // Không bao giờ gửi mức tố 0/không hợp lệ một cách im lặng: nếu ô
+    // tiền lệch khỏi thanh trượt thì lấy giá trị thanh trượt đang hiện.
+    var amt = +raiseAmt.value;
+    var me = myPubPlayer();
+    if (me && pub) {
+      var maxTarget = me.bet + me.stack;
+      var minTarget = Math.min(maxTarget, pub.currentBet + Math.max(pub.minRaise, pub.bb));
+      if (!amt || amt < minTarget || amt > maxTarget) {
+        amt = Math.min(maxTarget, Math.max(minTarget, +raiseSlider.value || minTarget));
+        raiseSlider.value = amt;
+        raiseAmt.value = amt;
+        btnRaise.textContent = 'Tố lên ' + fmt(amt);
+      }
+    }
+    if (amt > 0) doMyAction('raise', amt);
+  });
   raiseSlider.addEventListener('input', function () {
     raiseAmt.value = raiseSlider.value;
     btnRaise.textContent = 'Tố lên ' + fmt(+raiseAmt.value);
