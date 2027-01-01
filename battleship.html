@@ -536,7 +536,10 @@
   }
   function clearPreview() {
     if (!previewCells) return;
-    previewCells.forEach(function (cell) {
+    // previewCells là { cells: [...], ok: bool } — phải duyệt .cells.
+    // (Bản cũ duyệt thẳng object như mảng → TypeError mỗi lần hover rồi click,
+    // chặn luôn đặt tàu / xếp ngẫu nhiên / cập nhật hint xoay trên trình duyệt thật.)
+    (previewCells.cells || []).forEach(function (cell) {
       myCells[cell[0]][cell[1]].classList.remove('preview');
       myCells[cell[0]][cell[1]].classList.remove('previewBad');
     });
@@ -553,8 +556,13 @@
   function onCellHover(r, c) {
     if (isSpectator || phase !== 'placing' || placeLocked || selShip < 0 || editFleet[selShip]) { clearPreview(); return; }
     clearPreview();
-    var cells = cellsOf({ r: r, c: c, dir: orient }, SHIPS[selShip].size);
-    previewCells = { cells: cells, ok: canPlace(editFleet, selShip, r, c, orient) };
+    // Preview dùng cùng neo đã lùi vào trong như tryPlaceAt, để bấm mép bàn
+    // hiện đúng đoạn tàu liền mạch sẽ được đặt, không tràn/chồng preview cũ.
+    var size = SHIPS[selShip].size;
+    var rr = orient === 'v' ? Math.min(r, N - size) : r;
+    var cc = orient === 'h' ? Math.min(c, N - size) : c;
+    var cells = cellsOf({ r: rr, c: cc, dir: orient }, size);
+    previewCells = { cells: cells, ok: canPlace(editFleet, selShip, rr, cc, orient) };
     applyPreviewPaint();
   }
   function placeHint(msg) { if (placeHintEl) placeHintEl.textContent = msg || ''; }
