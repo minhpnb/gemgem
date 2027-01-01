@@ -1878,6 +1878,10 @@ function createRenderer(canvas) {
     scoreCounted = false;
     phase = 'playing';
     lastMsgAt = performance.now();
+    /* Đặt lại đồng hồ tích lũy để ván mới (kể cả đấu lại lúc tab đang ẩn,
+       khi rAF không chạy) không thừa hưởng khoảng lặng của ván trước. */
+    acc = 0; lastFrame = performance.now(); lastConfirmAt = 0;
+    if (online) startHeartbeat();
     $('lobbyOverlay').classList.add('hidden');
     $('endOverlay').classList.add('hidden');
     gameWrap.classList.remove('hidden');
@@ -1894,6 +1898,7 @@ function createRenderer(canvas) {
   function gameOver(winner, reasonText) {
     if (phase === 'over') return;
     phase = 'over';
+    stopHeartbeat();
     $('stallBanner').classList.add('hidden');
     var iWon = winner === myPlayer;
     if (online && !scoreCounted) {
@@ -1928,16 +1933,45 @@ function createRenderer(canvas) {
     gameOver(w, reason);
   }
 
-  /* ----- Vòng lặp chính ----- */
+  /* ----- Vòng lặp chính -----
+     Phần mô phỏng + mạng (driveSim) tách khỏi phần vẽ (frame/rAF):
+     tab bị ẩn thì trình duyệt ngừng rAF và bóp timer của trang, nên nếu
+     confirm lockstep chỉ gửi từ frame() thì đối thủ tưởng mình mất kết
+     nối và xử thua sau 15 giây, trong khi máy mình quay lại cũng xử thua
+     ngược — cả hai cùng thắng. Vì vậy khi đấu online, một Web Worker
+     (timer trong worker không bị bóp theo độ ẩn của tab) gõ nhịp ~50ms
+     để driveSim vẫn chạy lúc tab ẩn; vẽ vẫn chỉ theo rAF.
+     driveSim được gọi từ cả rAF lẫn heartbeat nhưng dùng chung
+     lastFrame/acc tính theo thời gian thật đã trôi, nên hai nguồn gọi
+     không bao giờ bước tick đôi: ai gọi trước tiêu thụ khoảng thời gian
+     đó, người gọi sau thấy elapsed ~0. Luật sim không đổi. */
   var lastFrame = performance.now(), acc = 0;
-  function frame(now) {
-    requestAnimationFrame(frame);
-    var dt = Math.min(250, now - lastFrame);
-    lastFrame = now;
-    if (sim && phase === 'playing' && !paused && !desynced) {
-      acc += dt * (online ? 1 : speedMul);
+  var driving = false;        // chống driveSim lồng nhau (rAF + heartbeat)
+  var snapshotStale = false;  // đã bước tick lúc ẩn mà chưa chụp prevX
+  function driveSim(now) {
+    if (driving) return;
+    driving = true;
+    try {
+      var elapsed = now - lastFrame;
+      lastFrame = now;
+      if (!sim || phase !== 'playing' || paused || desynced) return;
+      if (elapsed <= 0) return;
+      if (online) {
+        /* Không trần 250ms: sau khi tab ẩn/máy ngủ, acc giữ toàn bộ thời
+           gian đã trôi để bước bắt kịp tới remoteThrough; vòng lặp dưới
+           giới hạn số bước mỗi lần gọi, phần dư ở lại acc cho nhịp sau.
+           Bước thật vẫn bị khóa bởi remoteThrough nên không chạy vượt
+           đối thủ được, và khi đứng chờ confirm thì acc bị cắt còn 200
+           như cũ (không "để dành" thời gian để bứt tốc sau khi hết chờ). */
+        acc += elapsed;
+      } else {
+        /* Đấu máy giữ nguyên hành vi cũ: tab ẩn coi như tạm dừng,
+           quay lại không tua nhanh (trần 250ms). */
+        acc += Math.min(250, elapsed) * speedMul;
+      }
+      var hidden = document.hidden;
       var steps = 0;
-      while (acc >= 50 && steps < 10) {
+      while (acc >= 50 && steps < 200) {
         if (online && sim.tick > remoteThrough) {
           /* Chưa đủ lệnh của đối thủ cho tick này → đứng chờ (lockstep) */
           if (!stallSince) stallSince = now;
@@ -1945,7 +1979,10 @@ function createRenderer(canvas) {
           break;
         }
         stallSince = 0;
-        renderer.snapshotPrev(sim);
+        /* Hiệu ứng hình ảnh chỉ cần khi đang xem: bỏ qua lúc tab ẩn để
+           mảng corpses/effects không phình vô hạn trong ván ẩn dài. */
+        if (!hidden) renderer.snapshotPrev(sim);
+        else snapshotStale = true;
         var cmds;
         if (online) {
           cmds = [[], []];
@@ -1959,7 +1996,7 @@ function createRenderer(canvas) {
           spPending = [];
         }
         var events = stepSim(sim, cmds);
-        renderer.onEvents(events, sim);
+        if (!hidden) renderer.onEvents(events, sim);
         acc -= 50; steps++;
         if (online && sim.tick % 100 === 0 && sim.tick > 0) {
           var h = hashState(sim);
@@ -1970,35 +2007,85 @@ function createRenderer(canvas) {
         checkSimEnd();
         if (phase !== 'playing') break;
       }
-      if (online) {
+      if (online && phase === 'playing') {
         if (now - lastConfirmAt > 150) {
           lastConfirmAt = now;
           sendMsg({ type: 'confirm', through: sim.tick + INPUT_DELAY - 1 });
         }
-        var banner = $('stallBanner');
-        if (stallSince && now - stallSince > 800) {
-          var remain = Math.max(0, Math.ceil((FORFEIT_MS - (now - lastMsgAt)) / 1000));
-          banner.textContent = '⏳ Đang chờ đối thủ… (mất kết nối quá 15 giây sẽ xử thua — còn ' + remain + 's)';
-          banner.classList.remove('hidden');
-        } else {
-          banner.classList.add('hidden');
+        if (!hidden) {
+          var banner = $('stallBanner');
+          if (stallSince && now - stallSince > 800) {
+            var remain = Math.max(0, Math.ceil((FORFEIT_MS - (now - lastMsgAt)) / 1000));
+            banner.textContent = '⏳ Đang chờ đối thủ… (mất kết nối quá 15 giây sẽ xử thua — còn ' + remain + 's)';
+            banner.classList.remove('hidden');
+          } else {
+            banner.classList.add('hidden');
+          }
         }
+        /* Mất kết nối thật (đối thủ im lặng hẳn) vẫn xử thua sau 15 giây,
+           kể cả khi chính tab này đang ẩn. */
         if (connected && now - lastMsgAt > FORFEIT_MS) {
           gameOver(myPlayer, 'Đối thủ mất kết nối quá 15 giây — bạn thắng!');
         }
       }
+    } finally {
+      driving = false;
     }
+  }
+  function frame(now) {
+    requestAnimationFrame(frame);
+    driveSim(now);
     if (sim && !gameWrap.classList.contains('hidden')) {
+      /* Vừa quay lại từ tab ẩn: prevX còn của trước lúc ẩn, chụp lại để
+         khung hình đầu không nội suy lính từ vị trí cũ. */
+      if (snapshotStale) { renderer.snapshotPrev(sim); snapshotStale = false; }
       renderer.draw(sim, myPlayer, Math.min(1, acc / 50), now);
       updateHud(false);
     }
   }
   requestAnimationFrame(frame);
 
+  /* ----- Heartbeat giữ lockstep khi tab ẩn (chỉ đấu online) -----
+     Worker tạo từ Blob ngay trong trang (không thêm file, không đổi
+     precache). Nếu Worker bị chặn (CSP/trình duyệt cũ) thì lùi về
+     setInterval của trang: lúc ẩn bị bóp còn ~1 lần/giây, confirm vẫn
+     kịp trước mốc xử thua 15 giây, chỉ thua khi trình duyệt bóp sâu
+     hơn (intensive throttling) — vẫn tốt hơn im lặng hẳn như trước. */
+  var heartbeatWorker = null, heartbeatTimer = null, heartbeatUrl = null;
+  function startHeartbeatFallback() {
+    if (heartbeatTimer) return;
+    heartbeatTimer = setInterval(function () { driveSim(performance.now()); }, 50);
+  }
+  function startHeartbeat() {
+    if (!online || heartbeatWorker || heartbeatTimer) return;
+    try {
+      heartbeatUrl = URL.createObjectURL(new Blob(
+        ['setInterval(function(){postMessage(0);},50);'],
+        { type: 'text/javascript' }));
+      heartbeatWorker = new Worker(heartbeatUrl);
+      heartbeatWorker.onmessage = function () { driveSim(performance.now()); };
+      heartbeatWorker.onerror = function () {
+        if (heartbeatWorker) { heartbeatWorker.terminate(); heartbeatWorker = null; }
+        if (heartbeatUrl) { URL.revokeObjectURL(heartbeatUrl); heartbeatUrl = null; }
+        if (phase === 'playing') startHeartbeatFallback();
+      };
+    } catch (e) {
+      heartbeatWorker = null;
+      if (heartbeatUrl) { try { URL.revokeObjectURL(heartbeatUrl); } catch (e2) {} heartbeatUrl = null; }
+      startHeartbeatFallback();
+    }
+  }
+  function stopHeartbeat() {
+    if (heartbeatWorker) { heartbeatWorker.terminate(); heartbeatWorker = null; }
+    if (heartbeatUrl) { URL.revokeObjectURL(heartbeatUrl); heartbeatUrl = null; }
+    if (heartbeatTimer) { clearInterval(heartbeatTimer); heartbeatTimer = null; }
+  }
+
   function onDesync() {
     if (desynced) return;
     desynced = true;
     phase = 'over';
+    stopHeartbeat();
     $('stallBanner').classList.add('hidden');
     $('endTitle').textContent = '⚠️ Mất đồng bộ';
     $('endReason').textContent = 'Hai máy tính ra hai trận đánh khác nhau nên ván này bị hủy, không tính tỉ số. Hãy đấu lại ván mới.';
@@ -2454,6 +2541,8 @@ function createRenderer(canvas) {
     WORLD_W: WORLD_W, BASE_FACE: BASE_FACE, SPAWN_X: SPAWN_X, SIM_VERSION: SIM_VERSION,
     getSim: function () { return sim; },
     getPhase: function () { return phase; },
+    getRemoteThrough: function () { return remoteThrough; },
+    isHeartbeatActive: function () { return !!(heartbeatWorker || heartbeatTimer); },
     hashAt: function (t) { return myHashes[t]; }
   };
 })();
