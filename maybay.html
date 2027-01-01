@@ -574,8 +574,11 @@ function resize() {
   var rect = canvas.getBoundingClientRect();
   W = Math.max(280, Math.round(rect.width));
   H = Math.max(320, Math.round(rect.height));
-  canvas.width = Math.round(W * dpr);
-  canvas.height = Math.round(H * dpr);
+  var bw = Math.round(W * dpr), bh = Math.round(H * dpr);
+  if (canvas.width !== bw || canvas.height !== bh) {
+    canvas.width = bw;
+    canvas.height = bh;
+  }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   if (state === 'start') { samples = [W / 2]; sampleBase = 0; centreVel = 0; scroll = 0; genAhead(); }
   planeX = mbClamp(planeX || W / 2, PLANE_HALF, W - PLANE_HALF);
