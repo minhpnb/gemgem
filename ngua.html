@@ -61,6 +61,13 @@
   .dface .pip { width: 12px; height: 12px; border-radius: 50%; background: #1e293b; place-self: center; box-shadow: inset 0 1px 3px rgba(0,0,0,.55); }
   .dface .pip.red { background: #dc2626; width: 15px; height: 15px; }
   .horse.movable-wait { box-shadow: 0 0 0 2px #facc15, 0 0 8px #facc15; animation: pulse 0.8s ease-in-out infinite alternate; cursor: default; }
+  /* Mobile: cả ô chứa ngựa đi được đều chạm được (không cần trúng token ~15px),
+     viền vàng quanh ô để thấy rõ vùng chạm. PC giữ nguyên. */
+  @media (max-width: 640px) {
+    main { padding: 14px 10px 40px; }
+    #boardWrap { padding: 6px; }
+    .cell.has-movable { cursor: pointer; box-shadow: inset 0 0 0 2px #facc15, 0 0 0 1.5px #facc15; }
+  }
   .overlay { position: fixed; inset: 0; background: rgba(2, 6, 23, .78); display: flex; align-items: center; justify-content: center; z-index: 50; padding: 16px; }
   .overlay.hidden { display: none; }
   .modal { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 24px 20px; max-width: 480px; width: 100%; text-align: center; }
@@ -626,6 +633,19 @@
       }
       cells.push(rowCells);
     }
+    // Mobile: chạm vào khe giữa các ô / góc ô chuồng tròn (trúng #board chứ
+    // không trúng cell) vẫn tính là chạm ô đó — cả ô đều chạm được.
+    if (!boardEl.dataset.gapTap) {
+      boardEl.dataset.gapTap = '1';
+      boardEl.addEventListener('click', function (ev) {
+        if (ev.target !== boardEl) return;
+        if (!window.matchMedia('(max-width: 640px)').matches) return;
+        var rect = boardEl.getBoundingClientRect();
+        var cc = Math.floor((ev.clientX - rect.left) / rect.width * 15);
+        var cr = Math.floor((ev.clientY - rect.top) / rect.height * 15);
+        if (cr >= 0 && cr < 15 && cc >= 0 && cc < 15) onCellClick(cr, cc);
+      });
+    }
   }
 
   // Ghế đang "có mặt" trên bàn (để vẽ ngựa chuồng): online = ghế có người trong sảnh
@@ -645,7 +665,7 @@
     tokenEls = {};
     for (r = 0; r < 15; r++) for (c = 0; c < 15; c++) {
       var cell = cells[r][c];
-      cell.className = cell.className.replace(/ n[0-9M]+/g, '');
+      cell.className = cell.className.replace(/ n[0-9M]+/g, '').replace(/ has-movable/g, '');
       while (cell.children.length) cell.removeChild(cell.children[0]);
       if (r === 7 && c === 7) cell.textContent = '★';
     }
@@ -674,6 +694,10 @@
       var cellEl = cells[+parts[0]][+parts[1]];
       var list = byCell[key];
       cellEl.classList.add(list.length === 1 ? 'n1' : list.length === 2 ? 'n2' : list.length === 3 ? 'n3' : list.length === 4 ? 'n4' : 'nM');
+      // Ô có ngựa đi được (đã hết cửa sổ quan sát, không animation): chạm cả ô để đi
+      if (!rollWindowOpen() && !animLock && list.some(function (it) { return !!movableSet[it.seat + ':' + it.horse]; })) {
+        cellEl.classList.add('has-movable');
+      }
       list.forEach(function (it) {
         var t = document.createElement('span');
         var isMov = !!movableSet[it.seat + ':' + it.horse];

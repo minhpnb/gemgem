@@ -134,6 +134,18 @@
   .pchip.turn { border-color: #facc15; color: #facc15; }
   .pchip.done { opacity: .65; }
   .pchip .wins { color: #facc15; }
+  /* Mobile (<=640px): bảng lịch sử 8 cột cuộn ngang, cột tướng (ảnh + tên)
+     dính cố định bên trái, chữ to hơn để đọc. PC giữ nguyên. */
+  @media (max-width: 640px) {
+    main { padding: 14px 10px 40px; }
+    .board { overflow-x: auto; -webkit-overflow-scrolling: touch; padding: 8px; }
+    .brow { grid-template-columns: 92px 44px 96px 96px 96px 84px 96px 60px; min-width: 692px; }
+    .brow .cell { font-size: .82rem; min-height: 46px; padding: 6px 4px; }
+    .brow .cell:first-child { position: sticky; left: -8px; z-index: 2; flex-direction: column; gap: 2px;
+      box-shadow: 4px 0 6px rgba(0,0,0,.45); }
+    .brow .cell.head:first-child { background: #0f172a; }
+    .brow .cell:first-child::after { content: attr(data-char-name); font-size: .72rem; font-weight: 700; line-height: 1.15; }
+  }
 </style>
 </head>
 <body>
